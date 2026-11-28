@@ -2,7 +2,6 @@
 // markers (claude-code beta, "You are Claude Code" system prompt). OAuth `claude`
 // and compatible providers keep their existing behavior.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import "../translator/registerAll.js";
 
 vi.mock("../../open-sse/utils/proxyFetch.js", async (importOriginal) => ({
   ...(await importOriginal()),

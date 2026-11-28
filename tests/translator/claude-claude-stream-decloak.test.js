@@ -5,7 +5,6 @@
 // to return chunks untouched, leaking the suffixed name (e.g. "run_code_ide")
 // to the client, which then rejected the call as an unknown tool.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateResponse } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { CLAUDE_TOOL_SUFFIX } from "../../open-sse/config/appConstants.js";

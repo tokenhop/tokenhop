@@ -1,8 +1,6 @@
 // Pure data-shaping helpers for the YAN-300 Usage redesign.
 //
-// Framework-free mirrors of the semantics in
-// src/shared/components/UsageStats.js (sortData, getGroupKey,
-// groupDataByKey). No API routes or DB access here — plain input → output.
+// Framework-free helpers. No API routes or DB access here — plain input → output.
 
 export function getGroupKey(item, keyField) {
   const row = item || {};
@@ -57,9 +55,8 @@ export function sortRows(rows, sortBy, sortOrder) {
     });
 }
 
-// Group row arrays by keyField (same as groupDataByKey). Account pending edge
-// handling simplified: plain sum of row.pending instead of the
-// pending.byAccount connectionId lookup from UsageStats.
+// Group row arrays by keyField. Account pending edge handling is a plain sum of
+// row.pending (no pending.byAccount connectionId lookup).
 export function groupRows(rows, keyField) {
   if (!Array.isArray(rows)) return [];
   const groups = {};

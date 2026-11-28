@@ -1,7 +1,6 @@
 // YAN-16: Responses treats an absent function-tool `strict` as strict mode,
 // which forces every optional field (OpenCode subagent sessionID:"ses_invalid").
 import { describe, expect, it } from "vitest";
-import "../translator/registerAll.js";
 import { openaiToOpenAIResponsesRequest } from "../../open-sse/translator/request/openai-responses.js";
 import { claudeToOpenAIRequest } from "../../open-sse/translator/request/claude-to-openai.js";
 import { translateRequest } from "../../open-sse/translator/index.js";

@@ -4,7 +4,6 @@ import { PROVIDER_MODELS, getModelTargetFormat } from "../../open-sse/config/pro
 import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { OpenCodeExecutor } from "../../open-sse/executors/opencode.js";
-import "../translator/registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 
 const MODEL = "muse-spark-1.2-contributor-free";

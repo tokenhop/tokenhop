@@ -2,7 +2,6 @@
 // chunks (reasoning goes out as reasoning_content), and must close the
 // reasoning item before message/tool items when bridging to Responses clients.
 import { describe, it, expect } from "vitest";
-import "../translator/registerAll.js";
 import { translateResponse, initState } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 

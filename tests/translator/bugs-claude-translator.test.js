@@ -1,6 +1,5 @@
 // Regression tests for Claude/OpenAI translator fixes. One focused test per bug.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { openaiToClaudeRequest } from "../../open-sse/translator/request/openai-to-claude.js";

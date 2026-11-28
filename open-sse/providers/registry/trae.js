@@ -58,7 +58,7 @@ export default {
     exchangeTokenUrl: "https://api.marscode.com/cloudide/api/v3/trae/oauth/ExchangeToken",
     refreshUrl: "https://api.marscode.com/cloudide/api/v3/trae/oauth/ExchangeToken",
     userInfoUrl: "https://api.marscode.com/cloudide/api/v3/trae/GetUserInfo",
-    // Trae refresh uses custom JSON body, not OAuth form — handled by refresh.js, not config-driven.
+    // Trae refresh sends a JSON body, not an OAuth form.
     refresh: { encoding: "json" },
   },
   // Model catalog (IDE flow, core-normal.trae.ai).

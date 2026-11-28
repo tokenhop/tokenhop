@@ -17,8 +17,7 @@ required to merge. Use:
 ```
 
 - Allowed types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`,
-  `ci`, `chore`, `style`. Version-bump semantics: see
-  [`CLAUDE.md`](../CLAUDE.md) § _Git & Conventional Commits_.
+  `ci`, `chore`, `style`. Versioning: see [`RELEASING.md`](../RELEASING.md).
 - **Never open a PR with `[WIP]`, `[Draft]`, `Draft:`, `WIP:`, or
   `Initial plan` in the title.** The workflow rejects these prefixes. For
   work-in-progress, use GitHub's native **Draft PR** status instead.
@@ -62,7 +61,7 @@ with `[WIP]` or `Draft:` — both are rejected by the title workflow.
 - Always link the issue: `Closes #…` for standalone issues, or
   `Part of #…` for child PRs of an umbrella/tracker issue.
 - Label PRs using the repo's taxonomy only — see
-  [`labels.md`](labels.md) or [`CLAUDE.md`](../CLAUDE.md) § _Labels_.
+  [`labels.md`](labels.md).
   **Never invent ad-hoc labels.**
 
 ## Scope
@@ -95,8 +94,5 @@ independently enforced by the project's `commit-msg` hook.
 
 ## Everything else
 
-For architecture boundaries, module/file-size bars, persistence rules,
-firewalled-agent environment rules, `gh` quoting conventions, and
-language-specific build/test commands (JavaScript/TypeScript), read
-[`CLAUDE.md`](../CLAUDE.md) and [`CLAUDE.md`](../CLAUDE.md) before writing
-code.
+For architecture, persistence, and build/test commands, read
+[`CLAUDE.md`](../CLAUDE.md) before writing code.

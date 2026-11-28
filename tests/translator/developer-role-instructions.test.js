@@ -1,7 +1,6 @@
 // YAN-30: developer and mid-conversation system messages must stay instructions
 // across Claude, Gemini, Kiro, and Cursor instead of being dropped or overwritten.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { buildAgentRunFrame } from "../../open-sse/executors/cursor.js";

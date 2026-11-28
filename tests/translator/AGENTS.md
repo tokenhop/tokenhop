@@ -27,22 +27,19 @@ Components:
 | File                          | Role                                                                                               |
 | ----------------------------- | -------------------------------------------------------------------------------------------------- |
 | `matrix.js`                   | Reads `PROVIDER_MODELS` → builds matrix (alias, model, targetFormat, strip, upstreamId). DRY core. |
-| `registerAll.js`              | Imports every translator to run `register()` side-effects. **Required** (see §5).                  |
 | `coverage-all-models.test.js` | Tier 1: every model translates without throwing; strip applied correctly.                          |
 | `format-roundtrip.test.js`    | Tier 2: tool id/system/parallel survive the bridge.                                                |
 | `bugs-openai-bridge.test.js`  | Exposes concrete bugs (with source file:line).                                                     |
 
 ## 3. Running
 
-Always pass `--config tests/vitest.config.js` (the alias config lives there; without it vitest may not resolve `@/...` subpaths).
+Run from `tests/` (its `vitest.config.js` is auto-discovered), or from the repo root with `-c tests/vitest.config.js`. Never use another vitest config (see root `CLAUDE.md`).
 
 ```bash
-# no-cred (default, offline): translator-only files
-cd app && npx vitest run --config tests/vitest.config.js "tests/translator/"
-cd app && npx vitest run --config tests/vitest.config.js "tests/translator/bugs-openai-bridge.test.js"
-
-# real (calls live providers using credentials from the local DB)
-cd app && RUN_REAL=1 npx vitest run --config tests/vitest.config.js "tests/translator/real/"
+cd tests
+npx vitest run translator/                           # offline: translator-only files
+npx vitest run translator/bugs-openai-bridge.test.js
+RUN_REAL=1 npx vitest run translator/real/           # live providers; needs credentials
 ```
 
 No-cred tests make NO network calls and need NO creds. Real tests (`real/`, gated by `RUN_REAL=1`) read active connections from the real data dir (`<data dir>/db/data.sqlite`), send a tiny prompt per provider through `handleChatCore`, and assert valid SSE. Account/quota errors (401/402/403/429) are treated as credential issues and skipped, not failures.
@@ -55,11 +52,9 @@ Add a provider by adding a key to `open-sse/config/providerModels.js` `PROVIDER_
 
 Only add a dedicated test when a provider has a special format that does not round-trip cleanly (see §7).
 
-## 5. `registerAll.js` — why it is required
+## 5. Translator registration
 
-`translator/index.js` uses `require(...)` (bundler-only) to lazy-load translators. Under vitest/ESM, `require` **silently no-ops** → empty registry → `translateRequest` skips the translation step → **false pass** (data is lost but the test goes green by mistake).
-
-→ Every test calling `translateRequest`/`translateResponse` MUST `import "./registerAll.js"` at the top of the file.
+`translator/index.js` statically imports every translator; each one calls `register()` as an import side effect. A test that calls `translateRequest`/`translateResponse` only needs to import `open-sse/translator/index.js`. A new translator file must be imported in `index.js`, or no test loads it.
 
 ## 6. Bug-exposure convention — `it.fails`
 
@@ -73,57 +68,21 @@ Only add a dedicated test when a provider has a special format that does not rou
 - Single-provider-two-formats (most fragile): `opencode-go` (minimax models → claude, others openai), `github` (escalates `/chat/completions` → `/responses` at runtime), `xiaomi-tokenplan` (claude alias).
 - `gemini`/`gemini-cli`: system and developer instructions accumulate in `systemInstruction.parts`; keep their order.
 
-## 8. Current known bugs (currently `it.fails`)
+## 8. Current known bugs (`it.fails`)
 
-Grouped per CLI/provider test file. Each row is an `it.fails` case.
+Each row is an `it.fails` case; fixing the bug turns it red. List them with `git grep -n "it.fails("`.
 
-**Claude (`bugs-openai-bridge.test.js`, `bugs-claudeCode-context.test.js`)**
-
-| Bug                                                    | Source                                |
-| ------------------------------------------------------ | ------------------------------------- |
-| Claude image `source.type="url"` dropped (only base64) | `request/claude-to-openai.js:133-141` |
-| `tool_result` image block → raw JSON                   | `request/claude-to-openai.js:155-173` |
-| `tool_result.is_error` lost                            | `request/claude-to-openai.js:155-173` |
-| `thinking`/`redacted_thinking` dropped via bridge      | `request/claude-to-openai.js:128`     |
-
-**OpenAI → Claude (`bugs-toClaude-context.test.js`)**
-
-| Bug                                                                      | Source                                          |
-| ------------------------------------------------------------------------ | ----------------------------------------------- |
-| Injects the Claude Code system prompt unless the provider is `anthropic` | `request/openai-to-claude.js:169`               |
-| `reasoning_content` not mapped to a thinking block                       | `request/openai-to-claude.js:268-273`           |
-| `tool_choice:"none"` → `auto`                                            | `request/openai-to-claude.js:298`               |
-| `input_audio` dropped                                                    | `request/openai-to-claude.js` (no audio branch) |
-
-**Codex Responses (`bugs-codexCli-responses.test.js`)**
-
-| Bug                                                 | Source                                |
-| --------------------------------------------------- | ------------------------------------- |
-| Empty-name function_call can leave `tool_calls: []` | `request/openai-responses.js:103`     |
-| `arguments` not coerced to string                   | `request/openai-responses.js:109-110` |
-| `input_image` uses `file_id` as raw url             | `request/openai-responses.js:75-77`   |
-
-**Antigravity (`bugs-antigravity.test.js`)**
-
-| Bug                                                                  | Source                                     |
-| -------------------------------------------------------------------- | ------------------------------------------ |
-| functionResponse + functionCall in same content → tool calls dropped | `request/antigravity-to-openai.js:177-189` |
-| functionCall without id → random unstable id                         | `request/antigravity-to-openai.js:167`     |
-
-**Kiro (`bugs-kiro.test.js`)**
-
-| Bug                                                       | Source                              |
-| --------------------------------------------------------- | ----------------------------------- |
-| `JSON.parse(arguments)` throws on bad JSON (no try/catch) | `request/openai-to-kiro.js:214-216` |
-| `max_tokens` hardcoded to 32000                           | `request/openai-to-kiro.js:309`     |
-| Remote image → `[Image: url]` text                        | `request/openai-to-kiro.js:132-134` |
-
-**Gemini / Cursor / CommandCode (`bugs-gemini-cursor-commandcode.test.js`)**
-
-| Bug                                       | Source                                   |
-| ----------------------------------------- | ---------------------------------------- |
-| Cursor `max_tokens` hardcoded to 32000    | `request/openai-to-cursor.js:179`        |
-| CommandCode bad JSON args → `{}` silently | `request/openai-to-commandcode.js:53-57` |
-| CommandCode image → `[image omitted]`     | `request/openai-to-commandcode.js:41-42` |
+| File                                     | `it.fails` case                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `bugs-claudeCode-context.test.js`        | redacted_thinking block is not silently dropped                    |
+| `bugs-codexCli-responses.test.js`        | assistant has no empty tool_calls array when all names are empty   |
+| `bugs-codexCli-responses.test.js`        | input_image with file_id is not used as a raw url                  |
+| `bugs-gemini-cursor-commandcode.test.js` | respects client max_tokens                                         |
+| `bugs-gemini-cursor-commandcode.test.js` | malformed tool arguments are not silently emptied                  |
+| `bugs-kiro.test.js`                      | respects client max_tokens                                         |
+| `bugs-kiro.test.js`                      | remote image url is preserved as an image, not text                |
+| `bugs-openai-bridge.test.js`             | tool_result is_error flag is preserved                             |
+| `bugs-toClaude-context.test.js`          | does not inject Claude Code system prompt for compatible providers |
+| `bugs-toClaude-context.test.js`          | input_audio content is preserved                                   |
 
 Fixing a bug → rerun; the matching `it.fails` test turns RED → switch it to a regular `it` and verify correct behavior.

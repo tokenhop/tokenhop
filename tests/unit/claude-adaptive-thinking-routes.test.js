@@ -2,7 +2,7 @@
 // Asserts on the body the (mocked) executor receives, on both the Claude Code
 // passthrough path and the translated path.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "../translator/registerAll.js";
+import "../../open-sse/translator/index.js";
 
 const { executeMock } = vi.hoisted(() => ({ executeMock: vi.fn() }));
 

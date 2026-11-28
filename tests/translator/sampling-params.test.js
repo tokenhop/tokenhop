@@ -1,6 +1,5 @@
 // YAN-44: max_completion_tokens, stop, top_p and temperature:0 survive format translation.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { openaiToAntigravityRequest } from "../../open-sse/translator/request/openai-to-gemini.js";
