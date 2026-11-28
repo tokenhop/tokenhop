@@ -10,9 +10,8 @@ function isLLMProvider(id) {
 }
 
 /**
- * Connected-provider list for the topology. Copied from the retired
- * `UsageStats.js` provider fetch: dedupe by provider type, drop inactive and
- * non-LLM providers, always include noAuth free providers.
+ * Connected-provider list for the topology: dedupe by provider type, drop
+ * inactive and non-LLM providers, always include noAuth free providers.
  *
  * @returns {Array<object>} providers with `{provider, name, nodeName?}`
  */

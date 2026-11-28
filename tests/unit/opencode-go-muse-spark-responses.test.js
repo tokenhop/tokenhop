@@ -11,7 +11,6 @@ import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 import { getExecutor } from "../../open-sse/executors/index.js";
 import { OpenCodeGoExecutor } from "../../open-sse/executors/opencode-go.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
-import "../translator/registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 
 const MODEL = "muse-spark-1.3-contributor";

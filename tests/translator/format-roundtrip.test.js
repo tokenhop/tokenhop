@@ -1,7 +1,6 @@
 // Tier 2 — Format-pair: for each CLI source format, translate to openai and verify
 // core parts (text, tool, system) survive. Exposes bridge data loss.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 

@@ -1,4 +1,4 @@
-// Auto-generated: static imports for all registry entries
+// Static imports for all registry entries; add new providers here by hand.
 import p0 from "./alicode-intl.js";
 import p1 from "./alicode.js";
 import p2 from "./anthropic.js";

@@ -4,7 +4,6 @@
 // output_item.done), so all-added-then-deltas ordering concatenated N JSON
 // payloads into index 0 and clients failed with InputValidationError.
 import { describe, expect, it } from "vitest";
-import "../translator/registerAll.js";
 import { openaiResponsesToOpenAIResponse } from "../../open-sse/translator/response/openai-responses.js";
 import {
   clampResponsesCallId,

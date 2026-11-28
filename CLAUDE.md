@@ -108,7 +108,7 @@ Docs: user guide in `gitbook/content/en/users/`; design in `docs/users/` (local 
 
 ### Provider registry (`open-sse/providers/registry/*`)
 
-- One file per provider. `providers/registry/index.js` is an **auto-generated** static import list — regenerate it with `scripts/migrate-registry.mjs` / `injectDisplayToRegistry.mjs`, don't hand-edit.
+- One file per provider. `providers/registry/index.js` is a **hand-maintained** static import list — after adding `registry/{id}.js`, add its import and array entry there. No generator exists.
 - Add a provider: copy `providers/REGISTRY_TEMPLATE.js`, add models to `config/providerModels.js`. Only add an executor for non-OpenAI-compatible upstreams.
 
 ### Persistence

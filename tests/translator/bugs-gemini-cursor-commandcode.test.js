@@ -1,6 +1,5 @@
 // OpenAI → Gemini / Cursor / CommandCode request translation.
 import { describe, it, expect } from "vitest";
-import "./registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 
