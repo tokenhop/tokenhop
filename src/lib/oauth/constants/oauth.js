@@ -59,9 +59,6 @@ export function getOAuthClientMetadata() {
   return { ideType: 9, platform: getOAuthPlatformEnum(), pluginType: 2 };
 }
 
-// OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
-export const OPENAI_CONFIG = { ...PROVIDER_OAUTH["openai"] };
-
 // GitHub Copilot OAuth Configuration (Device Code Flow)
 export const GITHUB_CONFIG = { ...PROVIDER_OAUTH["github"] };
 
@@ -100,8 +97,6 @@ export const KIMI_CONFIG = {
     REGISTRY_PROVIDERS["kimi"]?.clientId ||
     PROVIDER_OAUTH["kimi"]?.clientId,
 };
-// Back-compat alias for any remaining KIMI_CODING_CONFIG imports
-export const KIMI_CODING_CONFIG = KIMI_CONFIG;
 
 // KiloCode OAuth Configuration (Custom Device Auth Flow)
 export const KILOCODE_CONFIG = { ...PROVIDER_OAUTH["kilocode"] };
@@ -220,9 +215,6 @@ export const ZED_HOSTED_CONFIG = {
   defaultNativeAppPort: 58443,
   oauthTimeoutMs: 600_000,
 };
-
-// OAuth timeout (5 minutes)
-export const OAUTH_TIMEOUT = 300000;
 
 // Provider list
 export const PROVIDERS = {
