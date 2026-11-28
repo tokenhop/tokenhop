@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vites
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSavingsEntry } from "../../src/lib/home/savings.js";
+import { buildSavingsEntry } from "../../open-sse/rtk/savingsEstimate.js";
 
 const H = 3600_000;
 const DAY = 24 * H;
