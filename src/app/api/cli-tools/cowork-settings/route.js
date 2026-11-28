@@ -10,7 +10,7 @@ import path from "path";
 import os from "os";
 import crypto from "crypto";
 import { DEFAULT_PLUGINS, LOCAL_STDIO_PLUGINS } from "@/shared/constants/coworkPlugins";
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { UPDATER_CONFIG } from "@/shared/constants/appConfig.js";
 import { CLI_TOKEN_HEADER, CLI_TOKEN_HEADERS, getCliToken } from "@/lib/auth/cliToken";
 import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
 import {

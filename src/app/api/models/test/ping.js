@@ -1,7 +1,7 @@
 import { getApiKeys } from "@/lib/db/index.js";
 import { resolveProviderId } from "@/shared/constants/providers.js";
 import { unwrapClineEnvelope } from "open-sse/shared/clineEnvelope.js";
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { UPDATER_CONFIG } from "@/shared/constants/appConfig.js";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { CLI_TOKEN_HEADER } from "@/lib/auth/cliToken";
 

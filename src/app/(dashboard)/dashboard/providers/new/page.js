@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, Button, Callout, Input, Select, Toggle } from "@/shared/components";
-import { AI_PROVIDERS, AUTH_METHODS } from "@/shared/constants/config";
+import { AI_PROVIDERS, AUTH_METHODS } from "@/shared/constants/providers.js";
 import useConnectTarget from "../useConnectTarget";
 import WorkspaceTargetField from "../components/WorkspaceTargetField";
 

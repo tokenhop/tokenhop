@@ -2,8 +2,7 @@
 // combo must skip it.
 import { describe, it, expect } from "vitest";
 
-import { updateSettings } from "../../src/lib/db/index.js";
-import { disableModels } from "../../src/lib/disabledModelsDb.js";
+import { updateSettings, disableModelsUnscoped } from "../../src/lib/db/index.js";
 import { handleChat } from "../../src/sse/handlers/chat.js";
 import { getProviderAlias } from "../../src/shared/constants/providers.js";
 
@@ -20,7 +19,7 @@ describe("disabled models (YAN-661)", () => {
   it("returns 404 for a disabled model instead of routing it upstream", async () => {
     await updateSettings({ requireApiKey: false });
     const alias = getProviderAlias("openai");
-    await disableModels(alias, ["gpt-4o-mini"]);
+    await disableModelsUnscoped(alias, ["gpt-4o-mini"]);
 
     const res = await chat(`${alias}/gpt-4o-mini`);
     expect(res.status).toBe(404);

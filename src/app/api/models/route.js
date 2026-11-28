@@ -9,7 +9,7 @@ import {
   setModelAlias,
   setModelAliasUnscoped,
 } from "@/lib/db/index.js";
-import { AI_MODELS } from "@/shared/constants/config";
+import { AI_MODELS } from "@/shared/constants/models.js";
 import { getProviderAlias } from "@/shared/constants/providers";
 import { workspaceScope } from "@/lib/users/workspaceScope.js";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";

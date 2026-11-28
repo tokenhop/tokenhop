@@ -36,7 +36,7 @@ import {
   createProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
 } from "@/models/index.js";
-import { disableModels, enableModels } from "@/lib/disabledModelsDb";
+import { disableModelsUnscoped, enableModelsUnscoped } from "@/lib/db/index.js";
 import { getAdapter } from "@/lib/db/driver.js";
 
 const NODE_ID = "openai-compatible-completions-11111111-2222-3333-4444-555555555555";
@@ -54,7 +54,7 @@ beforeEach(async () => {
   // Legacy storage: principal=null intentionally serves the same unscoped
   // catalog /v1/models serves.
   mocks.resolveGatewayAuth.mockResolvedValue({ principal: null, legacy: true });
-  await enableModels("fimnode", ["qwen3-4b"]);
+  await enableModelsUnscoped("fimnode", ["qwen3-4b"]);
   await deleteProviderConnectionsByProviderUnscoped(NODE_ID);
   await createProviderConnectionUnscoped({
     provider: NODE_ID,
@@ -95,7 +95,7 @@ describe("GET /v1/models/info for compatible nodes (YAN-1018)", () => {
   });
 
   it("disabled node model: 404", async () => {
-    await disableModels("fimnode", ["qwen3-4b"]);
+    await disableModelsUnscoped("fimnode", ["qwen3-4b"]);
     expect((await info("fimnode/qwen3-4b")).status).toBe(404);
   });
 

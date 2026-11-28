@@ -12,7 +12,10 @@ vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getApiKeys: vi.fn(async () => [{ key: "test-key", isActive: true }]),
 }));
-vi.mock("@/shared/constants/config", () => ({ UPDATER_CONFIG: { appPort: 20127 } }));
+vi.mock("@/shared/constants/appConfig.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  UPDATER_CONFIG: { appPort: 20127 },
+}));
 vi.mock("@/shared/utils/machineId", () => ({
   getConsistentMachineId: vi.fn(async () => "cli-token"),
 }));

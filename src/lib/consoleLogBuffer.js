@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { redactText } from "open-sse/utils/redact.js";
-import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config.js";
+import { CONSOLE_LOG_CONFIG } from "@/shared/constants/appConfig.js";
 
 const consoleLevels = ["log", "info", "warn", "error", "debug"];
 

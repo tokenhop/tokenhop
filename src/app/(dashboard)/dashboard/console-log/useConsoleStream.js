@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState } from "react";
-import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
+import { CONSOLE_LOG_CONFIG } from "@/shared/constants/appConfig.js";
 import {
   connectionReducer,
   initialConnectionState,

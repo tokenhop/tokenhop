@@ -79,6 +79,3 @@ export { default as Menu, MenuItem } from "./Menu";
 export { default as Popover } from "./Popover";
 export { default as ProviderInfoCard } from "./ProviderInfoCard";
 export { default as CapacityBadges } from "./CapacityBadges";
-
-// Layouts
-export * from "./layouts";

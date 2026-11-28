@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { useReducedMotion } from "@/shared/hooks";
+import { useReducedMotion } from "@/shared/hooks/useOverlay";
 import Button from "@/shared/components/Button";
 import ProviderTile from "@/shared/components/ProviderTile";
 import StatusPill from "@/shared/components/StatusPill";
