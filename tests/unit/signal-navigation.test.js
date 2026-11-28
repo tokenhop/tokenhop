@@ -9,7 +9,6 @@ import {
   visibleItems,
   badgeAriaLabel,
   formatBadge,
-  getMediaTabHref,
 } from "@/shared/constants/navigation.js";
 
 describe("navigation data", () => {
@@ -115,7 +114,6 @@ describe("media tabs", () => {
     expect(VISIBLE_MEDIA_KINDS[0]).toBe("embedding");
     const last = MEDIA_TABS[MEDIA_TABS.length - 1];
     expect(last).toMatchObject({ id: "web", href: "/dashboard/media-providers/web" });
-    expect(getMediaTabHref("embedding")).toBe("/dashboard/media-providers/embedding");
   });
 
   it("labels every tab sentence case (YAN-402)", () => {

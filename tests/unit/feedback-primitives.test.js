@@ -30,7 +30,7 @@ vi.mock("react", () => ({
 }));
 
 import { useCopyToClipboard } from "../../src/shared/hooks/useCopyToClipboard.js";
-import { toastRole, useNotificationStore } from "../../src/store/notificationStore.js";
+import { useNotificationStore } from "../../src/store/notificationStore.js";
 
 const renderHook = () => {
   index = 0;
@@ -75,14 +75,12 @@ describe("clipboard feedback", () => {
 });
 
 describe("toast store", () => {
-  it("keeps optional undo action and announces errors as alerts", () => {
+  it("keeps optional undo action", () => {
     const onSelect = vi.fn();
     const action = { label: "Undo", onSelect };
     const id = useNotificationStore.getState().error("Could not save", { action });
     const [entry] = useNotificationStore.getState().notifications;
     expect(entry).toMatchObject({ id, type: "error", action });
-    expect(toastRole(entry.type)).toBe("alert");
-    expect(toastRole("success")).toBe("status");
   });
 
   it("keeps existing title calls working", () => {

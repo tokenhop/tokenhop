@@ -35,13 +35,6 @@ export const MEDIA_TABS = [
   COMBINED_WEB_ITEM,
 ];
 
-export function getMediaTabHref(kindId) {
-  if (kindId === "web" || kindId === "webSearch" || kindId === "webFetch") {
-    return COMBINED_WEB_ITEM.href;
-  }
-  return `/dashboard/media-providers/${kindId}`;
-}
-
 /**
  * Navigation groups matching Signal shell design:
  * - Route: Home, Providers, Combos, Endpoint & keys

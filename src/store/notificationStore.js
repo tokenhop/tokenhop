@@ -7,9 +7,6 @@ import { create } from "zustand";
 
 let idCounter = 0;
 
-/** Error announcements interrupt politely announced status updates. */
-export const toastRole = (type) => (type === "error" ? "alert" : "status");
-
 export const useNotificationStore = create((set, get) => ({
   notifications: [],
 
