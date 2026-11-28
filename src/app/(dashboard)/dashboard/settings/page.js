@@ -29,15 +29,8 @@ import EnvironmentSection from "./sections/EnvironmentSection";
 import DangerSection from "./sections/DangerSection";
 import SettingsAnchorNav from "./SettingsAnchorNav";
 import { filterRows } from "./registry";
-import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
+import { getLocaleFromCookie } from "@/i18n/runtime";
 import { cn } from "@/shared/utils/cn";
-
-function getLocaleFromCookie() {
-  if (typeof document === "undefined") return "en";
-  const cookie = document.cookie.split(";").find((c) => c.trim().startsWith(`${LOCALE_COOKIE}=`));
-  const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : "en";
-  return normalizeLocale(value);
-}
 
 /**
  * Consolidated settings page: data-driven section registry, search with `/`

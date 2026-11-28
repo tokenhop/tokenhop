@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import CopyStatus from "@/shared/components/CopyStatus";
@@ -50,6 +51,34 @@ export function tunnelToggleClass(active) {
   return `flex min-h-10 shrink-0 items-center gap-1 rounded-lg border px-3 text-xs font-medium transition-colors ${
     active ? "border-coral/40 bg-coral-bg text-coral-ink" : "border-line text-muted hover:text-text"
   }`;
+}
+
+/**
+ * Example runner endpoint + key: the local origin, the tunnel's public URL
+ * (when one is up) and the first active gateway key.
+ */
+export function useExampleEndpoints() {
+  const [apiKey, setApiKey] = useState("");
+  const [localEndpoint, setLocalEndpoint] = useState("");
+  const [tunnelEndpoint, setTunnelEndpoint] = useState("");
+
+  useEffect(() => {
+    setLocalEndpoint(window.location.origin);
+    fetch("/api/keys")
+      .then((r) => r.json())
+      .then((d) => {
+        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
+      })
+      .catch(() => {});
+    fetch("/api/tunnel/status")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.tunnel?.publicUrl) setTunnelEndpoint(d.tunnel.publicUrl);
+      })
+      .catch(() => {});
+  }, []);
+
+  return { apiKey, localEndpoint, setLocalEndpoint, tunnelEndpoint, setTunnelEndpoint };
 }
 
 export const KIND_EXAMPLE_CONFIG = {

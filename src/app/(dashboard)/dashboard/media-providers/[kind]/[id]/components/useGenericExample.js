@@ -8,7 +8,7 @@ import {
 } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { createObjectUrlRegistry } from "@/shared/constants/playgroundUrls";
-import { KIND_EXAMPLE_CONFIG } from "./exampleShared";
+import { KIND_EXAMPLE_CONFIG, useExampleEndpoints } from "./exampleShared";
 import {
   KIND_NEEDS_MODEL,
   getImageEditDefaults,
@@ -52,10 +52,8 @@ export function useGenericExample(providerId, kind) {
       return acc;
     }, {}),
   );
-  const [apiKey, setApiKey] = useState("");
+  const { apiKey, localEndpoint, tunnelEndpoint } = useExampleEndpoints();
   const [useTunnel, setUseTunnel] = useState(false);
-  const [localEndpoint, setLocalEndpoint] = useState("");
-  const [tunnelEndpoint, setTunnelEndpoint] = useState("");
   const [result, setResult] = useState(null);
   const [progress, setProgress] = useState(null); // { stage, bytesReceived }
   const [partialImage, setPartialImage] = useState(null);
@@ -76,19 +74,6 @@ export function useGenericExample(providerId, kind) {
   useEffect(() => binaryUrls.revokeAll, []);
 
   useEffect(() => {
-    setLocalEndpoint(window.location.origin);
-    fetch("/api/keys")
-      .then((r) => r.json())
-      .then((d) => {
-        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
-      })
-      .catch(() => {});
-    fetch("/api/tunnel/status")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tunnel?.publicUrl) setTunnelEndpoint(d.tunnel.publicUrl);
-      })
-      .catch(() => {});
     // Load active connections of this provider for pinning
     fetch("/api/providers", { cache: "no-store" })
       .then((r) => r.json())

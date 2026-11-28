@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Card, IconButton, Callout } from "@/shared/components";
 import { getProviderAlias, isCustomEmbeddingProvider } from "@/shared/constants/providers";
@@ -13,6 +13,7 @@ import {
   codeBlockClass,
   eyebrowClass,
   tunnelToggleClass,
+  useExampleEndpoints,
 } from "./exampleShared";
 import { maskPreviewApiKey, previewAuthHeader } from "@/shared/constants/previewAuth";
 
@@ -38,33 +39,21 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
   const [input, setInput] = useState("The quick brown fox jumps over the lazy dog");
   const [dimensions, setDimensions] = useState("");
   // Loaded key never enters the DOM: the input only holds a manual override.
-  const [loadedKey, setLoadedKey] = useState("");
   const [keyOverride, setKeyOverride] = useState("");
+  const {
+    apiKey: loadedKey,
+    localEndpoint,
+    setLocalEndpoint,
+    tunnelEndpoint,
+    setTunnelEndpoint,
+  } = useExampleEndpoints();
   const apiKey = keyOverride || loadedKey;
   const [useTunnel, setUseTunnel] = useState(false);
-  const [localEndpoint, setLocalEndpoint] = useState("");
-  const [tunnelEndpoint, setTunnelEndpoint] = useState("");
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const { copied: copiedCurl, error: errorCurl, copy: copyCurl } = useCopyToClipboard();
   const { copied: copiedRes, error: errorRes, copy: copyRes } = useCopyToClipboard();
-
-  useEffect(() => {
-    setLocalEndpoint(window.location.origin);
-    fetch("/api/keys")
-      .then((r) => r.json())
-      .then((d) => {
-        setLoadedKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
-      })
-      .catch(() => {});
-    fetch("/api/tunnel/status")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tunnel?.publicUrl) setTunnelEndpoint(d.tunnel.publicUrl);
-      })
-      .catch(() => {});
-  }, []);
 
   const endpoint = useTunnel ? tunnelEndpoint : localEndpoint;
   const modelFull = selectedModel ? `${providerAlias}/${selectedModel}` : "";

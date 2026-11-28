@@ -14,6 +14,7 @@ import {
   buildTtsBody,
   buildTtsCurl,
 } from "./ttsExampleLogic";
+import { useExampleEndpoints } from "./exampleShared";
 
 /**
  * State, effects and handlers for `TtsExampleCard` (YAN-402). Keeps the
@@ -44,10 +45,8 @@ export function useTtsExample(providerId) {
   // Form state
   const [input, setInput] = useState("Hello, this is a text to speech test.");
   const [style, setStyle] = useState(""); // style/voice instructions (e.g. MiMo voicedesign)
-  const [apiKey, setApiKey] = useState("");
+  const { apiKey, localEndpoint, tunnelEndpoint } = useExampleEndpoints();
   const [useTunnel, setUseTunnel] = useState(false);
-  const [localEndpoint, setLocalEndpoint] = useState("");
-  const [tunnelEndpoint, setTunnelEndpoint] = useState("");
   const [responseFormat, setResponseFormat] = useState("mp3"); // mp3 | json
   const [audioUrl, setAudioUrl] = useState("");
   const [jsonResponse, setJsonResponse] = useState(null); // Store JSON response
@@ -77,13 +76,6 @@ export function useTtsExample(providerId) {
   useEffect(() => audioUrls.revokeAll, []);
 
   useEffect(() => {
-    setLocalEndpoint(window.location.origin);
-    fetch("/api/keys")
-      .then((r) => r.json())
-      .then((d) => {
-        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
-      })
-      .catch(() => {});
     fetch("/api/providers", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
@@ -91,12 +83,6 @@ export function useTtsExample(providerId) {
           (d.connections || []).filter((c) => c.provider === providerId && c.isActive !== false)
             .length,
         );
-      })
-      .catch(() => {});
-    fetch("/api/tunnel/status")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tunnel?.publicUrl) setTunnelEndpoint(d.tunnel.publicUrl);
       })
       .catch(() => {});
 

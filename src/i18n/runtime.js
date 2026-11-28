@@ -11,7 +11,7 @@ let observer = null;
 let loadEpoch = 0;
 
 // Read locale from cookie
-function getLocaleFromCookie() {
+export function getLocaleFromCookie() {
   if (typeof document === "undefined") return DEFAULT_LOCALE;
   const cookie = document.cookie.split(";").find((c) => c.trim().startsWith(`${LOCALE_COOKIE}=`));
   const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : DEFAULT_LOCALE;

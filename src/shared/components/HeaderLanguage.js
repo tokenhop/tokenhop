@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
-import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
+import { getCurrentLocale, getLocaleFromCookie, onLocaleChange } from "@/i18n/runtime";
 import { languageButtonLabel } from "@/shared/utils/shell";
 import dynamic from "next/dynamic";
 import IconButton from "./IconButton";
@@ -11,13 +10,6 @@ import IconButton from "./IconButton";
 // on first open. The `panelMounted` latch keeps the modal mounted across close
 // so the shared Modal still returns focus and handles Esc.
 const LanguageSwitcher = dynamic(() => import("./LanguageSwitcher"), { ssr: false });
-
-function getLocaleFromCookie() {
-  if (typeof document === "undefined") return "en";
-  const cookie = document.cookie.split(";").find((c) => c.trim().startsWith(`${LOCALE_COOKIE}=`));
-  const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : "en";
-  return normalizeLocale(value);
-}
 
 /**
  * Signal language control: `translate` IconButton with a locale code chip and
