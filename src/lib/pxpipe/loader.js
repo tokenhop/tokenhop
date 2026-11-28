@@ -38,12 +38,6 @@ async function doLoad() {
   return cached;
 }
 
-export function unloadPxpipe() {
-  const wasLoaded = !!cached;
-  cached = null;
-  return wasLoaded;
-}
-
 // Transform function for the request pipeline; null when unavailable (fail-open).
 // autoLoad controls whether a cold cache triggers a load (first request warms it).
 export async function getTransform({ autoLoad = true } = {}) {

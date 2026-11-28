@@ -1,4 +1,4 @@
-import { getInstallInfo, isInstalling, findNpm } from "./install.js";
+import { getInstallInfo } from "./install.js";
 import { getLoadedInfo, loadPxpipe, selfTest } from "./loader.js";
 
 // Aggregate status for the Token Saver card and /api/pxpipe/status.
@@ -8,13 +8,11 @@ export function getPxpipeStatus() {
   const loaded = getLoadedInfo();
   return {
     installed: install.installed,
-    installing: isInstalling(),
     version: install.version,
     path: install.path,
     running: loaded.loaded,
     loadedAt: loaded.loadedAt || null,
     uptimeMs: loaded.loaded ? Date.now() - loaded.loadedAt : 0,
-    npmAvailable: !!findNpm(),
     mode: "library", // in-process transform, not an external proxy
   };
 }

@@ -10,7 +10,6 @@ import {
   SegmentedControl,
   EmptyState,
   StatusPill,
-  Terminal,
   Skeleton,
 } from "@/shared/components";
 import { formatTokens, formatUptime, reasonLabel, statusLabel } from "./pxpipePresentation";
@@ -60,27 +59,24 @@ const WINDOW_OPTIONS = [
 
 /**
  * PXPIPE debug dashboard (hidden route): service status, token savings,
- * history and install logs. Data flow is unchanged; only Signal primitives.
+ * and history. Data flow is unchanged; only Signal primitives.
  */
 export default function PxpipeClient() {
   const [status, setStatus] = useState(null);
   const [health, setHealth] = useState(null);
   const [stats, setStats] = useState(null);
-  const [logs, setLogs] = useState(null);
   const [windowId, setWindowId] = useState("last7d");
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [statusRes, statsRes, logsRes] = await Promise.all([
+      const [statusRes, statsRes] = await Promise.all([
         fetch("/api/pxpipe/status", { headers: { "Cache-Control": "no-store" } }),
         fetch("/api/pxpipe/stats"),
-        fetch("/api/pxpipe/logs?limit=50"),
       ]);
       setStatus(await statusRes.json());
       setStats(await statsRes.json());
-      setLogs(await logsRes.json());
       const healthRes = await fetch("/api/pxpipe/health", { method: "POST" });
       setHealth(await healthRes.json());
     } catch {
@@ -291,19 +287,6 @@ export default function PxpipeClient() {
             </tbody>
           </table>
         </section>
-      </Card>
-
-      <Card title="PXPIPE logs" id="logs">
-        {logs?.installLog ? (
-          <Terminal
-            label="PXPIPE install log"
-            lines={String(logs.installLog)
-              .split("\n")
-              .map((message) => ({ level: "LOG", message }))}
-          />
-        ) : (
-          <p className="text-sm text-muted">No install log yet.</p>
-        )}
       </Card>
     </div>
   );
