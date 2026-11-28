@@ -15,6 +15,7 @@
  */
 import { register } from "../index.js";
 import { FORMATS } from "../formats.js";
+import { ROLE, CLAUDE_BLOCK } from "../schema/index.js";
 
 function stopThinkingBlock(state, results) {
   if (!state.thinkingBlockStarted) return;
@@ -105,7 +106,7 @@ export function kiroToClaudeResponse(chunk, state) {
       message: {
         id: state.messageId,
         type: "message",
-        role: "assistant",
+        role: ROLE.ASSISTANT,
         model: state.model,
         content: [],
         stop_reason: null,
@@ -125,7 +126,7 @@ export function kiroToClaudeResponse(chunk, state) {
       results.push({
         type: "content_block_start",
         index: state.thinkingBlockIndex,
-        content_block: { type: "thinking", thinking: "" },
+        content_block: { type: CLAUDE_BLOCK.THINKING, thinking: "" },
       });
     }
     results.push({
@@ -145,7 +146,7 @@ export function kiroToClaudeResponse(chunk, state) {
       results.push({
         type: "content_block_start",
         index: state.textBlockIndex,
-        content_block: { type: "text", text: "" },
+        content_block: { type: CLAUDE_BLOCK.TEXT, text: "" },
       });
     }
     results.push({
@@ -174,7 +175,7 @@ export function kiroToClaudeResponse(chunk, state) {
           type: "content_block_start",
           index: toolBlockIndex,
           content_block: {
-            type: "tool_use",
+            type: CLAUDE_BLOCK.TOOL_USE,
             id: tc.id,
             name: restoreToolName(state, tc.function?.name),
             input: {},
@@ -236,7 +237,7 @@ export function kiroToClaudeNonStreaming(data) {
   const message = choice?.message || {};
 
   if (message.content) {
-    content.push({ type: "text", text: message.content });
+    content.push({ type: CLAUDE_BLOCK.TEXT, text: message.content });
   }
   if (Array.isArray(message.tool_calls)) {
     for (const tc of message.tool_calls) {
@@ -250,7 +251,7 @@ export function kiroToClaudeNonStreaming(data) {
         input = {};
       }
       content.push({
-        type: "tool_use",
+        type: CLAUDE_BLOCK.TOOL_USE,
         id: tc.id || `toolu_${Date.now()}`,
         name: restoreToolName(data, tc.function?.name),
         input,
@@ -262,7 +263,7 @@ export function kiroToClaudeNonStreaming(data) {
   return {
     id: `msg_${Date.now()}`,
     type: "message",
-    role: "assistant",
+    role: ROLE.ASSISTANT,
     content,
     model: data?.model || "kiro",
     stop_reason: convertFinishReason(choice?.finish_reason || "stop"),
