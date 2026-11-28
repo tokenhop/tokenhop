@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeFormatJson } from "@/app/(dashboard)/dashboard/translator/translatorPresentation";
+import { safeFormatJson } from "@/shared/components/signalMonaco";
 
 describe("safeFormatJson", () => {
   it("pretty-prints JSON", () => {
