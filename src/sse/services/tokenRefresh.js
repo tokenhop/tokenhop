@@ -1,11 +1,7 @@
 // Re-export from open-sse with local logger
 import * as log from "../utils/logger.js";
 import { updateProviderConnectionUnscoped } from "../../lib/db/index.js";
-import {
-  getProjectIdForConnection,
-  invalidateProjectId,
-  removeConnection,
-} from "open-sse/services/projectId.js";
+import { getProjectIdForConnection, invalidateProjectId } from "open-sse/services/projectId.js";
 import {
   TOKEN_EXPIRY_BUFFER_MS as BUFFER_MS,
   refreshAccessToken as _refreshAccessToken,
@@ -13,7 +9,6 @@ import {
   refreshGoogleToken as _refreshGoogleToken,
   refreshCodexToken as _refreshCodexToken,
   refreshIflowToken as _refreshIflowToken,
-  refreshGitHubToken as _refreshGitHubToken,
   refreshCopilotToken as _refreshCopilotToken,
   getAccessToken as _getAccessToken,
   refreshTokenByProvider as _refreshTokenByProvider,
@@ -44,8 +39,6 @@ export const refreshCodexToken = (refreshToken) => _refreshCodexToken(refreshTok
 
 export const refreshIflowToken = (refreshToken) => _refreshIflowToken(refreshToken, log);
 
-export const refreshGitHubToken = (refreshToken) => _refreshGitHubToken(refreshToken, log);
-
 export const refreshCopilotToken = (githubAccessToken, proxyOptions = null) =>
   _refreshCopilotToken(githubAccessToken, log, proxyOptions);
 
@@ -65,21 +58,6 @@ export const getAllAccessTokens = (userInfo) => _getAllAccessTokens(userInfo, lo
 
 export const shouldRefreshCredentials = (provider, credentials) =>
   _shouldRefreshCredentials(provider, credentials);
-
-// ─── Lifecycle hook ───────────────────────────────────────────────────────────
-
-/**
- * Call this when a connection is fully closed / removed.
- * Aborts any in-flight projectId fetch and evicts its cache entry,
- * preventing the module-level Maps from accumulating stale entries.
- *
- * @param {string} connectionId
- */
-export function releaseConnection(connectionId) {
-  if (!connectionId) return;
-  removeConnection(connectionId);
-  log.debug("TOKEN_REFRESH", "Released connection resources", { connectionId });
-}
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -337,29 +315,4 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
   }
 
   return creds;
-}
-
-// ─── Local-specific: combined GitHub + Copilot refresh ───────────────────────
-
-/**
- * Refresh the GitHub OAuth token and immediately exchange it for a fresh
- * Copilot token.
- *
- * @param {object} credentials  – must contain `refreshToken`
- * @returns {Promise<object|null>} merged credentials or the raw GitHub credentials on Copilot failure
- */
-export async function refreshGitHubAndCopilotTokens(credentials) {
-  const newGitHubCreds = await refreshGitHubToken(credentials.refreshToken);
-  if (!newGitHubCreds?.accessToken) return newGitHubCreds;
-
-  const copilotToken = await refreshCopilotToken(newGitHubCreds.accessToken);
-  if (!copilotToken) return newGitHubCreds;
-
-  return {
-    ...newGitHubCreds,
-    providerSpecificData: {
-      copilotToken: copilotToken.token,
-      copilotTokenExpiresAt: copilotToken.expiresAt,
-    },
-  };
 }

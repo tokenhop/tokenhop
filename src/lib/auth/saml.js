@@ -1,6 +1,5 @@
 import { SAML, ValidateInResponseTo } from "@node-saml/node-saml";
 import { InMemoryCacheProvider } from "@node-saml/node-saml/lib/in-memory-cache-provider.js";
-import { getSettings } from "../db/repos/settingsRepo.js";
 import { ACTIVE } from "@/shared/brand";
 import { normalizeGroups } from "../users/ssoProvisioning.js";
 import { openInviteState, sealInviteState } from "./oidc.js";
@@ -44,18 +43,6 @@ export function formatX509Certificate(certStr) {
  */
 export function isSamlConfigured(settings) {
   return Boolean(settings?.samlEntryPoint && settings?.samlCert);
-}
-
-/**
- * Fetches settings and returns runtime status + settings.
- * @returns {Promise<{ configured: boolean, settings: object }>}
- */
-export async function getSamlRuntimeConfig() {
-  const settings = await getSettings();
-  return {
-    configured: isSamlConfigured(settings),
-    settings,
-  };
 }
 
 /**

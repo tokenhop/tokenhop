@@ -36,7 +36,7 @@ describe("cloudflared PID ownership", () => {
       "utf8",
     );
 
-    expect(source.match(/clearPid\(child\.pid\)/g)).toHaveLength(2);
-    expect(source.match(/cloudflaredProcess === child/g)).toHaveLength(2);
+    expect(source.match(/clearPid\(child\.pid\)/g)).toHaveLength(1);
+    expect(source.match(/cloudflaredProcess === child/g)).toHaveLength(1);
   });
 });

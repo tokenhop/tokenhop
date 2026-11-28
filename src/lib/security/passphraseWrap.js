@@ -37,10 +37,6 @@ function invalid() {
   });
 }
 
-export function passphraseWrapInvalid() {
-  return invalid();
-}
-
 function strictB64(value, bytes) {
   if (typeof value !== "string") return null;
   if (value.length !== Math.ceil(bytes / 3) * 4 || !B64.test(value)) return null;
