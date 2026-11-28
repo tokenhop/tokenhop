@@ -2,16 +2,9 @@
 
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { LOCALES, LOCALE_COOKIE, normalizeLocale, RTL_LOCALES } from "@/i18n/config";
-import { reloadTranslations, getCurrentLocale } from "@/i18n/runtime";
+import { LOCALES, RTL_LOCALES } from "@/i18n/config";
+import { reloadTranslations, getCurrentLocale, getLocaleFromCookie } from "@/i18n/runtime";
 import Modal from "./Modal";
-
-function getLocaleFromCookie() {
-  if (typeof document === "undefined") return "en";
-  const cookie = document.cookie.split(";").find((c) => c.trim().startsWith(`${LOCALE_COOKIE}=`));
-  const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : "en";
-  return normalizeLocale(value);
-}
 
 // Locale display names. The panel carries data-i18n-skip so the runtime
 // never rewrites these native labels, independent of the active language.

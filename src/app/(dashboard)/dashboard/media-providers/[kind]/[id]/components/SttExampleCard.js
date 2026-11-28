@@ -15,6 +15,7 @@ import {
   codeBlockClass,
   eyebrowClass,
   tunnelToggleClass,
+  useExampleEndpoints,
 } from "./exampleShared";
 import { maskPreviewApiKey, previewAuthHeader } from "@/shared/constants/previewAuth";
 import { useSettingsScope } from "@/shared/hooks/useSettingsScope";
@@ -37,10 +38,8 @@ export function SttExampleCard({ providerId }) {
   const [prompt, setPrompt] = useState("");
   const [responseFormat, setResponseFormat] = useState("json");
   const [temperature, setTemperature] = useState("");
-  const [apiKey, setApiKey] = useState("");
+  const { apiKey, localEndpoint, tunnelEndpoint } = useExampleEndpoints();
   const [useTunnel, setUseTunnel] = useState(false);
-  const [localEndpoint, setLocalEndpoint] = useState("");
-  const [tunnelEndpoint, setTunnelEndpoint] = useState("");
   const [result, setResult] = useState(null);
   const [latency, setLatency] = useState(null);
   const [running, setRunning] = useState(false);
@@ -49,22 +48,6 @@ export function SttExampleCard({ providerId }) {
   const { copied: copiedRes, error: errorRes, copy: copyRes } = useCopyToClipboard();
   const { ready, scope } = useSettingsScope();
   const workspaceId = scope?.workspaceId;
-
-  useEffect(() => {
-    setLocalEndpoint(window.location.origin);
-    fetch("/api/keys")
-      .then((r) => r.json())
-      .then((d) => {
-        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
-      })
-      .catch(() => {});
-    fetch("/api/tunnel/status")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tunnel?.publicUrl) setTunnelEndpoint(d.tunnel.publicUrl);
-      })
-      .catch(() => {});
-  }, []);
 
   // Custom models are workspace-scoped; wait for the scope before fetching.
   useEffect(() => {
