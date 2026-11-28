@@ -11,8 +11,8 @@ import {
   getCombosUnscoped,
   getCustomModelsUnscoped,
   getModelAliasesUnscoped,
+  getDisabledModelsUnscoped,
 } from "@/lib/db/index.js";
-import { getDisabledModelsUnscoped } from "@/lib/disabledModelsDb";
 import { authorizeGatewayTarget, resolveGatewayAuth } from "@/lib/auth/gatewayAuth.js";
 import {
   getGatewayConnections,

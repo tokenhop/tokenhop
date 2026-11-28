@@ -14,7 +14,7 @@ import {
   ToolbarSearch,
 } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
-import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
+import { CONSOLE_LOG_CONFIG } from "@/shared/constants/appConfig.js";
 import {
   autoScrollReducer,
   connectionBadge,

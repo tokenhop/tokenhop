@@ -17,7 +17,8 @@ vi.mock("@/app/api/usage/[connectionId]/route.js", () => ({
   refreshAndUpdateCredentials: vi.fn(),
 }));
 
-vi.mock("@/shared/constants/config", () => ({
+vi.mock("@/shared/constants/appConfig.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   QUOTA_AUTOPING_CONFIG: {
     tickIntervalMs: 60000,
     pingLeadMs: 60000,

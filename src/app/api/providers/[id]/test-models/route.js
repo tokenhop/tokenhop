@@ -6,7 +6,7 @@ import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
 } from "@/shared/constants/providers";
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { UPDATER_CONFIG } from "@/shared/constants/appConfig.js";
 import { pingModelByKind } from "@/app/api/models/test/ping";
 import { GET as listProviderModels } from "../models/route.js";
 

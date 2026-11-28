@@ -13,9 +13,9 @@ import { getProviderNodesMetadataUnscoped, listNodesMetadata } from "@/lib/db/re
 import { redactConnection, workspaceScope } from "@/lib/users/workspaceScope.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { getSharingWarning, resolveSharing } from "@/lib/users/grants.js";
-import { APIKEY_PROVIDERS } from "@/shared/constants/config";
 import {
   AI_PROVIDERS,
+  APIKEY_PROVIDERS,
   FREE_TIER_PROVIDERS,
   WEB_COOKIE_PROVIDERS,
   isOpenAICompatibleProvider,

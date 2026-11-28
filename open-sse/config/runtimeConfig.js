@@ -20,9 +20,6 @@ export const HTTP_STATUS = {
 // carry this endpoint and are excluded from aggregated stats/cost.
 export const COMBO_PROBE_ENDPOINT = "/api/combos/probe";
 
-// Re-export error config (backward compat)
-export { ERROR_TYPES, DEFAULT_ERROR_MESSAGES, BACKOFF_CONFIG, COOLDOWN_MS } from "./errorConfig.js";
-
 // Cache TTLs (seconds)
 export const CACHE_TTL = {
   userInfo: 300, // 5 minutes

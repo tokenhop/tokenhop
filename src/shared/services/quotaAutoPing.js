@@ -15,7 +15,7 @@ import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { proxyOptionsFromConfig } from "@/lib/network/proxyOptions";
 import { refreshAndUpdateCredentials } from "@/app/api/usage/[connectionId]/route.js";
-import { QUOTA_AUTOPING_CONFIG } from "@/shared/constants/config";
+import { QUOTA_AUTOPING_CONFIG } from "@/shared/constants/appConfig.js";
 
 const C = QUOTA_AUTOPING_CONFIG;
 const CLAUDE_PING_URL = "https://api.anthropic.com/v1/messages?beta=true";

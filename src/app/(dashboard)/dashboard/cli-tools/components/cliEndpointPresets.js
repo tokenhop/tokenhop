@@ -1,5 +1,5 @@
 import { ACTIVE, LEGACY } from "@/shared/brand";
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { UPDATER_CONFIG } from "@/shared/constants/appConfig.js";
 import { onMemberCacheReset, useCliAccessStore } from "@/store/cliAccessStore";
 
 // YAN-374: members have no host access; /api/cli-tool-presets would 403.
