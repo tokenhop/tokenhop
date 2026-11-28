@@ -8,13 +8,6 @@ export const CLAUDE_REFRESH_INTERVAL_MS = 600000;
 export const DEPLETED_QUOTA_THRESHOLD = 5;
 export const AUTO_REFRESH_STORAGE_KEY = "quotaAutoRefresh";
 export const CONNECTIONS_PAGE_SIZE = 20;
-export const ACCOUNT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
-export const ACCOUNT_PAGE_SIZE_MAX = 500;
-export const ACCOUNT_FILTER_OPTIONS = [
-  { value: "all", label: "All accounts" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Turned off" },
-];
 export const QUOTA_SORT_OPTIONS = [
   { value: "default", label: "Default quota order" },
   { value: "remaining-asc", label: "% quota: low to high" },
@@ -98,53 +91,6 @@ export function filterQuotaStateByConnections(state, connections) {
   return Object.fromEntries(Object.entries(state).filter(([id]) => visibleIds.has(id)));
 }
 
-export function getConnectionsPageRange(pagination) {
-  if (!pagination.total) {
-    return { start: 0, end: 0 };
-  }
-  const start = (pagination.page - 1) * pagination.pageSize + 1;
-  const end = Math.min(pagination.page * pagination.pageSize, pagination.total);
-  return { start, end };
-}
-
-export function getConnectionsEmptyMessage(totals, providerFilter, accountFilter) {
-  if (!totals.eligibleConnections) {
-    return {
-      icon: "cloud_off",
-      title: "No providers connected",
-      description: "Connect to providers with OAuth to track your API quota limits and usage.",
-    };
-  }
-  if (!totals.providerFilteredConnections) {
-    return {
-      icon: "filter_alt_off",
-      title: "No accounts match current filters",
-      description:
-        providerFilter === "all"
-          ? "Try changing the account status filter to see more quota trackers."
-          : `No ${accountFilter === "inactive" ? "turned off" : accountFilter === "active" ? "active" : "matching"} accounts found for ${providerFilter}.`,
-    };
-  }
-  return {
-    icon: "filter_alt_off",
-    title: "No accounts on this page",
-    description: "Try moving to another page or refreshing the current filters.",
-  };
-}
-
-export function sortRequestFromExpiringFirst(expiringFirst) {
-  return expiringFirst ? "expiring" : "priority";
-}
-
-export function getPageSizeLabel(pageSize, isCustomPageSize) {
-  return isCustomPageSize ? `Custom: ${pageSize} / page` : `${pageSize} / page`;
-}
-
-export function getConnectionsPaginationSummary(pagination) {
-  const { start, end } = getConnectionsPageRange(pagination);
-  return `Showing ${start}-${end} of ${pagination.total}`;
-}
-
 export function getSafePagination(pagination, fallbackPageSize) {
   return (
     pagination || {
@@ -167,10 +113,6 @@ export function getSafeTotals(totals, fallbackTotal = 0) {
 
 export function shouldResetPage(previousValue, nextValue) {
   return previousValue !== nextValue;
-}
-
-export function getPaginationPageValue(dataPagination, fallbackPage) {
-  return dataPagination?.page || fallbackPage;
 }
 
 export function getProviderOptions(dataProviderOptions) {
@@ -245,16 +187,6 @@ export function formatResetTime(date) {
   }
 }
 
-/**
- * Get Tailwind color class based on percentage
- * @param {number} percentage - Remaining percentage (0-100)
- * @returns {string} Color name: "green" | "yellow" | "red"
- */
-export function getStatusColor(percentage) {
-  if (percentage > 70) return "green";
-  if (percentage >= 30) return "yellow";
-  return "red"; // 0-29% including 0% (out of quota) - show red
-}
 /**
  * Calculate remaining percentage
  * @param {number} used - Used amount

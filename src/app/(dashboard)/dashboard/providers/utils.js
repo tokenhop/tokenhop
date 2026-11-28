@@ -19,25 +19,6 @@ export const PROVIDER_LIST_FILTERS = [
   { value: LIST_FILTERS.APIKEY, label: "API key" },
 ];
 
-// Backward compatibility with previous select options
-export const STATUS_FILTER_OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-  { value: "none", label: "No connection" },
-];
-
-export function getConnectionStatus(stats, isNoAuth = false) {
-  if (isNoAuth) return "active";
-  if (!stats || stats.total === 0) return "none";
-  return stats.allDisabled ? "inactive" : "active";
-}
-
-export function matchesStatusFilter(statusFilter, stats, isNoAuth = false) {
-  if (statusFilter === "all") return true;
-  return getConnectionStatus(stats, isNoAuth) === statusFilter;
-}
-
 export function getConnectionErrorTag(connection) {
   if (!connection) return null;
 
@@ -83,13 +64,6 @@ export function getConnectionErrorTag(connection) {
 
 export function getCooldownUntil(connection) {
   return cooldownUntil(connection);
-}
-
-export function getEffectiveStatus(connection) {
-  const isCooldown = Boolean(getCooldownUntil(connection));
-  return connection.testStatus === "unavailable" && !isCooldown
-    ? "active"
-    : connection.testStatus || "unknown";
 }
 
 export function getProviderStats(connections, providerId, authType) {
@@ -207,10 +181,6 @@ export function buildProviderListFilterCounts(entries) {
 export function needsAttention(stats, isNoAuth = false, entryHasCooldown = undefined) {
   if (isNoAuth) return false;
   return (stats?.error || 0) > 0 || (entryHasCooldown ?? stats?.hasCooldown) === true;
-}
-
-export function countNeedsAttention(entries) {
-  return entries.filter((e) => needsAttention(e.stats, e.isNoAuth, e.hasCooldown)).length;
 }
 
 export function needsLookLabel(count) {

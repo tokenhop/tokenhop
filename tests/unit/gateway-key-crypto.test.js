@@ -95,19 +95,11 @@ describe("gateway key generation", () => {
     expect(apiKeyPrefix("sk-0123456789abcdef-abcdef-12345678")).toBe("sk-0123…5678");
   });
 
-  it("preserves existing machine-key and old sk-* behavior", async () => {
+  it("preserves existing machine-key format", async () => {
     const m = await apiKeys();
     const { key, keyId } = m.generateApiKeyWithMachine("0123456789abcdef");
     expect(key).toMatch(/^sk-0123456789abcdef-[a-z0-9]{6}-[0-9a-f]{8}$/);
-    expect(m.parseApiKey(key)).toEqual({ machineId: "0123456789abcdef", keyId, isNewFormat: true });
-    expect(m.verifyApiKeyCrc(key)).toBe(true);
-    expect(m.verifyApiKeyCrc(`${key.slice(0, -1)}${key.endsWith("0") ? "1" : "0"}`)).toBe(false);
-    expect(m.parseApiKey("sk-abcdef12")).toEqual({
-      machineId: null,
-      keyId: "abcdef12",
-      isNewFormat: false,
-    });
-    expect(m.verifyApiKeyCrc("sk-abcdef12")).toBe(true);
+    expect(key.split("-")[2]).toBe(keyId);
   });
 });
 

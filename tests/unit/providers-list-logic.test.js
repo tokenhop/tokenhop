@@ -3,13 +3,11 @@ import {
   PROVIDER_LIST_FILTERS,
   LIST_FILTERS,
   getConnectionErrorTag,
-  getEffectiveStatus,
   getCooldownUntil,
   getProviderStats,
   getAccountSegments,
   matchesProviderListFilter,
   buildProviderListFilterCounts,
-  countNeedsAttention,
   readSelectedProvider,
   writeSelectedProvider,
 } from "@/app/(dashboard)/dashboard/providers/utils";
@@ -59,37 +57,6 @@ describe("getConnectionErrorTag", () => {
     expect(getConnectionErrorTag({ lastError: "auth expired, please reconnect" })).toBe("AUTH");
     expect(getConnectionErrorTag({ lastError: "session expired" })).toBe("AUTH");
     expect(getConnectionErrorTag({ lastError: "runtime not runnable" })).toBe("RUNTIME");
-  });
-});
-
-describe("getEffectiveStatus", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-26T12:00:00Z"));
-  });
-  afterEach(() => vi.useRealTimers());
-
-  it("treats unavailable as active when no lock is in the future", () => {
-    expect(getEffectiveStatus(conn({ testStatus: "unavailable" }))).toBe("active");
-    expect(
-      getEffectiveStatus(conn({ testStatus: "unavailable", modelLock_x: "2026-09-26T11:00:00Z" })),
-    ).toBe("active");
-  });
-
-  it("keeps unavailable while a modelLock is in the future", () => {
-    expect(
-      getEffectiveStatus(conn({ testStatus: "unavailable", modelLock_x: "2026-09-26T13:00:00Z" })),
-    ).toBe("unavailable");
-    expect(
-      getEffectiveStatus(
-        conn({ testStatus: "unavailable", modelLock___all: "2026-09-26T12:05:00Z" }),
-      ),
-    ).toBe("unavailable");
-  });
-
-  it("returns testStatus for non-unavailable statuses", () => {
-    expect(getEffectiveStatus(conn({ testStatus: "error" }))).toBe("error");
-    expect(getEffectiveStatus(conn({ testStatus: "expired" }))).toBe("expired");
   });
 });
 
@@ -287,18 +254,6 @@ describe("matchesProviderListFilter / counts", () => {
       "apikey",
     ]);
     expect(Object.values(LIST_FILTERS)).toEqual(PROVIDER_LIST_FILTERS.map((f) => f.value));
-  });
-});
-
-describe("countNeedsAttention", () => {
-  it("counts error + cooldown providers without double counting", () => {
-    const entries = [
-      { stats: { error: 1 }, hasCooldown: false },
-      { stats: { error: 0 }, hasCooldown: true },
-      { stats: { error: 2 }, hasCooldown: true },
-      { stats: { error: 0 }, hasCooldown: false },
-    ];
-    expect(countNeedsAttention(entries)).toBe(3);
   });
 });
 

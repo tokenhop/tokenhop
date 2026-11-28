@@ -1,6 +1,5 @@
 // Command palette primitives (YAN-294). Dependency-free: fuzzy scorer,
-// grouping/ordering, recent-items storage helpers, shortcut guard, and the
-// registerCommandSource() registry Settings (YAN-309) will plug into.
+// grouping/ordering, recent-items storage helpers, and shortcut guard.
 
 export const COMMAND_GROUPS = ["Pages", "Providers", "Combos", "Models", "Actions", "Settings"];
 
@@ -193,27 +192,6 @@ export function eventShortcutFlags(event, { inCodeEditor = false } = {}) {
 }
 
 const staticSources = [];
-const dynamicSources = new Map();
-
-/**
- * Register a command source (Settings rows in YAN-309 plug in here).
- * @param {string} id unique source id
- * @param {(ctx: object) => Array<object>|Promise<Array<object>>} load returns commands
- * @returns {() => void} unregister function
- */
-export function registerCommandSource(id, load) {
-  if (!id || typeof load !== "function")
-    throw new Error("registerCommandSource: id and load required");
-  dynamicSources.set(id, load);
-  return () => {
-    dynamicSources.delete(id);
-  };
-}
-
-/** Test seam: reset dynamic sources. */
-export function clearCommandSources() {
-  dynamicSources.clear();
-}
 
 /** Built-in sources call this once at module load. Guards double registration under HMR. */
 export function registerStaticSource(source) {
@@ -225,9 +203,7 @@ export function getStaticSources() {
 }
 
 export async function collectCommands(context = {}) {
-  const settled = await Promise.allSettled(
-    [...staticSources, ...dynamicSources.values()].map((load) => load(context)),
-  );
+  const settled = await Promise.allSettled(staticSources.map((load) => load(context)));
   return settled.flatMap((entry) => (entry.status === "fulfilled" ? entry.value || [] : []));
 }
 
