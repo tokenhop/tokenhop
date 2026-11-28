@@ -6,7 +6,7 @@ import { windsurfLiveSessions } from "./server/windsurf.js";
 import { zedLiveSessions } from "./server/zed.js";
 import { xiaomiMimoLiveSessions } from "./server/xiaomi-mimo.js";
 
-export { createSessionConnection, startLocalServer, waitForCallback } from "./server/shared.js";
+export { createSessionConnection } from "./server/shared.js";
 export {
   registerCodexSession,
   getCodexSessionStatus,

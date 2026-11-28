@@ -7,7 +7,6 @@ import { dedupRefresh } from "./dedup.js";
 import { clampExpiresInSeconds } from "../tokenLifetime.js";
 import { buildExternalIdpRefreshParams } from "../kiroExternalIdp.js";
 
-let _xaiServiceSingleton = null;
 export async function refreshXaiToken(refreshToken, log, proxyOptions = null) {
   if (!refreshToken) return null;
   return dedupRefresh(
@@ -15,11 +14,25 @@ export async function refreshXaiToken(refreshToken, log, proxyOptions = null) {
     refreshToken,
     async () => {
       try {
-        if (!_xaiServiceSingleton) {
-          const mod = await import("../../../src/lib/oauth/services/xai.js");
-          _xaiServiceSingleton = new mod.XaiService();
-        }
-        const tokens = await _xaiServiceSingleton.refreshAccessToken(refreshToken, proxyOptions);
+        const { refreshUrl, clientId } = PROVIDERS.xai;
+        const res = await proxyAwareFetch(
+          refreshUrl,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+              Accept: "application/json",
+            },
+            body: new URLSearchParams({
+              grant_type: "refresh_token",
+              client_id: clientId,
+              refresh_token: refreshToken,
+            }),
+          },
+          proxyOptions,
+        );
+        if (!res.ok) throw new Error(`xAI token refresh failed: ${await res.text()}`);
+        const tokens = await res.json();
         return {
           accessToken: tokens.access_token,
           refreshToken: tokens.refresh_token || refreshToken,

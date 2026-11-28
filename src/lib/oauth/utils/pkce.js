@@ -5,21 +5,21 @@ import crypto from "crypto";
  *
  * @param {number} [bytes=32] number of random bytes (xAI uses 96)
  */
-export function generateCodeVerifier(bytes = 32) {
+function generateCodeVerifier(bytes = 32) {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
 /**
  * Generate PKCE code challenge from verifier (S256 method)
  */
-export function generateCodeChallenge(verifier) {
+function generateCodeChallenge(verifier) {
   return crypto.createHash("sha256").update(verifier).digest("base64url");
 }
 
 /**
  * Generate random state for CSRF protection
  */
-export function generateState() {
+function generateState() {
   return crypto.randomBytes(32).toString("base64url");
 }
 
