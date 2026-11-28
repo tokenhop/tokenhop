@@ -393,11 +393,6 @@ export async function deleteBudget(ctx, { workspaceId = null, userId = null, bud
   return committed(ctx, "delete", before, null);
 }
 
-// Trusted gateway reader only; never expose this through management routes.
-export function listAllBudgetsUnscoped(db) {
-  return db.all(`SELECT ${COLS} FROM budgets ORDER BY createdAt, id`);
-}
-
 // ─── YAN-1834: portable budget definitions (config document) ─────────────
 // Limits only: ids, the managing workspace, creator, timestamps, resetAt,
 // spend, notices and reservations never leave the instance.

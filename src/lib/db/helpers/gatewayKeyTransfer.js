@@ -1135,67 +1135,6 @@ function validateCredentialSnapshotGraph(
 }
 
 /**
- * YAN-375 shared payload-side validation of a hashed snapshot (no root
- * checks): full ownership/reference integrity of the identity graph, hashed
- * key rows, presets, tenancy, and video-job retention/absence policy. Pure
- * reads only. Both the same-root preflight and the portable (passphrase)
- * preflight run this BEFORE any backup or wipe.
- * @returns {{kid:string, refs:object, keyIdByHash:Map, videoJobs:object[]}}
- */
-export function validateHashedSnapshot(payload, { db }) {
-  const kid = payload.apiKeyStorage.hashKid;
-  const refs = { users: new Set(), workspaces: new Set(), identities: new Set() };
-  validateIdentityGraph(payload, refs);
-  const keyHashes = new Set();
-  const keyIds = new Set();
-  const snapshotKeys = requireArray(payload, "apiKeys");
-  for (const row of snapshotKeys) {
-    validateHashedKeyRow(row, kid, keyHashes);
-    if (keyIds.has(row.id)) {
-      fail("TRANSFER_STATE_INVALID", "duplicate apiKey id in snapshot");
-    }
-    keyIds.add(row.id);
-    if (!refs.workspaces.has(row.workspaceId)) {
-      fail("TRANSFER_REF_INVALID", "apiKey references an unknown workspace");
-    }
-    if (row.userId != null && !refs.users.has(row.userId)) {
-      fail("TRANSFER_REF_INVALID", "apiKey references an unknown user");
-    }
-    if (row.createdByUserId != null && !refs.users.has(row.createdByUserId)) {
-      fail("TRANSFER_REF_INVALID", "apiKey references an unknown creator");
-    }
-  }
-  validateSnapshotPresets(payload);
-  if (payload.tenancy !== undefined && !isPlainObject(payload.tenancy)) {
-    fail("TRANSFER_STATE_INVALID", "tenancy must be an object");
-  }
-  const defaultWs = payload.tenancy?.defaultWorkspaceId;
-  if (defaultWs != null && !refs.workspaces.has(defaultWs)) {
-    fail("TRANSFER_REF_INVALID", "tenancy.defaultWorkspaceId references an unknown workspace");
-  }
-  // Older v2 snapshots predate gatewayVideoJobs: an absent own property
-  // retains current live bindings (validated against the incoming
-  // workspace/connection refs first — incompatible rows reject before any
-  // mutation). An explicit [] is the authoritative clear. Build the
-  // immutable retained set here in preflight; apply writes only these rows
-  // (validated references, never an unchecked payload reread).
-  let videoJobs = payload.gatewayVideoJobs;
-  if (!Object.hasOwn(payload, "gatewayVideoJobs")) {
-    const incoming = { gatewayVideoJobs: liveGatewayVideoJobs(db) };
-    validateConfigShape(incoming);
-    validateVideoJobRefs(incoming, refs);
-    videoJobs = incoming.gatewayVideoJobs;
-  }
-  videoJobs = Object.freeze((videoJobs ?? []).map((job) => Object.freeze({ ...job })));
-  return {
-    kid,
-    refs,
-    keyIdByHash: new Map(snapshotKeys.map((r) => [r.keyHash, r.id])),
-    videoJobs,
-  };
-}
-
-/**
  * Pure preflight — no DB writes. Validates payload shape, root/master/kid
  * consistency, and full ownership/reference integrity across every row BEFORE
  * the destructive import transaction. Returns the plan the apply step uses.

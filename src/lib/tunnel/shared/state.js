@@ -26,14 +26,6 @@ export function saveState(state) {
   fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 }
 
-export function clearState() {
-  try {
-    if (fs.existsSync(STATE_FILE)) fs.unlinkSync(STATE_FILE);
-  } catch {
-    /* ignore */
-  }
-}
-
 export function generateShortId() {
   let result = "";
   for (let i = 0; i < SHORT_ID_LENGTH; i++) {

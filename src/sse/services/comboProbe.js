@@ -27,9 +27,6 @@ export const PROBE_MAX_TOKENS = 16;
 export const PROBE_PROMPT = "Reply with exactly: ok";
 export const PROBE_TIMEOUT_MS = 60_000;
 
-/** Probe endpoint tag — excluded from dashboard usage stats. */
-export { COMBO_PROBE_ENDPOINT as PROBE_ENDPOINT };
-
 /** Rate limit: one probe per combo per 10s (server-side, in-memory). */
 export const PROBE_RATE_LIMIT_MS = 10_000;
 

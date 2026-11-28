@@ -4,18 +4,6 @@
 import { resolveComboStrategy } from "open-sse/services/comboStrategy.js";
 
 /**
- * Settings key for a combo's strategy entry. Workspace rows key by combo
- * **id** (renames are strategy-preserving); the pre-split instance blob keys
- * by name, so the no-principal path stays byte-identical.
- * @param {object | null | undefined} principal Gateway/management principal, if any.
- * @param {{ id: string, name: string }} combo
- * @returns {string} `combo.id` when a principal exists, else `combo.name`.
- */
-export function comboStrategyKey(principal, combo) {
-  return principal ? combo.id : combo.name;
-}
-
-/**
  * Non-enumerable marker getEffectivePreferences sets on a workspace-scoped
  * result (multi-user ON, workspace resolved): its `comboStrategies` is that
  * workspace's **id-keyed** map (or `{}`), never the instance blob. Symbol.for
@@ -30,9 +18,9 @@ export const COMBO_STRATEGIES_BY_ID = Symbol.for("tokenhop.comboStrategiesById")
  * without its own entry gets the default, it never inherits another
  * workspace's or the instance blob's name-keyed strategy. Everything else
  * (switch off, no principal, legacy blob): the name lookup, byte-identical to
- * before. `principal` is accepted for call-site symmetry with
- * `comboStrategyKey` but the namespace is decided by the settings, so a
- * principal under switch off keeps today's name-keyed behaviour.
+ * before. `principal` is accepted for call-site symmetry only: the namespace
+ * is decided by the settings, so a principal under switch off keeps today's
+ * name-keyed behaviour.
  * @param {object} settings Effective preferences (from getEffectivePreferences).
  * @param {object | null | undefined} _principal Gateway/management principal, if any.
  * @param {{ id: string, name: string }} combo
