@@ -269,7 +269,6 @@ export const ROUTE_POLICY = {
   "/api/headroom/extras": { cap: HOST },
   "/api/headroom/status": { cap: HOST },
   "/api/pxpipe/health": { cap: HOST },
-  "/api/pxpipe/logs": { cap: HOST },
   "/api/pxpipe/stats": { cap: HOST },
   "/api/pxpipe/status": { cap: HOST },
   "/api/translator/console-logs": { cap: HOST },

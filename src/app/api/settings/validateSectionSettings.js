@@ -344,7 +344,6 @@ export function validateSectionSettings(body) {
     "cavemanEnabled",
     "ponytailEnabled",
     "pxpipeEnabled",
-    "pxpipeAutoInstall",
   ]) {
     if (Object.hasOwn(body, key) && typeof body[key] !== "boolean") {
       return `Invalid ${key}: must be a boolean`;

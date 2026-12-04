@@ -365,13 +365,6 @@ export const CORE_SECTIONS = [
         keywords: "pxpipe timeout ms",
         tags: ["experimental"],
       },
-      {
-        key: "pxpipeAutoInstall",
-        label: "Auto-install PXPIPE",
-        description: "Install the proxy package on first use when missing.",
-        keywords: "pxpipe auto install",
-        tags: ["experimental"],
-      },
     ],
   },
 ];

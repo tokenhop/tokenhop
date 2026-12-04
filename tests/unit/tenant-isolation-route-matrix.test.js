@@ -80,7 +80,7 @@ const GROUPS = {
     hub-keys hub-keys/[id]`,
   host: `version/shutdown settings/database settings/config/export settings/config/import
     cli-tool-presets cli-tool-settings cli-tool-settings/[toolId]
-    headroom/restart headroom/extras headroom/status pxpipe/health pxpipe/logs
+    headroom/restart headroom/extras headroom/status pxpipe/health
     pxpipe/stats pxpipe/status
     translator/console-logs translator/console-logs/stream translator/load translator/save
     translator/send translator/translate tunnel/status
