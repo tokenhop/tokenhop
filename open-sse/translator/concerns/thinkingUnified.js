@@ -2,7 +2,11 @@
 // Config-driven: thinking format/limits come from capabilities.js + registry transport,
 // never hardcoded per-model here.
 
-import { getCapabilitiesForModel, isOfficialClaudeProvider } from "../../providers/capabilities.js";
+import {
+  getCapabilitiesForModel,
+  isOfficialClaudeProvider,
+  usesBetweenToolsOff,
+} from "../../providers/capabilities.js";
 import { getThinkingLevels } from "../../providers/thinkingLevels.js";
 import { PROVIDERS } from "../../providers/index.js";
 import {
@@ -188,6 +192,17 @@ function toClaudeEffort(level, keepXhigh) {
   if (level === "xhigh" || level === "auto") return "high";
   if (level === "minimal") return "low";
   return level;
+}
+
+// between_tools (thinking off, e.g. Sonnet 5.5) accepts effort low/medium/high only and
+// takes no other thinking field (no display). No usable client effort → "low", the
+// same depth the model ran at before between_tools existed.
+const BETWEEN_TOOLS_EFFORTS = new Set(["low", "medium", "high"]);
+function applyBetweenTools(body, effort) {
+  body.thinking = { type: "between_tools" };
+  let level = effort === "xhigh" || effort === "max" ? "high" : effort;
+  if (!BETWEEN_TOOLS_EFFORTS.has(level)) level = "low";
+  body.output_config = { effort: level };
 }
 
 // Kimi wire enum, ordered low→high. K3 accepts only low/high/max, so levels
@@ -491,8 +506,12 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
     caps.thinkingCanDisable !== false &&
     isOfficialClaudeProvider(provider) &&
     disabledThinking?.type === "disabled";
+  const betweenTools =
+    fmt === "claude-adaptive" && cfg.mode === "none" && usesBetweenToolsOff(provider, caps);
   stripAll(body);
-  if (disabled) {
+  if (betweenTools) {
+    applyBetweenTools(body, effort);
+  } else if (disabled) {
     // Explicit disable + effort is an upstream decision, not a request to re-enable.
     body.thinking = disabledThinking;
     if (effort != null) body.output_config = { effort };

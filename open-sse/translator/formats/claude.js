@@ -262,6 +262,15 @@ export function normalizeClaudePassthrough(body, model = "", provider = "") {
   const officialAdaptive = official && caps.thinkingEnabledRejected;
 
   if (officialAdaptive) {
+    // 2a. Models that turn thinking off via between_tools reject "disabled": send
+    // between_tools alone (no display) and clamp effort to high (YAN-1040).
+    if (body.thinking?.type === "disabled" && caps.thinkingBetweenTools) {
+      body.thinking = { type: "between_tools" };
+      const effort = body.output_config?.effort;
+      if (effort === "xhigh" || effort === "max") {
+        body.output_config = { ...body.output_config, effort: "high" };
+      }
+    }
     // 2b. Adaptive-only models reject thinking.type "enabled"; "disabled" is left untouched.
     if (body.thinking?.type === "enabled") {
       const { display, budget_tokens: budget } = body.thinking;

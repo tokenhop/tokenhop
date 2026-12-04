@@ -72,7 +72,7 @@ import {
 } from "../rtk/headroom.js";
 import { compressWithPxpipe } from "../rtk/pxpipe.js";
 import { buildSavingsEntry } from "../rtk/savingsEstimate.js";
-import { getCapabilitiesForModel } from "../providers/capabilities.js";
+import { canTurnThinkingOff, getCapabilitiesForModel } from "../providers/capabilities.js";
 import { stripUnsupportedModalities } from "../translator/concerns/modality.js";
 import { normalizeForcedToolChoice } from "../translator/concerns/toolChoice.js";
 import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
@@ -299,8 +299,7 @@ export async function handleChatCore({
         body = { ...body, thinking: { type: "enabled", budget_tokens: 10000 } };
       } else if (
         mode === "off" &&
-        getCapabilitiesForModel(provider, stripThinkingSuffix(upstreamModel)).thinkingCanDisable !==
-          false
+        canTurnThinkingOff(provider, stripThinkingSuffix(upstreamModel))
       ) {
         body = { ...body, thinking: { type: "disabled" } };
       } else if (mode !== "on" && mode !== "off") {
