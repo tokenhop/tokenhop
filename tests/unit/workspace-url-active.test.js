@@ -95,3 +95,33 @@ it("scopes every collection fetch named in YAN-2592", () => {
     }
   }
 });
+
+it("scopes the remaining collection fetches named in YAN-3052", () => {
+  const dash = "src/app/(dashboard)/dashboard";
+  const callers = {
+    [`${dash}/settings/sections/AutoPingList.js`]: ['scoped("/api/providers")'],
+    [`${dash}/settings/sections/ProviderOverrideList.js`]: [
+      'scoped("/api/providers")',
+      'scoped("/api/provider-nodes")',
+    ],
+    [`${dash}/usage/components/RequestLog.js`]: ['scoped("/api/provider-nodes")'],
+    [`${dash}/providers/detail/ProviderDetailPage.js`]: ['scoped("/api/provider-nodes")'],
+    [`${dash}/media-providers/[kind]/[id]/useMediaProviderDetail.js`]: [
+      'scoped("/api/provider-nodes")',
+      'scoped("/api/providers")',
+    ],
+    [`${dash}/media-providers/components/MediaKindSection.js`]: [
+      'withWorkspace("/api/provider-nodes", workspaceId)',
+    ],
+    [`${dash}/media-providers/combo/[id]/useMediaCombo.js`]: [
+      'withWorkspace("/api/usage/logs", scope?.workspaceId)',
+    ],
+  };
+  for (const [file, calls] of Object.entries(callers)) {
+    const text = source(file);
+    for (const call of calls) expect(text, file).toContain(call);
+    for (const url of ["/api/keys", "/api/providers", "/api/provider-nodes", "/api/usage/logs"]) {
+      expect(text, file).not.toMatch(new RegExp(`fetch\\(\\s*"${url}"`));
+    }
+  }
+});

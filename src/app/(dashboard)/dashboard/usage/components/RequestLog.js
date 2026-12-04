@@ -13,6 +13,7 @@ import { TABLE_HEAD_CELL, TABLE_HEAD_ROW } from "@/shared/components/displayPrim
 import Pagination from "@/shared/components/Pagination";
 import RequestDetailDrawer, { providerLabel } from "./RequestDetailDrawer";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 const getCached = (t) => t?.cached_tokens || t?.cache_read_input_tokens || 0;
 const getInput = (t) => {
@@ -57,9 +58,11 @@ export default function RequestLog({ usageFilters = null }) {
   const [providers, setProviders] = useState([]);
   const [nameCache, setNameCache] = useState(null);
   const [filters, setFilters] = useState({ provider: "", startDate: "", endDate: "" });
+  const { ready: workspaceReady, scoped } = useWorkspaceUrl();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: usageFilters is keyed by scopeKey
   useEffect(() => {
+    if (!workspaceReady) return undefined;
     let cancelled = false;
     const controller = new AbortController();
     (async () => {
@@ -69,7 +72,7 @@ export default function RequestLog({ usageFilters = null }) {
         });
         const data = await res.json();
         if (!cancelled) setProviders(data.providers || []);
-        const nodesRes = await fetch("/api/provider-nodes", { signal: controller.signal });
+        const nodesRes = await fetch(scoped("/api/provider-nodes"), { signal: controller.signal });
         const nodesData = await nodesRes.json();
         if (cancelled) return;
         const nodeNames = {};
@@ -86,7 +89,7 @@ export default function RequestLog({ usageFilters = null }) {
       cancelled = true;
       controller.abort();
     };
-  }, [scopeKey]);
+  }, [scopeKey, workspaceReady, scoped]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scopeKey clears cached rows on selection change
   useEffect(() => {
