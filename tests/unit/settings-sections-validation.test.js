@@ -201,7 +201,6 @@ describe("YAN-310 token saver validation", () => {
     await expect200({ pxpipeMinChars: 25000 }, "pxpipeMinChars", 25000);
     await expect200({ pxpipeMinChars: 0 }, "pxpipeMinChars", 0);
     await expect200({ pxpipeTimeoutMs: 15000 }, "pxpipeTimeoutMs", 15000);
-    await expect200({ pxpipeAutoInstall: false }, "pxpipeAutoInstall", false);
     await expect200({ rtkEnabled: true }, "rtkEnabled", true);
     await expect200({ cavemanEnabled: false }, "cavemanEnabled", false);
     await expect200({ cavemanLevel: "full" }, "cavemanLevel", "full");
@@ -225,7 +224,6 @@ describe("YAN-310 token saver validation", () => {
     await expect400({ pxpipeMinChars: -1 });
     await expect400({ pxpipeMinChars: 1.5 });
     await expect400({ pxpipeTimeoutMs: 0 });
-    await expect400({ pxpipeAutoInstall: "yes" });
   });
 });
 

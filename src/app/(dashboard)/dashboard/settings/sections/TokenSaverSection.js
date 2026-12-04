@@ -101,11 +101,6 @@ export default function TokenSaverSection({
     settings.pxpipeTimeoutMs ?? TOKEN_SAVER_DEFAULTS.pxpipeTimeoutMs,
     { onSaved: onSaved("pxpipeTimeoutMs") },
   );
-  const pxpipeAutoInstall = useSettingsField(
-    "pxpipeAutoInstall",
-    settings.pxpipeAutoInstall ?? true,
-    { onSaved: onSaved("pxpipeAutoInstall") },
-  );
 
   const [locale, setLocale] = useState("en");
   useEffect(() => {
@@ -367,20 +362,6 @@ export default function TokenSaverSection({
               }
             />
             <FieldError error={pxpipeTimeout.error} />
-            <SettingRow
-              label="Auto-install PXPIPE"
-              description="Install the proxy package on first use when missing."
-              settingKey="pxpipeAutoInstall"
-              control={
-                <Toggle
-                  checked={pxpipeAutoInstall.value === true}
-                  onChange={(next) => pxpipeAutoInstall.set(next)}
-                  disabled={pxpipeOff || pxpipeAutoInstall.saving}
-                  aria-label="Auto-install PXPIPE"
-                />
-              }
-            />
-            <FieldError error={pxpipeAutoInstall.error} />
           </>
         )}
       </div>

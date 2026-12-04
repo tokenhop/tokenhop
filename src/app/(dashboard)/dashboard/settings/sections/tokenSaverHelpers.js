@@ -20,7 +20,6 @@ export const TOKEN_SAVER_DEFAULTS = Object.freeze({
   pxpipeEnabled: false,
   pxpipeMinChars: 25000,
   pxpipeTimeoutMs: 15000,
-  pxpipeAutoInstall: true,
 });
 
 /** Server-side flag on GET /api/settings when HEADROOM_URL env wins. */
