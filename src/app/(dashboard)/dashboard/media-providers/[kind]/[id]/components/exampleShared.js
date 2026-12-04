@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import CopyStatus from "@/shared/components/CopyStatus";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 /**
  * Shared field chrome for the media example runner forms (YAN-305). A thin
@@ -61,15 +62,10 @@ export function useExampleEndpoints() {
   const [apiKey, setApiKey] = useState("");
   const [localEndpoint, setLocalEndpoint] = useState("");
   const [tunnelEndpoint, setTunnelEndpoint] = useState("");
+  const { ready, scoped } = useWorkspaceUrl();
 
   useEffect(() => {
     setLocalEndpoint(window.location.origin);
-    fetch("/api/keys")
-      .then((r) => r.json())
-      .then((d) => {
-        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
-      })
-      .catch(() => {});
     fetch("/api/tunnel/status")
       .then((r) => r.json())
       .then((d) => {
@@ -77,6 +73,17 @@ export function useExampleEndpoints() {
       })
       .catch(() => {});
   }, []);
+
+  // Keys are workspace-scoped: hashed storage 400s without `workspaceId`.
+  useEffect(() => {
+    if (!ready) return;
+    fetch(scoped("/api/keys"))
+      .then((r) => r.json())
+      .then((d) => {
+        setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
+      })
+      .catch(() => {});
+  }, [ready, scoped]);
 
   return { apiKey, localEndpoint, setLocalEndpoint, tunnelEndpoint, setTunnelEndpoint };
 }

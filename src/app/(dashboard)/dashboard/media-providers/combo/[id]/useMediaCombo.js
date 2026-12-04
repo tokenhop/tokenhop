@@ -51,8 +51,8 @@ export function useMediaCombo(id) {
         fetch(`/api/combos/${id}`, { cache: "no-store" }),
         loadSettings(scope, { canManageInstance }).catch(onHttpError({})),
         fetch("/api/usage/logs", { cache: "no-store" }),
-        fetch("/api/keys", { cache: "no-store" }),
-        fetch("/api/providers", { cache: "no-store" }),
+        fetch(withWorkspace("/api/keys", scope?.workspaceId), { cache: "no-store" }),
+        fetch(withWorkspace("/api/providers", scope?.workspaceId), { cache: "no-store" }),
         fetch(withWorkspace("/api/models/alias", scope?.workspaceId), { cache: "no-store" }),
       ]);
       if (aliasesRes.ok) setModelAliases((await aliasesRes.json()).aliases || {});

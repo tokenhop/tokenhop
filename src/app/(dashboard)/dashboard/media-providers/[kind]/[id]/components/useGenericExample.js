@@ -9,6 +9,7 @@ import {
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { createObjectUrlRegistry } from "@/shared/constants/playgroundUrls";
 import { KIND_EXAMPLE_CONFIG, useExampleEndpoints } from "./exampleShared";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import {
   KIND_NEEDS_MODEL,
   getImageEditDefaults,
@@ -63,6 +64,7 @@ export function useGenericExample(providerId, kind) {
   const [error, setError] = useState("");
   const [connections, setConnections] = useState([]);
   const [pinnedConnectionId, setPinnedConnectionId] = useState("");
+  const { ready, scoped } = useWorkspaceUrl();
 
   // Ref-tracked blob URL: the unmount cleanup revokes the live URL even
   // though React state is stale inside cleanup closures.
@@ -74,8 +76,9 @@ export function useGenericExample(providerId, kind) {
   useEffect(() => binaryUrls.revokeAll, []);
 
   useEffect(() => {
+    if (!ready) return;
     // Load active connections of this provider for pinning
-    fetch("/api/providers", { cache: "no-store" })
+    fetch(scoped("/api/providers"), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         const conns = (d.connections || []).filter(
@@ -84,7 +87,7 @@ export function useGenericExample(providerId, kind) {
         setConnections(conns);
       })
       .catch(() => {});
-  }, [providerId]);
+  }, [providerId, ready, scoped]);
 
   const endpoint = useTunnel ? tunnelEndpoint : localEndpoint;
   const apiPath = kindConfig?.endpoint?.path ?? "";

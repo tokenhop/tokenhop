@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AI_PROVIDERS, VISIBLE_NO_AUTH_PROVIDERS } from "@/shared/constants/providers";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 function isLLMProvider(id) {
   const p = AI_PROVIDERS[id];
@@ -17,11 +18,13 @@ function isLLMProvider(id) {
  */
 export default function useProviders() {
   const [providers, setProviders] = useState([]);
+  const { ready, scoped } = useWorkspaceUrl();
   useEffect(() => {
+    if (!ready) return undefined;
     let cancelled = false;
     Promise.all([
-      fetch("/api/providers").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/provider-nodes").then((r) => (r.ok ? r.json() : null)),
+      fetch(scoped("/api/providers")).then((r) => (r.ok ? r.json() : null)),
+      fetch(scoped("/api/provider-nodes")).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([d, nodesData]) => {
         if (cancelled) return;
@@ -46,6 +49,6 @@ export default function useProviders() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ready, scoped]);
   return providers;
 }

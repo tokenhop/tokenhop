@@ -6,6 +6,7 @@ import PropTypes from "prop-types";
 import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { MediaKindSection } from "../components/MediaKindSection";
 import { MediaPlayground } from "../components/MediaPlayground";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 // Combos page contract: every media kind supports a combo row + Create combo,
 // and web kinds route their combo editor back to /web.
@@ -30,6 +31,7 @@ export default function MediaProviderKindPage() {
   const router = useRouter();
   const [connections, setConnections] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { ready, scoped } = useWorkspaceUrl();
 
   // webSearch/webFetch listing pages are merged into /web
   useEffect(() => {
@@ -39,11 +41,12 @@ export default function MediaProviderKindPage() {
   }, [kind, router]);
 
   useEffect(() => {
-    fetch("/api/providers", { cache: "no-store" })
+    if (!ready) return;
+    fetch(scoped("/api/providers"), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => setConnections(d.connections || []))
       .catch(() => {});
-  }, []);
+  }, [ready, scoped]);
 
   const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kind);
   if (!kindConfig) return notFound();

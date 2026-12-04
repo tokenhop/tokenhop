@@ -49,7 +49,7 @@ export function useToolSetupData() {
     setKeyPresetStorageMode(null);
     try {
       const [provRes, settings, tunnelRes, aliasRes] = await Promise.all([
-        skipHost ? null : fetch("/api/providers"),
+        skipHost ? null : fetch(withWorkspace("/api/providers", scope?.workspaceId)),
         loadSettings(scope, { canManageInstance }).catch(onHttpError(null)),
         skipHost ? null : fetch("/api/tunnel/status"),
         // Aliases need connections metadata read, which members lack.
