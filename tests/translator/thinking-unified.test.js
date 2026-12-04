@@ -7,6 +7,7 @@ import {
   applyThinking,
 } from "../../open-sse/translator/concerns/thinkingUnified.js";
 import { extractReasoningText } from "../../open-sse/translator/concerns/reasoning.js";
+import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 
 const apply = (targetFormat, model, body, provider) => {
   const b = JSON.parse(JSON.stringify(body));
@@ -139,10 +140,55 @@ describe("applyThinking per provider format", () => {
         expect(budget.thinking).toBeUndefined();
         expect(budget.output_config?.effort).toBeTruthy();
         const none = apply("claude", model, { reasoning_effort: "none" }, provider);
-        expect(none.thinking).toBeUndefined();
+        // Sonnet 5.5 turns thinking off with between_tools (YAN-1040); the others clamp.
+        expect(none.thinking).toEqual(
+          model === "claude-sonnet-5-5" ? { type: "between_tools" } : undefined,
+        );
         expect(none.output_config).toEqual({ effort: "low" });
       }
     }
+  });
+  it("Sonnet 5.5 none → between_tools alone, effort clamped to high, never display (YAN-1040)", () => {
+    for (const provider of ["claude", "anthropic"]) {
+      for (const [effort, expected] of [
+        ["low", "low"],
+        ["medium", "medium"],
+        ["high", "high"],
+        ["xhigh", "high"],
+        ["max", "high"],
+      ]) {
+        const out = apply(
+          "claude",
+          "claude-sonnet-5-5(none)",
+          {
+            thinking: { type: "adaptive", display: "summarized" },
+            output_config: { effort, format: { type: "json_schema" } },
+          },
+          provider,
+        );
+        expect(out.thinking).toEqual({ type: "between_tools" });
+        expect(out.output_config).toEqual({ effort: expected, format: { type: "json_schema" } });
+      }
+      const disabled = apply(
+        "claude",
+        "claude-sonnet-5-5",
+        { thinking: { type: "disabled", display: "summarized" } },
+        provider,
+      );
+      expect(disabled.thinking).toEqual({ type: "between_tools" });
+      expect(disabled.output_config).toEqual({ effort: "low" });
+    }
+    expect(getThinkingLevels("anthropic", "claude-sonnet-5-5")).toContain("none");
+    expect(getThinkingLevels("anthropic", "claude-opus-5-5")).not.toContain("none");
+    expect(getThinkingLevels("anthropic-compatible-x", "claude-sonnet-5-5")).not.toContain("none");
+    // Third-party Claude-compatible providers keep the old clamp (no between_tools).
+    const thirdParty = apply(
+      "claude",
+      "claude-sonnet-5-5",
+      { reasoning_effort: "none" },
+      "anthropic-compatible-x",
+    );
+    expect(thirdParty.thinking?.type).not.toBe("between_tools");
   });
   it("Haiku 5.5 is adaptive-only: effort xhigh/max kept, never enabled, none → disabled", () => {
     for (const provider of ["claude", "anthropic"]) {

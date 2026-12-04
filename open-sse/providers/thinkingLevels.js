@@ -1,6 +1,6 @@
 // Resolve valid thinking levels per model — drives UI level picker (suffix "model(level)").
 // Reuses capabilities.js (thinkingFormat/canDisable) so this file only maps format→levels (DRY).
-import { getCapabilitiesForModel } from "./capabilities.js";
+import { canTurnThinkingOff, getCapabilitiesForModel } from "./capabilities.js";
 import { matchPattern } from "./pricing.js";
 import { resolveKiroEffortPath } from "../config/kiroConstants.js";
 
@@ -80,6 +80,6 @@ export function getThinkingLevels(provider, model) {
   );
   let levels = hit?.levels || FORMAT_LEVELS[caps.thinkingFormat] || L.base;
   if (!hit && caps.thinkingFormat === "claude-adaptive" && caps.thinkingXhigh) levels = L.budgetX;
-  if (caps.thinkingCanDisable === false) levels = levels.filter((l) => l !== "none");
+  if (!canTurnThinkingOff(provider, model)) levels = levels.filter((l) => l !== "none");
   return levels;
 }

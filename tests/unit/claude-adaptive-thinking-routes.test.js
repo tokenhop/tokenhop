@@ -149,6 +149,39 @@ describe("Claude thinking at the executor boundary", () => {
     expect(up.thinking).not.toEqual({ type: "disabled" });
   });
 
+  it("(d3) provider off on Sonnet 5.5 sends between_tools (YAN-1040)", async () => {
+    const up = await claudeCode("claude-sonnet-5-5", {}, { mode: "off" }).promise;
+    expect(up.thinking).toEqual({ type: "between_tools" });
+    const opus = await claudeCode("claude-opus-5-5", {}, { mode: "off" }).promise;
+    expect(opus.thinking).toBeUndefined();
+  });
+
+  it.each([
+    ["max", "high"],
+    ["xhigh", "high"],
+    ["medium", "medium"],
+  ])(
+    "(d4) Claude Code Sonnet 5.5 disabled + effort %s → between_tools, effort %s, no display",
+    async (effort, expected) => {
+      const outputConfig = { effort, format: { type: "json_schema" } };
+      const { body, promise } = claudeCode("claude-sonnet-5-5", {
+        thinking: { type: "disabled" },
+        output_config: outputConfig,
+      });
+      const up = await promise;
+      expect(up.thinking).toEqual({ type: "between_tools" });
+      expect(up.output_config).toEqual({ effort: expected, format: { type: "json_schema" } });
+      expect(outputConfig.effort).toBe(effort);
+      expect(body.output_config).toBe(outputConfig);
+    },
+  );
+
+  it("(d5) translated OpenAI reasoning_effort none on Sonnet 5.5 → between_tools", async () => {
+    const up = await translated("claude-sonnet-5-5", { reasoning_effort: "none" });
+    expect(up.thinking).toEqual({ type: "between_tools" });
+    expect(up.output_config.effort).toBe("low");
+  });
+
   it("(e) Haiku 5.5 forced tool_choice any passes through unchanged", async () => {
     const tool_choice = { type: "any" };
     const up = await claudeCode("claude-haiku-5-5", {
