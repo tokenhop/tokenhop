@@ -15,6 +15,7 @@ import {
   buildTtsCurl,
 } from "./ttsExampleLogic";
 import { useExampleEndpoints } from "./exampleShared";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 /**
  * State, effects and handlers for `TtsExampleCard` (YAN-402). Keeps the
@@ -46,6 +47,7 @@ export function useTtsExample(providerId) {
   const [input, setInput] = useState("Hello, this is a text to speech test.");
   const [style, setStyle] = useState(""); // style/voice instructions (e.g. MiMo voicedesign)
   const { apiKey, localEndpoint, tunnelEndpoint } = useExampleEndpoints();
+  const { ready, scoped } = useWorkspaceUrl();
   const [useTunnel, setUseTunnel] = useState(false);
   const [responseFormat, setResponseFormat] = useState("mp3"); // mp3 | json
   const [audioUrl, setAudioUrl] = useState("");
@@ -76,7 +78,8 @@ export function useTtsExample(providerId) {
   useEffect(() => audioUrls.revokeAll, []);
 
   useEffect(() => {
-    fetch("/api/providers", { cache: "no-store" })
+    if (!ready) return;
+    fetch(scoped("/api/providers"), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         setConnectionCount(
@@ -85,7 +88,9 @@ export function useTtsExample(providerId) {
         );
       })
       .catch(() => {});
+  }, [providerId, ready, scoped]);
 
+  useEffect(() => {
     // Pre-select default voice based on provider config
     if (config.voiceSource === "hardcoded") {
       const defaultModel =

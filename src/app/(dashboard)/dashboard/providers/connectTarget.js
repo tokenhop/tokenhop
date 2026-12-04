@@ -24,14 +24,4 @@ export function defaultTarget(view) {
   return list.find((w) => w.id === activeId)?.id ?? list[0]?.id ?? null;
 }
 
-/**
- * Append `workspaceId` to a connect URL; no target keeps the legacy URL.
- * @param {string} url
- * @param {string|null} workspaceId
- * @returns {string}
- */
-export function withWorkspace(url, workspaceId) {
-  if (!workspaceId) return url;
-  const sep = url.includes("?") ? "&" : "?";
-  return `${url}${sep}workspaceId=${encodeURIComponent(workspaceId)}`;
-}
+export { withWorkspace } from "@/shared/utils/workspaceUrl";

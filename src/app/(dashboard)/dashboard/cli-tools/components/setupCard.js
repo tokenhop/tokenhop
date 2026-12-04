@@ -26,6 +26,7 @@ import {
 } from "../hooks/useSetupSettings";
 import { markLocalOnly, useCliAccessStore } from "@/store/cliAccessStore";
 import { isLocalOnlyResponse } from "@/shared/utils/localOnly";
+import { withWorkspace } from "@/shared/utils/workspaceUrl";
 
 const LOCAL_ONLY = Symbol("localOnly");
 import { useCliScope } from "../hooks/useCliScope";
@@ -41,7 +42,8 @@ export function useSetupCard({
   onStatusUpdate,
   toolId,
 }) {
-  const { ready, canHostOps } = useCliScope();
+  const { ready, canHostOps, scope } = useCliScope();
+  const workspaceId = scope?.workspaceId ?? null;
   const allowed = ready && canHostOps;
   const allowedRef = useRef(allowed);
   allowedRef.current = allowed;
@@ -113,7 +115,10 @@ export function useSetupCard({
         });
     }
     // Members lack the connections metadata read behind aliases (YAN-374).
-    (useCliAccessStore.getState().noHost ? Promise.resolve(null) : fetch(aliasesUrl))
+    (useCliAccessStore.getState().noHost
+      ? Promise.resolve(null)
+      : fetch(withWorkspace(aliasesUrl, workspaceId))
+    )
       .then((r) => (r?.ok ? r.json() : null))
       .then((data) => {
         if (!cancelled && data) setModelAliases(data.aliases || {});
@@ -122,7 +127,7 @@ export function useSetupCard({
     return () => {
       cancelled = true;
     };
-  }, [statusUrl, aliasesUrl, toolId, ready, canHostOps]);
+  }, [statusUrl, aliasesUrl, workspaceId, toolId, ready, canHostOps]);
 
   return {
     status: allowed ? status : null,

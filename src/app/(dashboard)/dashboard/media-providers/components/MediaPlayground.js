@@ -5,6 +5,7 @@ import PropTypes from "prop-types";
 import { Button, Card, Field, SegmentedControl, Select, Callout } from "@/shared/components";
 import { MEDIA_PROVIDER_KINDS, resolveProviderId } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import CopyStatus from "@/shared/components/CopyStatus";
 import { buildPlaygroundCurl } from "@/shared/constants/mediaStatus";
 import { createObjectUrlRegistry } from "@/shared/constants/playgroundUrls";
@@ -44,6 +45,7 @@ export function MediaPlayground({ kind, connections = [], className = "" }) {
   const [input, setInput] = useState(defaults.defaultInput);
   const [apiKey, setApiKey] = useState("");
   const [localOrigin, setLocalOrigin] = useState("");
+  const { ready, scoped } = useWorkspaceUrl();
 
   // Kind-specific parameters (only rendered for the matching kind below)
   const [imageSize, setImageSize] = useState("1024x1024");
@@ -91,13 +93,18 @@ export function MediaPlayground({ kind, connections = [], className = "" }) {
 
   useEffect(() => {
     setLocalOrigin(window.location.origin);
-    fetch("/api/keys")
+  }, []);
+
+  // Keys are workspace-scoped: hashed storage 400s without `workspaceId`.
+  useEffect(() => {
+    if (!ready) return;
+    fetch(scoped("/api/keys"))
       .then((r) => r.json())
       .then((d) => {
         setApiKey((d.keys || []).find((k) => k.isActive !== false)?.key || "");
       })
       .catch(() => {});
-  }, []);
+  }, [ready, scoped]);
 
   // Update default input when kind changes; revoke object URLs before clearing.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on kind change only

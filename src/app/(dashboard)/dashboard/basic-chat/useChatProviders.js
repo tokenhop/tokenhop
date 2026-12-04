@@ -14,6 +14,7 @@ import {
   normalizeStaticModel,
   parseProviderModels,
 } from "./chatHelpers";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 /**
  * Load connected providers and their models from the API.
@@ -24,8 +25,10 @@ export default function useChatProviders() {
   const [providerGroups, setProviderGroups] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const { ready, scoped } = useWorkspaceUrl();
 
   useEffect(() => {
+    if (!ready) return undefined;
     let cancelled = false;
 
     async function loadData() {
@@ -33,7 +36,7 @@ export default function useChatProviders() {
       setLoadError("");
 
       try {
-        const providersRes = await fetch("/api/providers", { cache: "no-store" });
+        const providersRes = await fetch(scoped("/api/providers"), { cache: "no-store" });
         const providersData = await providersRes.json().catch(() => ({}));
         const connections = Array.isArray(providersData.connections)
           ? providersData.connections.filter((connection) => connection?.isActive !== false)
@@ -132,7 +135,7 @@ export default function useChatProviders() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ready, scoped]);
 
   return { providerGroups, loadingData, loadError, setLoadError };
 }

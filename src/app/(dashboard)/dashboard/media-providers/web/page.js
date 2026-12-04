@@ -5,6 +5,7 @@ import PropTypes from "prop-types";
 import { getProvidersByKind, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { MediaKindSection } from "../components/MediaKindSection";
 import { MediaPlayground } from "../components/MediaPlayground";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 /**
  * Signal web fetch and search tab (YAN-305): two kind sections plus one
@@ -13,14 +14,16 @@ import { MediaPlayground } from "../components/MediaPlayground";
 export default function WebProvidersPage() {
   const [connections, setConnections] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { ready, scoped } = useWorkspaceUrl();
   const [playgroundKind, setPlaygroundKind] = useState("webSearch");
 
   useEffect(() => {
-    fetch("/api/providers", { cache: "no-store" })
+    if (!ready) return;
+    fetch(scoped("/api/providers"), { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => setConnections(d.connections || []))
       .catch(() => {});
-  }, []);
+  }, [ready, scoped]);
 
   const openPlayground = (kind) => {
     setPlaygroundKind(kind);

@@ -36,6 +36,7 @@ describe("CLI tool status fetch stability", () => {
     expect(depsAfter(shared, "fetch(statusUrl)\n        .then")).toEqual([
       "statusUrl",
       "aliasesUrl",
+      "workspaceId",
       "toolId",
       "ready",
       "canHostOps",

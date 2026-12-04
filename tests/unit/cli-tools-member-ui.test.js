@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { transformSync } from "next/dist/build/swc";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { withWorkspace } from "@/shared/utils/workspaceUrl";
 
 const rt = vi.hoisted(() => {
   const state = { slots: [], index: 0, pending: [] };
@@ -272,7 +273,9 @@ describe("useToolSetupData skips host-only fetches for members", () => {
 
   it("gates tunnel status, providers and aliases on canHostOps", () => {
     expect(hook).toContain("const skipHost = ready && !canHostOps;");
-    expect(hook).toMatch(/skipHost \? null : fetch\("\/api\/providers"\)/);
+    expect(hook).toMatch(
+      /skipHost \? null : fetch\(withWorkspace\("\/api\/providers", scope\?\.workspaceId\)\)/,
+    );
     expect(hook).toMatch(/skipHost \? null : fetch\("\/api\/tunnel\/status"\)/);
     expect(hook).toMatch(
       /skipHost \? null : fetch\(withWorkspace\("\/api\/models\/alias", scope\?\.workspaceId\)\)/,
@@ -318,7 +321,7 @@ describe("export-only wording and persistence seams", () => {
   it("setupCard skips the member-403 alias fetch (noHost gate before fetch)", () => {
     const s = readSrc("components/setupCard.js");
     expect(s).toMatch(
-      /useCliAccessStore\.getState\(\)\.noHost \? Promise\.resolve\(null\) : fetch/,
+      /useCliAccessStore\.getState\(\)\.noHost\s*\?\s*Promise\.resolve\(null\)\s*:\s*fetch/,
     );
   });
 
@@ -494,6 +497,7 @@ describe("useSetupCard status requests (behavior)", () => {
         },
       },
       "@/shared/utils/localOnly": { isLocalOnlyResponse: async () => false },
+      "@/shared/utils/workspaceUrl": { withWorkspace },
     };
     const output = {};
     new Function("require", "exports", compiled.code)((name) => dependencies[name] ?? {}, output);
