@@ -317,7 +317,7 @@ nvm use 22.23.4
 # Or download from nodejs.org
 ```
 
-The published `tokenhop` package accepts Node.js 18.3.0 or newer. Node.js 20 satisfies that. The engine error on a checkout is the 22.23.4 floor.
+The published `tokenhop` package needs Node.js 22.23.4 or newer, the same floor as this repository.
 
 ### Dashboard Not Opening
 
