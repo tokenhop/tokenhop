@@ -30,7 +30,17 @@ export default function useProxyPools() {
   const [formError, setFormError] = useState(null);
   const [formKey, setFormKey] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
-  const [deployModal, setDeployModal] = useState(null);
+  const [deployModal, setDeployModalState] = useState(null);
+  // Pool being redeployed in place (Vercel only); null for a new relay.
+  const [redeployPool, setRedeployPool] = useState(null);
+  const setDeployModal = useCallback((type) => {
+    setRedeployPool(null);
+    setDeployModalState(type);
+  }, []);
+  const openRedeploy = useCallback((pool) => {
+    setRedeployPool(pool);
+    setDeployModalState(pool.type);
+  }, []);
   const [deleteState, setDeleteState] = useState(null);
   const [healthResult, setHealthResult] = useState(null);
   const notifySuccess = useNotificationStore((s) => s.success);
@@ -294,13 +304,17 @@ export default function useProxyPools() {
           {
             method: "POST",
             headers: JSON_HEADERS,
-            body: JSON.stringify(form),
+            body: JSON.stringify(redeployPool ? { ...form, poolId: redeployPool.id } : form),
           },
         );
         if (res.ok) {
           await fetchPools();
           setDeployModal(null);
-          notifySuccess(`Deployed: ${data.deployUrl}`);
+          notifySuccess(
+            data?.redeployed
+              ? `Redeployed ${data.proxyPool?.name || "relay"}: ${data.deployUrl}`
+              : `Deployed: ${data.deployUrl}`,
+          );
         } else {
           notifyError(data?.error || "Deploy failed");
         }
@@ -310,7 +324,7 @@ export default function useProxyPools() {
         setDeploying(false);
       }
     },
-    [deployModal, fetchPools, notifySuccess, notifyError],
+    [deployModal, redeployPool, setDeployModal, fetchPools, notifySuccess, notifyError],
   );
 
   const allSelected = pools.length > 0 && selection.selectedIds.length === pools.length;
@@ -350,12 +364,14 @@ export default function useProxyPools() {
     formKey,
     importOpen,
     deployModal,
+    redeployPool,
     deleteState,
     healthResult,
     allSelected,
     someSelected,
     setImportOpen,
     setDeployModal,
+    openRedeploy,
     setDeleteState,
     setHealthResult,
     openAdd,

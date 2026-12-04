@@ -281,7 +281,14 @@ Relays deployed before v1.2.0 always follow redirects on the requests they
 forward. Requests that ask not to follow redirects are only fully honored
 after redeploying the relay. A relay pool that is in use cannot be deleted
 (`DELETE /api/proxy-pools/[id]` returns 409 when connections are bound to
-it), so replace it instead:
+it).
+
+**Vercel relays** can be redeployed in place. Run the pool test. When it
+shows "Redeploy needed", click **Redeploy** on that pool and enter a Vercel
+token. The pool keeps its id and bound connections, and gets the new
+deployment URL. Test the pool again to confirm the notice is gone.
+
+Replace **Cloudflare and Deno relays** instead:
 
 1. In **Dashboard → Proxy pools**, add a new relay of the same kind so it
    runs the current relay code.

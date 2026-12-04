@@ -16,17 +16,27 @@ import { RELAY_OUTDATED_MESSAGE, RELAY_REDEPLOY_GUIDANCE } from "@/shared/consta
 
 const RELAY_TYPES = new Set(["vercel", "cloudflare", "deno"]);
 
-function healthPill(pool) {
+// Only Vercel relays can be redeployed in place from the dashboard today.
+const REDEPLOYABLE_TYPES = new Set(["vercel"]);
+
+function healthPill(pool, onRedeploy) {
+  const outdated = pool.lastError === RELAY_OUTDATED_MESSAGE;
+  const canRedeploy = outdated && onRedeploy && REDEPLOYABLE_TYPES.has(pool.type);
   if (pool.testStatus === "active") {
     return (
       <div className="flex max-w-64 flex-wrap items-center gap-1.5">
         <StatusPill variant="ok" size="sm" dot>
           {pool.elapsedMs ? `Healthy · ${pool.elapsedMs}ms` : "Healthy"}
         </StatusPill>
-        {pool.lastError === RELAY_OUTDATED_MESSAGE ? (
+        {outdated ? (
           <StatusPill variant="warn" size="sm">
             <span title={RELAY_REDEPLOY_GUIDANCE}>Redeploy needed</span>
           </StatusPill>
+        ) : null}
+        {canRedeploy ? (
+          <Button variant="secondary" size="sm" icon="refresh" onClick={() => onRedeploy(pool)}>
+            Redeploy
+          </Button>
         ) : null}
       </div>
     );
@@ -63,6 +73,7 @@ export default function PoolList({
   selectionBar = null,
   onToggleActive,
   onTest,
+  onRedeploy,
   testingId = null,
   onEdit,
   onDelete,
@@ -161,7 +172,7 @@ export default function PoolList({
                     : "Never tested"}
                 </span>
               </div>
-              {healthPill(pool)}
+              {healthPill(pool, onRedeploy)}
               <span className="hidden min-w-28 shrink-0 text-[13px] text-muted lg:inline">
                 {pool.boundConnectionCount > 0
                   ? `${pool.boundConnectionCount} connection${pool.boundConnectionCount === 1 ? "" : "s"}`
@@ -214,6 +225,7 @@ PoolList.propTypes = {
   selectionBar: PropTypes.node,
   onToggleActive: PropTypes.func.isRequired,
   onTest: PropTypes.func.isRequired,
+  onRedeploy: PropTypes.func,
   testingId: PropTypes.string,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
