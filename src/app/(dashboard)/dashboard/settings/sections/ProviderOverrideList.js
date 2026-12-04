@@ -3,6 +3,7 @@
 import PropTypes from "prop-types";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { SettingsScopeContext } from "@/shared/hooks/settingsScopeContext";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import { loadOwnedMap, patchSettings } from "@/shared/utils/settingsApi";
 import Button from "@/shared/components/Button";
 import Select from "@/shared/components/Select";
@@ -52,14 +53,16 @@ export default function ProviderOverrideList({ overrides, onOverridesChange }) {
   const [newSticky, setNewSticky] = useState(1);
   const [addError, setAddError] = useState("");
   const scope = useContext(SettingsScopeContext);
+  const { ready, scoped } = useWorkspaceUrl();
 
   useEffect(() => {
+    if (!ready) return undefined;
     let cancelled = false;
     (async () => {
       try {
         const [connectionsRes, nodesRes] = await Promise.all([
-          fetch("/api/providers", { cache: "no-store" }),
-          fetch("/api/provider-nodes", { cache: "no-store" }),
+          fetch(scoped("/api/providers"), { cache: "no-store" }),
+          fetch(scoped("/api/provider-nodes"), { cache: "no-store" }),
         ]);
         const seen = new Map();
         if (connectionsRes.ok) {
@@ -87,7 +90,7 @@ export default function ProviderOverrideList({ overrides, onOverridesChange }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ready, scoped]);
 
   const availableProviders = useMemo(() => {
     const listed = providers.map((p) => ({

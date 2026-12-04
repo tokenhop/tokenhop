@@ -8,6 +8,7 @@ import Toggle from "@/shared/components/Toggle";
 import { autoPingConnections } from "./providersModelsHelpers";
 import ProviderTile from "@/shared/components/ProviderTile";
 import { SettingsScopeContext } from "@/shared/hooks/settingsScopeContext";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import { loadOwnedMap, patchSettings } from "@/shared/utils/settingsApi";
 
 /**
@@ -31,10 +32,12 @@ export default function AutoPingList({
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState({});
   const scope = useContext(SettingsScopeContext);
+  const { ready, scoped } = useWorkspaceUrl();
   const load = useCallback(async () => {
+    if (!ready) return;
     setLoadError("");
     try {
-      const res = await fetch("/api/providers", { cache: "no-store" });
+      const res = await fetch(scoped("/api/providers"), { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setConnections((data.connections || []).filter((conn) => conn.provider === providerId));
@@ -42,7 +45,7 @@ export default function AutoPingList({
       setLoadError("Could not load connections");
       setConnections([]);
     }
-  }, [providerId]);
+  }, [providerId, ready, scoped]);
   const map = autoPingConnections(settings[settingKey]);
   const toggle = useCallback(
     async (connectionId, on) => {

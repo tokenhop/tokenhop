@@ -59,7 +59,9 @@ export function MediaKindSection({
       setConnections(connsData.connections || []);
 
       if (showCustomEmbedding) {
-        const nodesRes = await fetch("/api/provider-nodes", { cache: "no-store" });
+        const nodesRes = await fetch(withWorkspace("/api/provider-nodes", workspaceId), {
+          cache: "no-store",
+        });
         if (nodesRes.ok) {
           const nodesData = await nodesRes.json();
           if (!isCurrent()) return;

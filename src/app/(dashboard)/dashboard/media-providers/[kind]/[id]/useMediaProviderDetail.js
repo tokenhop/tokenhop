@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshShellStatus } from "@/shared/hooks/useShellStatus";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import { useNotificationStore } from "@/store/notificationStore";
 import { getModelsByProviderId } from "@/shared/constants/models";
 import { getProviderAlias } from "@/shared/constants/providers";
@@ -46,14 +47,15 @@ export function useMediaProviderDetail({ id, kind, isCustom, noAuth = false }) {
   // models must load with. Failures surface as an error state, never 404.
   // Each call bumps the sequence ref; only the latest call may set state,
   // so stale responses (Retry races, post-unmount) are ignored.
+  const { ready: workspaceReady, scoped } = useWorkspaceUrl();
   const nodeReqSeq = useRef(0);
   const loadNode = useCallback(async () => {
-    if (!isCustom) return;
+    if (!isCustom || !workspaceReady) return;
     const reqId = ++nodeReqSeq.current;
     setCustomLoading(true);
     setFetchError("");
     try {
-      const res = await fetch("/api/provider-nodes", { cache: "no-store" });
+      const res = await fetch(scoped("/api/provider-nodes"), { cache: "no-store" });
       if (!res.ok) throw new Error("Could not load custom provider");
       const data = await res.json();
       if (reqId !== nodeReqSeq.current) return;
@@ -64,7 +66,7 @@ export function useMediaProviderDetail({ id, kind, isCustom, noAuth = false }) {
     } finally {
       if (reqId === nodeReqSeq.current) setCustomLoading(false);
     }
-  }, [id, isCustom]);
+  }, [id, isCustom, workspaceReady, scoped]);
 
   useEffect(() => {
     loadNode();
@@ -119,7 +121,7 @@ export function useMediaProviderDetail({ id, kind, isCustom, noAuth = false }) {
   const saveApiKey = async (formData) => {
     setAddConnectionError("");
     try {
-      const res = await fetch("/api/providers", {
+      const res = await fetch(scoped("/api/providers"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider: id, ...formData }),

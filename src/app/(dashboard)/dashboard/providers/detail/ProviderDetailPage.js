@@ -10,6 +10,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { mergeLiveWithStatic } from "@/shared/utils/liveModels";
 import { probeNotifyMethod } from "@/shared/utils/providerHealth";
 import { useSettingsScope } from "@/shared/hooks/useSettingsScope";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import { loadOwnedMap, loadSettingsValue, patchSettings } from "@/shared/utils/settingsApi";
 import { useLiveCatalog } from "../[id]/useLiveCatalog";
 import { useConnections } from "./useConnections";
@@ -77,6 +78,7 @@ export default function ProviderDetailPage() {
   const [selectedConnection, setSelectedConnection] = useState(null);
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {} });
   const { ready: settingsReady, scope: settingsScope } = useSettingsScope();
+  const { scoped } = useWorkspaceUrl();
 
   const conn = useConnections({ providerId, notifyError, notifyResult });
   const strategy = useProviderStrategy({ providerId, notifyError });
@@ -126,14 +128,14 @@ export default function ProviderDetailPage() {
     try {
       await fetchConnections();
       await Promise.all([loadStrategy(), loadModels(), loadThinking()]);
-      const nodesRes = await fetch("/api/provider-nodes", { cache: "no-store" });
+      const nodesRes = await fetch(scoped("/api/provider-nodes"), { cache: "no-store" });
       if (nodesRes.ok) {
         const nodesData = await nodesRes.json().catch(() => ({}));
         let node = (nodesData.nodes || []).find((entry) => entry.id === providerId) || null;
         if (!node && isCompatible) {
           for (let attempt = 0; attempt < 3; attempt += 1) {
             await new Promise((resolve) => setTimeout(resolve, 150));
-            const retryRes = await fetch("/api/provider-nodes", { cache: "no-store" });
+            const retryRes = await fetch(scoped("/api/provider-nodes"), { cache: "no-store" });
             if (!retryRes.ok) continue;
             const retryData = await retryRes.json().catch(() => ({}));
             node = (retryData.nodes || []).find((entry) => entry.id === providerId) || null;
@@ -163,6 +165,7 @@ export default function ProviderDetailPage() {
     loadStrategy,
     loadThinking,
     providerId,
+    scoped,
     settingsScope,
   ]);
 

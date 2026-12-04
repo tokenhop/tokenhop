@@ -50,7 +50,7 @@ export function useMediaCombo(id) {
       const [comboRes, s, logsRes, keysRes, connsRes, aliasesRes] = await Promise.all([
         fetch(`/api/combos/${id}`, { cache: "no-store" }),
         loadSettings(scope, { canManageInstance }).catch(onHttpError({})),
-        fetch("/api/usage/logs", { cache: "no-store" }),
+        fetch(withWorkspace("/api/usage/logs", scope?.workspaceId), { cache: "no-store" }),
         fetch(withWorkspace("/api/keys", scope?.workspaceId), { cache: "no-store" }),
         fetch(withWorkspace("/api/providers", scope?.workspaceId), { cache: "no-store" }),
         fetch(withWorkspace("/api/models/alias", scope?.workspaceId), { cache: "no-store" }),
