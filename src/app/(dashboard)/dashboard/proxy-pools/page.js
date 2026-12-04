@@ -36,6 +36,7 @@ export default function ProxyPoolsPage() {
     formKey,
     importOpen,
     deployModal,
+    redeployPool,
     deleteState,
     healthResult,
     allSelected,
@@ -60,6 +61,7 @@ export default function ProxyPoolsPage() {
     requestBulkDelete,
     setImportOpen,
     setDeployModal,
+    openRedeploy,
     setDeleteState,
     setHealthResult,
   } = useProxyPools();
@@ -135,6 +137,7 @@ export default function ProxyPoolsPage() {
               selectionBar={selectionBar}
               onToggleActive={handleToggleActive}
               onTest={handleTest}
+              onRedeploy={openRedeploy}
               testingId={testingId}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -178,6 +181,8 @@ export default function ProxyPoolsPage() {
         onDeploy={handleDeploy}
       />
       <VercelDeployModal
+        key={redeployPool?.id || "new"}
+        redeployPool={redeployPool}
         isOpen={deployModal === "vercel"}
         onClose={() => setDeployModal(null)}
         deploying={deploying}

@@ -128,21 +128,39 @@ CloudflareDeployModal.propTypes = {
   onDeploy: PropTypes.func,
 };
 
-export function VercelDeployModal({ isOpen, onClose, deploying, onDeploy }) {
+/**
+ * With `redeployPool`, the modal redeploys that pool in place: same pool id,
+ * new deployment URL, so connections bound to it keep working. Render it with
+ * `key={redeployPool?.id}` so the project name resets per pool.
+ */
+export function VercelDeployModal({ isOpen, onClose, deploying, onDeploy, redeployPool = null }) {
+  const initialProjectName = redeployPool?.name || "vercel-relay";
   const [vercelToken, setVercelToken] = useState("");
-  const [projectName, setProjectName] = useState("vercel-relay");
+  const [projectName, setProjectName] = useState(initialProjectName);
+  const redeploying = Boolean(redeployPool);
 
   const close = () => {
     if (deploying) return;
     setVercelToken("");
-    setProjectName("vercel-relay");
+    setProjectName(initialProjectName);
     onClose?.();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={close} title="Deploy Vercel relay" size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={close}
+      title={redeploying ? `Redeploy ${redeployPool.name}` : "Deploy Vercel relay"}
+      size="md"
+    >
       <Modal.Body>
         <div className="flex flex-col gap-4">
+          {redeploying ? (
+            <Callout variant="info" title="Redeploy in place">
+              Deploys the current relay template and points this pool at the new deployment.
+              Connections bound to the pool switch over automatically.
+            </Callout>
+          ) : null}
           <Explainer
             title="What is the Vercel relay?"
             body="Deploys an edge relay function to Vercel. All AI provider requests will be forwarded through Vercel's edge network, masking your real IP from providers."
@@ -181,7 +199,7 @@ export function VercelDeployModal({ isOpen, onClose, deploying, onDeploy }) {
           disabled={deploying || !vercelToken.trim()}
           onClick={() => onDeploy?.({ vercelToken, projectName })}
         >
-          {deploying ? "Deploying… (may take ~1 min)" : "Deploy"}
+          {deploying ? "Deploying… (may take ~1 min)" : redeploying ? "Redeploy" : "Deploy"}
         </Button>
       </Modal.Footer>
     </Modal>
@@ -193,6 +211,7 @@ VercelDeployModal.propTypes = {
   onClose: PropTypes.func,
   deploying: PropTypes.bool,
   onDeploy: PropTypes.func,
+  redeployPool: PropTypes.shape({ id: PropTypes.string, name: PropTypes.string }),
 };
 
 export function DenoDeployModal({ isOpen, onClose, deploying, onDeploy }) {
