@@ -80,7 +80,7 @@ describe("parseMinimaxModels", () => {
     expect(ids).not.toContain("");
   });
 
-  it("classifies kinds: static ids keep theirs, unknown speech-* drops, the rest is chat", () => {
+  it("classifies kinds: static ids keep theirs, unknown speech-* is tts, the rest is chat", () => {
     const models = parseMinimaxModels(
       list("MiniMax-M3", "speech-3.0-hd", "speech-02-hd", "MiniMax-M9"),
       "minimax",
@@ -89,8 +89,10 @@ describe("parseMinimaxModels", () => {
     expect(byId["MiniMax-M3"].kind).toBeUndefined();
     expect(byId["MiniMax-M9"].kind).toBeUndefined();
     expect(byId["speech-02-hd"].kind).toBe("tts");
-    // The TTS dispatcher can't route a bare unknown id (it reads it as a voice).
-    expect(byId["speech-3.0-hd"]).toBeUndefined();
+    // The TTS dispatcher routes a bare live-only speech-* id as the model (YAN-1571).
+    expect(byId["speech-3.0-hd"]).toMatchObject({ id: "speech-3.0-hd", kind: "tts" });
+    const cn = parseMinimaxModels(list("MiniMax-M3", "speech-3.0-hd"), "minimax-cn");
+    expect(cn.find((m) => m.id === "speech-3.0-hd")).toMatchObject({ kind: "tts" });
   });
 
   it("lists unknown image ids only where the provider serves image", () => {

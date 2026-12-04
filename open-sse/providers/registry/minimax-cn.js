@@ -75,6 +75,8 @@ export default {
     authType: "apikey",
     authHeader: "bearer",
     format: "minimax-tts",
+    // A bare live-only `speech-*` id is a model (default voice), not a voice.
+    bareModelPattern: "^speech-",
   },
   features: {
     liveModels: true,

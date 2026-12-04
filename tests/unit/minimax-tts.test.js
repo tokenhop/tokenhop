@@ -103,6 +103,58 @@ describe("MiniMax TTS", () => {
     expect(sent.voice_setting.voice_id).toBe("English_expressive_narrator");
   });
 
+  it.each(["minimax", "minimax-cn"])(
+    "%s: sends a bare live-only speech-* id as the model with the default voice (YAN-1571)",
+    async (provider) => {
+      global.fetch.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: { audio: "00010203", status: 2 },
+            base_resp: { status_code: 0, status_msg: "success" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+      const result = await handleTtsCore({
+        provider,
+        model: "speech-9.9-hd",
+        input: "Hello",
+        credentials: { apiKey: "test-key" },
+        responseFormat: "json",
+      });
+
+      expect(result.success).toBe(true);
+      const sent = JSON.parse(global.fetch.mock.calls[0][1].body);
+      expect(sent.model).toBe("speech-9.9-hd");
+      expect(sent.voice_setting.voice_id).toBe("English_expressive_narrator");
+    },
+  );
+
+  it("still reads a bare non-speech id as a voice on the default model", async () => {
+    global.fetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: { audio: "00010203", status: 2 },
+          base_resp: { status_code: 0, status_msg: "success" },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await handleTtsCore({
+      provider: "minimax",
+      model: "Calm_Woman",
+      input: "Hello",
+      credentials: { apiKey: "test-key" },
+      responseFormat: "json",
+    });
+
+    const sent = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(sent.model).toBe("speech-2.8-hd");
+    expect(sent.voice_setting.voice_id).toBe("Calm_Woman");
+  });
+
   it("surfaces MiniMax base_resp errors", async () => {
     global.fetch.mockResolvedValueOnce(
       new Response(

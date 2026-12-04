@@ -34,8 +34,16 @@ export async function throwUpstreamError(res) {
   throw new Error(msg);
 }
 
-// Parse `model` string as "modelId/voiceId" — match against known model list (longest prefix wins)
-export function parseModelVoice(model, defaultModel = "", defaultVoice = "", knownModels = []) {
+// Parse `model` string as "modelId/voiceId" — match against known model list (longest prefix wins).
+// `bareModelPattern` (optional regex source) marks a bare id the list lacks as a
+// model, not a voice, so a live-only model id routes with the default voice.
+export function parseModelVoice(
+  model,
+  defaultModel = "",
+  defaultVoice = "",
+  knownModels = [],
+  bareModelPattern = "",
+) {
   if (!model) return { modelId: defaultModel, voiceId: defaultVoice };
   const known = knownModels
     .map((m) => m.id || m)
@@ -47,5 +55,8 @@ export function parseModelVoice(model, defaultModel = "", defaultVoice = "", kno
   }
   const idx = model.lastIndexOf("/");
   if (idx > 0) return { modelId: model.slice(0, idx), voiceId: model.slice(idx + 1) };
+  if (bareModelPattern && new RegExp(bareModelPattern, "i").test(model)) {
+    return { modelId: model, voiceId: defaultVoice };
+  }
   return { modelId: defaultModel || model, voiceId: defaultVoice || model };
 }

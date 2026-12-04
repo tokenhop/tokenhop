@@ -41,7 +41,13 @@ export async function synthesizeViaConfig(provider, text, model, credentials) {
   const { PROVIDER_MODELS } = await import("open-sse/config/providerModels.js");
   const ttsModels = (PROVIDER_MODELS[provider] || []).filter((m) => (m.kind || m.type) === "tts");
   const defaultModel = ttsModels[0]?.id || "";
-  const { modelId, voiceId } = parseModelVoice(model, defaultModel, "", ttsModels);
+  const { modelId, voiceId } = parseModelVoice(
+    model,
+    defaultModel,
+    "",
+    ttsModels,
+    cfg.bareModelPattern,
+  );
   return handler({
     baseUrl: cfg.baseUrl,
     apiKey,

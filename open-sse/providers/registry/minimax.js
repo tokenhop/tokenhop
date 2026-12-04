@@ -81,6 +81,8 @@ export default {
     authType: "apikey",
     authHeader: "bearer",
     format: "minimax-tts",
+    // A bare live-only `speech-*` id is a model (default voice), not a voice.
+    bareModelPattern: "^speech-",
   },
   imageConfig: { baseUrl: "https://api.minimaxi.com/v1/images/generations" },
   searchViaChat: {

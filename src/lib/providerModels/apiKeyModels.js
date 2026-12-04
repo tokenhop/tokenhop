@@ -397,8 +397,8 @@ export function parseGlmModels(body, providerId = "glm") {
 // ── MiniMax Coding / MiniMax (China) ──────────────────────────────────────
 // Ids only, no kind field. A static id keeps its registry kind (and name); the
 // other MiniMax provider's registry supplies names too. Unknown ids: `speech-*`
-// drops out (the TTS dispatcher can't route a bare unknown id, it reads it as a
-// voice), image ids are listed only where the provider serves image, and video
+// is TTS (the dispatcher routes a bare `speech-*` id as the model, via
+// ttsConfig.bareModelPattern), image ids are listed only where the provider serves image, and video
 // (`MiniMax-H3*` Hailuo-style ids, `*2v-*`), music, ASR (`asr-*`) and embedding
 // ids have no route here and drop out. Anything else is chat (M-series). Static TTS/image rows the live list lacks are added back.
 const MINIMAX_IMAGE = /image/i;
@@ -410,13 +410,15 @@ export function parseMinimaxModels(body, providerId = "minimax") {
   const names = new Map([...other, ...own].map((m) => [m.id, m.name]));
   const staticKinds = new Map(own.map((m) => [m.id, m.kind || m.type || "llm"]));
   const servesImage = PROVIDER_MEDIA[providerId]?.serviceKinds?.includes("image") === true;
+  const ttsPattern = PROVIDER_MEDIA[providerId]?.ttsConfig?.bareModelPattern;
+  const isTtsId = (id) => Boolean(ttsPattern) && new RegExp(ttsPattern, "i").test(id);
   const ids = [...new Set(entries(body).map(idOf).filter(Boolean))];
   const models = [];
   for (const id of ids) {
     const known = staticKinds.get(id);
     let kind;
     if (known) kind = known === "llm" ? undefined : known;
-    else if (/^speech-/i.test(id)) continue;
+    else if (isTtsId(id)) kind = "tts";
     else if (MINIMAX_IMAGE.test(id)) {
       if (!servesImage) continue;
       kind = "image";
