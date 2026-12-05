@@ -33,7 +33,7 @@ npm run build && npm run start     # production, port 20127; `npm run start -- -
 - Default runtime port is **20128** (dashboard at `/dashboard`, API at `/v1`).
 - Lint/format: `npm run lint` (Biome for JS/JSON/CSS, markdownlint + Prettier for Markdown/YAML, ShellCheck), `npm run lint:fix`, `npm run format`. Config: `biome.json`, `.markdownlint.json`, `.prettierrc`. Many legacy a11y/React rules are warnings, not errors — don't add new ones. Import sorting is off on purpose: translators self-register via import side effects, so import order matters.
 - Git hooks (lefthook, auto-installed by `npm install`): pre-commit formats + lints staged files, commit-msg runs commitlint (Conventional Commits), pre-push runs full lint. Bypass once with `--no-verify`.
-- CI: `.github/workflows/ci.yml` (tests vs known-fails baseline, alias/OAuth baselines, `next build`), `lint.yml`, `pr-title.yml`, `i18n-translate.yml` (translation bot PR; see Dashboard i18n below). Node version pinned in `.nvmrc`.
+- CI: `.github/workflows/ci.yml` (Vitest, provider/alias/OAuth baselines, `next build`), `lint.yml`, `pr-title.yml`, `i18n-translate.yml` (translation bot PR; see Dashboard i18n below). Node version pinned in `.nvmrc`.
 
 CLI package (`cli/`):
 
@@ -42,12 +42,12 @@ npm run cli:pack       # build + npm pack from root
 cd cli && npm run dev  # nodemon watch
 ```
 
-Tests (vitest, in `tests/`, an **independent** ESM package; root `npm test` runs it plus the regression gate, same as CI):
+Tests (vitest, in `tests/`, an **independent** ESM package; root `npm test` runs it with the Node version check, same as CI):
 
 ```bash
 npm install                             # ROOT deps first — tests import from src/ which needs `open`, `undici`, etc.
 cd tests && npm install                 # then tests' own deps (vitest) → tests/node_modules (allowed by tests/.gitignore)
-npm test                                # (from root) full run gated on known-fails.txt — what CI runs
+npm test                                # (from root) full Vitest run used in CI
 npx vitest run                          # all tests; auto-discovers tests/vitest.config.js
 npx vitest run unit/capabilities.test.js   # single file (path relative to tests/)
 ```
@@ -59,12 +59,6 @@ npx vitest run unit/capabilities.test.js   # single file (path relative to tests
 > **Always run tests via `npm test`, from `tests/`, or with `-c tests/vitest.config.js`.** Never use another vitest config. That config's setup moves `HOME`/`DATA_DIR` to a temp dir; without it the CLI-tool tests write to and `rm -rf` under your real home (one run deleted a real `~/.config`). The root `vitest.config.mjs` re-exports it so a bare root `npx vitest` is safe, and tests that touch the home dir must go through `tests/helpers/isolatedHome.js`, which throws when `HOME` isn't isolated.
 >
 > **Runs are isolated by default.** Every test file gets its own temp `DATA_DIR`/`HOME` (`tests/setup/`, forks pool), so your real data dir is never touched and no `DATA_DIR=$(mktemp -d)` prefix is needed. Only `translator/real/**` under `RUN_REAL=1`/`RUN_E2E=1` uses the real data dir. Guarded by `unit/test-data-isolation.test.js`; details in `tests/README.md`.
->
-> The suite runs green on a plain checkout; judge regressions against `tests/__baseline__/known-fails.txt`, not a raw run (from `tests/`):
->
-> ```bash
-> npx vitest run --reporter=json --outputFile=results.json; node __baseline__/verify-no-regression.mjs results.json
-> ```
 >
 > Live-network tests are env-gated (`RUN_REAL=1` / `RUN_E2E=1`); they skip without credentials.
 

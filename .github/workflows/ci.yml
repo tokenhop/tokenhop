@@ -24,6 +24,7 @@ env:
 # ", multi-user on". build runs once per brand: the switch is runtime-only.
 jobs:
   test:
+    # Preserve the existing required check names until branch protection is updated.
     name: ${{ format('Tests (vs known-fails baseline{0}{1})', matrix.brand != 'default' && format(', {0} brand', matrix.brand) || '', matrix.multi_user == 'on' && ', multi-user on' || '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -49,8 +50,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
         working-directory: tests
-      # vitest to JSON, then the known-fails regression gate decides (see the root `test` script).
-      - name: Tests + regression gate
+      - name: Vitest
         run: npm test
       - name: Provider registry baseline
         run: node tests/__baseline__/verify-providers.mjs
