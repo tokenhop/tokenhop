@@ -1,16 +1,12 @@
 // SSRF guard: block internal/private/metadata targets for server-side fetch.
 //
-// Three layers, each closing a distinct bypass class documented in #3714:
+// Two layers, each closing a distinct bypass class documented in #3714:
 //   1. assertPublicUrl        - synchronous literal-IP/hostname checks (cheap, for
 //                                immediate rejection of obviously-bad input at request-build time).
 //   2. assertPublicUrlResolved - adds DNS resolution so a hostname that merely
 //                                *resolves* to a private/loopback address (e.g. a
 //                                nip.io/sslip.io wildcard-DNS domain, or an attacker's
 //                                own domain pointed at 127.0.0.1) is also rejected.
-//   3. fetchPublic             - wraps fetch() with manual redirect handling so a
-//                                validated public URL can't 30x its way to an
-//                                internal target without the redirect target being
-//                                re-validated through layer 2 first.
 //
 // Layer 1 alone previously had matching bugs, not just missing coverage: hostname
 // checks ran on the raw string without normalizing a trailing dot ("localhost."),
@@ -199,30 +195,9 @@ export async function assertPublicUrlResolved(rawUrl) {
   }
 }
 
-// fetch() with SSRF-safe manual redirect handling: each hop's target is
-// re-validated through assertPublicUrlResolved before being followed, so a
-// validated public URL can't 30x its way to an internal target. Bounded to
-// maxRedirects hops (fetch's own default following behavior has no bound
-// relevant here since we never let it auto-follow).
-export async function fetchPublic(url, init = {}, { maxRedirects = 5 } = {}) {
-  await assertPublicUrlResolved(url);
-  let currentUrl = url;
-  for (let hop = 0; ; hop++) {
-    const res = await fetch(currentUrl, { ...init, redirect: "manual" });
-    const isRedirect = res.status >= 300 && res.status < 400;
-    const location = isRedirect ? res.headers.get("location") : null;
-    if (!location) return res;
-    if (hop >= maxRedirects) throw new Error("Blocked URL: too many redirects");
-    const nextUrl = new URL(location, currentUrl).toString();
-    await assertPublicUrlResolved(nextUrl);
-    currentUrl = nextUrl;
-  }
-}
-
 // fetch() for operator-configured URLs (registry/env config or connection
-// providerSpecificData). Unlike fetchPublic this must NOT block internal hosts —
-// an operator may deliberately point a provider (e.g. SearXNG) at localhost or
-// a private network — so there is no assert* call at all (YAN-658). Redirects
+// providerSpecificData). An operator may deliberately point a provider
+// (e.g. SearXNG) at localhost or a private network (YAN-658). Redirects
 // are still handled manually and only followed within the same origin, so a
 // redirect can't bounce request credentials (Authorization header, api key in
 // the query string) to a host the operator didn't configure. proxyOptions

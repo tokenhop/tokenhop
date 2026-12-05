@@ -25,7 +25,7 @@ import {
   getGatewayDisabled,
   getGatewayNodesMetadata,
 } from "@/lib/auth/gatewayResources.js";
-import { isModelDisabled, isModelDisabledCached } from "@/sse/services/modelDisabled.js";
+import { isModelDisabled } from "@/sse/services/modelDisabled.js";
 
 const MASTER = Buffer.alloc(32, 7);
 const NEXT = Buffer.alloc(32, 23);
@@ -125,14 +125,11 @@ describe("isModelDisabled error handling", () => {
       "API_KEY_STATE_INVALID",
     ]) {
       // Mint first: constructing a scope reads markers through db.all itself.
-      const [live, memoized] = [mint(), mint()];
+      const principal = mint();
       const all = vi.spyOn(db, "all").mockImplementation(() => {
         throw Object.assign(new Error(code), { code });
       });
-      await expect(isModelDisabled("openai", "gpt-4o", live)).rejects.toMatchObject({ code });
-      await expect(isModelDisabledCached("openai", "gpt-4o", memoized)).rejects.toMatchObject({
-        code,
-      });
+      await expect(isModelDisabled("openai", "gpt-4o", principal)).rejects.toMatchObject({ code });
       all.mockRestore();
     }
   });
@@ -148,10 +145,8 @@ describe("isModelDisabled error handling", () => {
 
   it("a rotation mid-request does not turn into 'enabled' or a spurious error", async () => {
     const principal = mint();
-    expect(await isModelDisabledCached("openai", "gpt-4o", principal)).toBe(true);
+    expect(await isModelDisabled("openai", "gpt-4o", principal)).toBe(true);
     await rotate();
-    // Dead scope: the plain disabled-map read stays correct via the live fallback.
-    expect(await isModelDisabledCached("openai", "gpt-4o", principal)).toBe(true);
     expect(await isModelDisabled("openai", "gpt-4o", principal)).toBe(true);
   });
 });

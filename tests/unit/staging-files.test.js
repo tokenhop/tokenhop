@@ -1,4 +1,4 @@
-// YAN-1013: private staging + durable publish helpers. Real fs under the
+// YAN-1013: private staging helpers. Real fs under the
 // isolated per-file DATA_DIR (tests/vitest.config.js).
 import fs from "node:fs";
 import os from "node:os";
@@ -11,7 +11,6 @@ import {
   freeBytes,
   makeStagingDir,
   openPrivateFileSync,
-  publishDurableSync,
   removeStagingDir,
   sweepStagingDir,
 } from "@/lib/db/stagingFiles.js";
@@ -70,34 +69,6 @@ describe("makeStagingDir / openPrivateFileSync", () => {
       fs.rmSync(STAGING_DIR, { force: true });
       fs.rmSync(target, { recursive: true, force: true });
     }
-  });
-});
-
-describe("publishDurableSync", () => {
-  it("publishes bytes atomically with no temp left behind", () => {
-    const dest = path.join(DB_DIR, "published.bin");
-    publishDurableSync(dest, Buffer.from("hello"));
-    expect(fs.readFileSync(dest, "utf8")).toBe("hello");
-    if (POSIX) expect(mode(dest)).toBe(0o600);
-    expect(fs.readdirSync(DB_DIR).filter((n) => n.endsWith(".tmp"))).toEqual([]);
-  });
-
-  it("replaces an existing destination", () => {
-    const dest = path.join(DB_DIR, "published.bin");
-    fs.writeFileSync(dest, "old");
-    publishDurableSync(dest, new Uint8Array([1, 2, 3]));
-    expect([...fs.readFileSync(dest)]).toEqual([1, 2, 3]);
-  });
-
-  it("leaves no temp file and keeps the old dest when rename fails", () => {
-    const dest = path.join(DB_DIR, "published.bin");
-    fs.writeFileSync(dest, "old");
-    vi.spyOn(fs, "renameSync").mockImplementation(() => {
-      throw new Error("rename boom");
-    });
-    expect(() => publishDurableSync(dest, Buffer.from("new"))).toThrow("rename boom");
-    expect(fs.readFileSync(dest, "utf8")).toBe("old");
-    expect(fs.readdirSync(DB_DIR).filter((n) => n.endsWith(".tmp"))).toEqual([]);
   });
 });
 
