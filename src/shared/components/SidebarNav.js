@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -104,20 +103,3 @@ export default function SidebarNav({
     </nav>
   );
 }
-
-SidebarNav.propTypes = {
-  enableTranslator: PropTypes.bool,
-  multiUser: PropTypes.bool,
-  can: PropTypes.func,
-  badges: PropTypes.shape({
-    providers: PropTypes.number,
-    combos: PropTypes.number,
-    quota: PropTypes.number,
-    pendingUsers: PropTypes.number,
-  }),
-  providerAttention: PropTypes.shape({
-    count: PropTypes.number,
-    status: PropTypes.oneOf(["warn", "err"]),
-  }),
-  onNavigate: PropTypes.func,
-};

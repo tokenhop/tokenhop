@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useParams, notFound, useRouter } from "next/navigation";
-import PropTypes from "prop-types";
 import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { MediaKindSection } from "../components/MediaKindSection";
 import { MediaPlayground } from "../components/MediaPlayground";
@@ -79,8 +78,6 @@ export default function MediaProviderKindPage() {
   );
 }
 
-MediaProviderKindPage.propTypes = {};
-
 function MediaPlaygroundDrawer({ open, onClose, title, kind, connections }) {
   const [DrawerComponent, setDrawerComponent] = useState(null);
   useEffect(() => {
@@ -94,11 +91,3 @@ function MediaPlaygroundDrawer({ open, onClose, title, kind, connections }) {
     </DrawerComponent>
   );
 }
-
-MediaPlaygroundDrawer.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  title: PropTypes.node,
-  kind: PropTypes.string.isRequired,
-  connections: PropTypes.array,
-};

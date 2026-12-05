@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Card, EmptyState } from "@/shared/components";
 
 /** Request lines mentioning the combo name (newest 50, textual rendering). */
@@ -21,7 +20,3 @@ export default function ComboLogsCard({ logs }) {
     </Card>
   );
 }
-
-ComboLogsCard.propTypes = {
-  logs: PropTypes.arrayOf(PropTypes.string).isRequired,
-};

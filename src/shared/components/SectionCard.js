@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import StatusPill from "./StatusPill";
 
 /**
@@ -29,12 +28,3 @@ export default function SectionCard({ icon, title, subtitle, status, statusLabel
     </div>
   );
 }
-
-SectionCard.propTypes = {
-  icon: PropTypes.string.isRequired,
-  title: PropTypes.node.isRequired,
-  subtitle: PropTypes.node,
-  status: PropTypes.string,
-  statusLabel: PropTypes.string,
-  className: PropTypes.string,
-};

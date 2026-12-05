@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { QUOTA_SORT_OPTIONS } from "@/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
 import Button from "@/shared/components/Button";
@@ -139,20 +138,3 @@ export default function QuotaFilters({
     </nav>
   );
 }
-
-QuotaFilters.propTypes = {
-  providerFilter: PropTypes.string.isRequired,
-  onProviderChange: PropTypes.func.isRequired,
-  providerOptions: PropTypes.arrayOf(PropTypes.string),
-  accountFilter: PropTypes.string.isRequired,
-  onAccountFilterChange: PropTypes.func.isRequired,
-  quotaSortMode: PropTypes.string,
-  onQuotaSortModeChange: PropTypes.func,
-  expiringFirst: PropTypes.bool.isRequired,
-  onToggleExpiringFirst: PropTypes.func.isRequired,
-  onTurnOffEmpty: PropTypes.func.isRequired,
-  onTurnOnAvailable: PropTypes.func.isRequired,
-  bulkBusy: PropTypes.bool,
-  emptyCount: PropTypes.number,
-  availableCount: PropTypes.number,
-};

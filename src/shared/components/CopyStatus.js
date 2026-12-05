@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 /** Polite screen-reader announcement for useCopyToClipboard results. */
 export default function CopyStatus({ copied, error, id }) {
   const matches = (value) => value != null && (id === undefined || value === id);
@@ -11,9 +9,3 @@ export default function CopyStatus({ copied, error, id }) {
     </span>
   );
 }
-
-CopyStatus.propTypes = {
-  copied: PropTypes.string,
-  error: PropTypes.string,
-  id: PropTypes.string,
-};

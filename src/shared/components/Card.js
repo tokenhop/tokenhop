@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 const PADDINGS = { none: "", xs: "p-3", sm: "p-4", md: "p-6", lg: "p-8" };
@@ -61,22 +60,6 @@ export default function Card({
   );
 }
 
-Card.propTypes = {
-  children: PropTypes.node,
-  title: PropTypes.node,
-  subtitle: PropTypes.node,
-  icon: PropTypes.string,
-  action: PropTypes.node,
-  as: PropTypes.oneOf(["h2", "h3", "h4"]),
-  padding: PropTypes.oneOf(Object.keys(PADDINGS)),
-  hover: PropTypes.bool,
-  elev: PropTypes.bool,
-  className: PropTypes.string,
-  role: PropTypes.string,
-  /** Optional ref for a programmatically focusable title heading (tabIndex -1). */
-  headingRef: PropTypes.shape({ current: PropTypes.any }),
-};
-
 /** Card header: display title (+ subtitle, optional icon tile) with an actions slot. */
 Card.Header = function CardHeader({
   title,
@@ -113,16 +96,6 @@ Card.Header = function CardHeader({
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
-};
-
-Card.Header.propTypes = {
-  title: PropTypes.node,
-  subtitle: PropTypes.node,
-  icon: PropTypes.string,
-  actions: PropTypes.node,
-  as: PropTypes.oneOf(["h2", "h3", "h4"]),
-  headingRef: PropTypes.shape({ current: PropTypes.any }),
-  className: PropTypes.string,
 };
 
 Card.Section = function CardSection({ children, className, ...props }) {

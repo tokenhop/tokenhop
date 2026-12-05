@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useMemo, useState } from "react";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
@@ -217,19 +216,3 @@ export default function EndpointSegmentedPicker({
     </div>
   );
 }
-
-EndpointSegmentedPicker.propTypes = {
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  requiresExternalUrl: PropTypes.bool,
-  tunnelEnabled: PropTypes.bool,
-  tunnelPublicUrl: PropTypes.string,
-  tailscaleEnabled: PropTypes.bool,
-  tailscaleUrl: PropTypes.string,
-  cloudEnabled: PropTypes.bool,
-  cloudUrl: PropTypes.string,
-  withV1: PropTypes.bool,
-  currentUrl: PropTypes.string,
-  savedUrl: PropTypes.string,
-  className: PropTypes.string,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 /**
@@ -52,14 +51,3 @@ function labelRequired(props, _propName, componentName) {
   }
   return null;
 }
-
-IconButton.propTypes = {
-  icon: PropTypes.string.isRequired,
-  label: labelRequired,
-  "aria-label": PropTypes.string,
-  "aria-labelledby": PropTypes.string,
-  loading: PropTypes.bool,
-  disabled: PropTypes.bool,
-  className: PropTypes.string,
-  suffix: PropTypes.node,
-};

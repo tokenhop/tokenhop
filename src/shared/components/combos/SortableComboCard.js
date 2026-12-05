@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import MoveToWorkspaceButton from "@/shared/components/MoveToWorkspaceButton";
@@ -75,22 +74,3 @@ export default function SortableComboCard({
     </li>
   );
 }
-
-SortableComboCard.propTypes = {
-  combo: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    models: PropTypes.arrayOf(PropTypes.string),
-    kind: PropTypes.string,
-  }).isRequired,
-  index: PropTypes.number.isRequired,
-  total: PropTypes.number.isRequired,
-  strategy: PropTypes.string,
-  strategyLabel: PropTypes.string,
-  strategyVariant: PropTypes.string,
-  usageToday: PropTypes.number,
-  selected: PropTypes.bool,
-  onSelect: PropTypes.func,
-  onMoved: PropTypes.func,
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-};

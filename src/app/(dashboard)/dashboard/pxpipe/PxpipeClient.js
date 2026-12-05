@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import PropTypes from "prop-types";
 import dynamic from "next/dynamic";
 import {
   Card,
@@ -35,13 +34,6 @@ function SummaryCard({ label, value, tone, children }) {
     </Card>
   );
 }
-
-SummaryCard.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.node,
-  tone: PropTypes.oneOf(Object.keys(TONE_TEXT)),
-  children: PropTypes.node,
-};
 
 /** Token-colored chart in its own client chunk (recharts, client-only). */
 const PxpipeSavingsChart = dynamic(() => import("./PxpipeSavingsChart"), {

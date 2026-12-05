@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "./Button";
 import Callout from "./Callout";
 import EmptyState from "./EmptyState";
@@ -18,12 +17,6 @@ export function LoadingState({ lines = 4, label = "Loading", className = "" }) {
     </div>
   );
 }
-
-LoadingState.propTypes = {
-  lines: PropTypes.number,
-  label: PropTypes.string,
-  className: PropTypes.string,
-};
 
 /** User-safe error state with Retry. */
 export function ErrorState({ message, onRetry, title = "Could not load this view", children }) {
@@ -43,12 +36,5 @@ export function ErrorState({ message, onRetry, title = "Could not load this view
     </div>
   );
 }
-
-ErrorState.propTypes = {
-  message: PropTypes.string,
-  onRetry: PropTypes.func,
-  title: PropTypes.string,
-  children: PropTypes.node,
-};
 
 export { EmptyState };

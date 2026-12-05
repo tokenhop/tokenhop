@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import Callout from "@/shared/components/Callout";
 import CardLink from "@/shared/components/CardLink";
@@ -262,19 +261,3 @@ export default function RoutesMap({
     </div>
   );
 }
-
-RoutesMap.propTypes = {
-  routes: PropTypes.shape({
-    clients: PropTypes.arrayOf(PropTypes.object),
-    providers: PropTypes.arrayOf(PropTypes.object),
-    edges: PropTypes.arrayOf(PropTypes.object),
-    fallbacks: PropTypes.arrayOf(PropTypes.object),
-  }),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  compact: PropTypes.bool,
-  lastRequestAt: PropTypes.string,
-  lastActivityError: PropTypes.string,
-  onRetryLastActivity: PropTypes.func,
-};

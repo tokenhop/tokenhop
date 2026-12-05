@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import { Skeleton } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
@@ -73,20 +72,3 @@ export function RoutesMapCard({
     </Card>
   );
 }
-
-RoutesMapCard.propTypes = {
-  routes: PropTypes.shape({
-    clients: PropTypes.arrayOf(PropTypes.object),
-    providers: PropTypes.arrayOf(PropTypes.object),
-    edges: PropTypes.arrayOf(PropTypes.object),
-    fallbacks: PropTypes.arrayOf(PropTypes.object),
-  }),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  variant: PropTypes.oneOf(["compact", "full"]),
-  lastRequestAt: PropTypes.string,
-  lastActivityError: PropTypes.string,
-  onRetryLastActivity: PropTypes.func,
-  className: PropTypes.string,
-};

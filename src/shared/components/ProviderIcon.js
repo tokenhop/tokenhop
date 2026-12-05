@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { getProviderBrand } from "@/shared/constants/providerBrands";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
@@ -67,13 +66,3 @@ export default function ProviderIcon({
     />
   );
 }
-
-ProviderIcon.propTypes = {
-  src: PropTypes.string,
-  providerId: PropTypes.string,
-  alt: PropTypes.string,
-  size: PropTypes.number,
-  className: PropTypes.string,
-  fallbackText: PropTypes.string,
-  fallbackColor: PropTypes.string,
-};

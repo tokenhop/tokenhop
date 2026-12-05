@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import PropTypes from "prop-types";
 import {
   cycleTabFocus,
   dismissStack,
@@ -286,10 +285,6 @@ export function createEscapeGuard(win, onEscape) {
   win.addEventListener("keydown", onKeyDown, true);
   return () => win.removeEventListener("keydown", onKeyDown, true);
 }
-
-Portal.propTypes = {
-  children: PropTypes.node,
-};
 
 /**
  * Trap focus inside `container` while `active` (see `createFocusTrap`).

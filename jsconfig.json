@@ -3,7 +3,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "open-sse": ["./open-sse"],
+      "open-sse": ["./open-sse/index.js"],
       "open-sse/*": ["./open-sse/*"]
     },
     "module": "ESNext",

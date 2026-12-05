@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useRef } from "react";
 import Input from "./Input";
 import Kbd from "./Kbd";
@@ -57,13 +56,3 @@ export default function ToolbarSearch({
     </div>
   );
 }
-
-ToolbarSearch.propTypes = {
-  value: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
-  ariaLabel: PropTypes.string.isRequired,
-  placeholder: PropTypes.string,
-  id: PropTypes.string,
-  className: PropTypes.string,
-  inputClassName: PropTypes.string,
-};

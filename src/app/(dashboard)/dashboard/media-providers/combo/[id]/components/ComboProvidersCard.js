@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Card, EmptyState, IconButton } from "@/shared/components";
 import ProviderTile from "@/shared/components/ProviderTile";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
@@ -43,15 +42,6 @@ function ProviderRow({ entry, idx, total, busy = false, onMove, onRemove }) {
     </div>
   );
 }
-
-ProviderRow.propTypes = {
-  entry: PropTypes.string.isRequired,
-  idx: PropTypes.number.isRequired,
-  total: PropTypes.number.isRequired,
-  busy: PropTypes.bool,
-  onMove: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-};
 
 /**
  * Ordered provider list with move/remove actions and the Add provider entry
@@ -101,12 +91,3 @@ export default function ComboProvidersCard({
     </Card>
   );
 }
-
-ComboProvidersCard.propTypes = {
-  providers: PropTypes.arrayOf(PropTypes.string).isRequired,
-  roundRobin: PropTypes.bool.isRequired,
-  savingModels: PropTypes.bool,
-  onAdd: PropTypes.func.isRequired,
-  onMove: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-};

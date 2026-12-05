@@ -3,7 +3,6 @@ import { useSettingsScope } from "@/shared/hooks/useSettingsScope";
 import { withWorkspace } from "@/app/(dashboard)/dashboard/providers/connectTarget";
 
 import { useState, useEffect, useRef } from "react";
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Input from "./Input";
 import Button from "./Button";
@@ -342,25 +341,3 @@ export default function ComboFormModal({
     </>
   );
 }
-
-ModelItem.propTypes = {
-  index: PropTypes.number.isRequired,
-  model: PropTypes.string.isRequired,
-  isFirst: PropTypes.bool,
-  isLast: PropTypes.bool,
-  onEdit: PropTypes.func.isRequired,
-  onMoveUp: PropTypes.func.isRequired,
-  onMoveDown: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-};
-
-ComboFormModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  combo: PropTypes.shape({ name: PropTypes.string, models: PropTypes.arrayOf(PropTypes.string) }),
-  onClose: PropTypes.func.isRequired,
-  onSave: PropTypes.func.isRequired,
-  activeProviders: PropTypes.array,
-  kindFilter: PropTypes.string,
-  forcePrefix: PropTypes.string,
-  title: PropTypes.string,
-};

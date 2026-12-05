@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import Modal from "./Modal";
 import Button from "./Button";
@@ -61,11 +60,6 @@ export default function DonateModal({ isOpen, onClose }) {
   );
 }
 
-DonateModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-};
-
 function DonateChannelCard({ channel }) {
   const { label, description, icon, url, qr } = channel;
   return (
@@ -112,14 +106,3 @@ function DonateChannelCard({ channel }) {
     </div>
   );
 }
-
-DonateChannelCard.propTypes = {
-  channel: PropTypes.shape({
-    id: PropTypes.string,
-    label: PropTypes.string,
-    description: PropTypes.string,
-    icon: PropTypes.string,
-    url: PropTypes.string,
-    qr: PropTypes.string,
-  }).isRequired,
-};

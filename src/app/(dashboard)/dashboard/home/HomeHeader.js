@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import PageTitle from "@/shared/components/PageTitle";
 import PeriodControl from "@/shared/components/PeriodControl";
 import { deriveCommandCenterStatus } from "@/shared/utils/commandCenter";
@@ -55,11 +54,3 @@ export default function HomeHeader({
     </div>
   );
 }
-
-HomeHeader.propTypes = {
-  connections: PropTypes.arrayOf(PropTypes.object),
-  providersLoading: PropTypes.bool,
-  period: PropTypes.oneOf(PERIOD_VALUES),
-  options: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.string, label: PropTypes.string })),
-  onPeriodChange: PropTypes.func.isRequired,
-};

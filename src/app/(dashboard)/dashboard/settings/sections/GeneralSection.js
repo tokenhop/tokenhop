@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { useTheme } from "@/shared/hooks/useTheme";
 import SectionCard from "@/shared/components/SectionCard";
@@ -138,10 +137,3 @@ export default function GeneralSection({
     </div>
   );
 }
-
-GeneralSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  locale: PropTypes.string,
-  onLocaleChange: PropTypes.func,
-  onSettingsChange: PropTypes.func,
-};

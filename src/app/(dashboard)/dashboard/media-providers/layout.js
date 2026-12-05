@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import { usePathname } from "next/navigation";
 import { MEDIA_TABS } from "@/shared/constants/navigation";
 import { cn } from "@/shared/utils/cn";
@@ -85,7 +84,3 @@ export default function MediaProvidersLayout({ children }) {
     </div>
   );
 }
-
-MediaProvidersLayout.propTypes = {
-  children: PropTypes.node,
-};

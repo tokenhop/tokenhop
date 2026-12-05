@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 /**
  * Empty state: icon, title, body and an optional call-to-action slot.
  * `compact` renders a horizontal row (inline heading and body, action at the
@@ -49,13 +47,3 @@ export default function EmptyState({
     </div>
   );
 }
-
-EmptyState.propTypes = {
-  icon: PropTypes.string,
-  title: PropTypes.node.isRequired,
-  body: PropTypes.node,
-  action: PropTypes.node,
-  className: PropTypes.string,
-  as: PropTypes.oneOf(["h1", "h2", "h3", "h4", "p", "div"]),
-  compact: PropTypes.bool,
-};

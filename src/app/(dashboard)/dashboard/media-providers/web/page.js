@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { getProvidersByKind, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { MediaKindSection } from "../components/MediaKindSection";
 import { MediaPlayground } from "../components/MediaPlayground";
@@ -88,14 +87,6 @@ function SectionHeader({ icon, kindId, headingId }) {
   );
 }
 
-SectionHeader.propTypes = {
-  icon: PropTypes.string.isRequired,
-  kindId: PropTypes.string.isRequired,
-  headingId: PropTypes.string.isRequired,
-};
-
-WebProvidersPage.propTypes = {};
-
 function WebPlaygroundDrawer({ open, onClose, kind, connections }) {
   const [DrawerComponent, setDrawerComponent] = useState(null);
   useEffect(() => {
@@ -114,10 +105,3 @@ function WebPlaygroundDrawer({ open, onClose, kind, connections }) {
     </DrawerComponent>
   );
 }
-
-WebPlaygroundDrawer.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  kind: PropTypes.string.isRequired,
-  connections: PropTypes.array,
-};

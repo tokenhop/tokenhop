@@ -1,4 +1,5 @@
-// Patch global fetch with proxy support (must be first)
+// Public server-side entry point for the open-sse engine.
+// Initialize proxy-aware fetch before the engine loads.
 import "./utils/proxyFetch.js";
 
 // Config

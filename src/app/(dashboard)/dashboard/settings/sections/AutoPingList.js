@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useContext, useState } from "react";
 import Link from "next/link";
 import Button from "@/shared/components/Button";
@@ -132,10 +131,3 @@ export default function AutoPingList({
     </div>
   );
 }
-AutoPingList.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  label: PropTypes.string.isRequired,
-  settingKey: PropTypes.string.isRequired,
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

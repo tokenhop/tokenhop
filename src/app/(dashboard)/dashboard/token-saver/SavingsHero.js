@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Callout, Card, CountUp, EmptyState, Skeleton } from "@/shared/components";
 import PeriodControl from "@/shared/components/PeriodControl";
 import { PERIOD_VALUES, periodOptions } from "@/shared/utils/period";
@@ -44,12 +43,6 @@ export function TokenSaverHeader({
     </div>
   );
 }
-
-TokenSaverHeader.propTypes = {
-  period: PropTypes.string,
-  onPeriodChange: PropTypes.func.isRequired,
-  options: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.string, label: PropTypes.string })),
-};
 
 const SEGMENT_OPACITY = ["bg-on-lime/90", "bg-on-lime/55", "bg-on-lime/30"];
 
@@ -113,11 +106,6 @@ function CostTrendLine({ savings, period }) {
     </span>
   );
 }
-
-CostTrendLine.propTypes = {
-  savings: PropTypes.object.isRequired,
-  period: PropTypes.string,
-};
 
 /**
  * Filled lime hero: total saved, % lighter, $ estimate at list prices and a
@@ -193,14 +181,6 @@ function FilledHero({ savings, eyebrow, note = null, trend = null, costTrend = n
     </section>
   );
 }
-
-FilledHero.propTypes = {
-  savings: PropTypes.object.isRequired,
-  eyebrow: PropTypes.string.isRequired,
-  note: PropTypes.string,
-  trend: PropTypes.node,
-  costTrend: PropTypes.node,
-};
 
 /**
  * Lime savings hero: total saved, % lighter, $ estimate at list prices and a
@@ -305,20 +285,6 @@ export function SavingsHero({
   );
 }
 
-SavingsHero.propTypes = {
-  savings: PropTypes.object,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  period: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  fallback: PropTypes.shape({
-    period: PropTypes.string.isRequired,
-    savings: PropTypes.object.isRequired,
-  }),
-  neverSaved: PropTypes.bool,
-  prunedBeforeTracking: PropTypes.bool,
-};
-
 /**
  * Per-card savings footer: saved total + share, or the off/label state.
  * @param {object} props
@@ -350,11 +316,3 @@ export function MethodFooter({ savings, method, tag, offLabel, action }) {
     </div>
   );
 }
-
-MethodFooter.propTypes = {
-  savings: PropTypes.object,
-  method: PropTypes.string.isRequired,
-  tag: PropTypes.string.isRequired,
-  offLabel: PropTypes.string,
-  action: PropTypes.node,
-};

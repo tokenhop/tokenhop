@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import { Button } from "@/shared/components";
 
@@ -36,10 +35,3 @@ export default function ComboHeader({ kindLabel, comboName, backHref, onDelete }
     </div>
   );
 }
-
-ComboHeader.propTypes = {
-  kindLabel: PropTypes.string.isRequired,
-  comboName: PropTypes.string.isRequired,
-  backHref: PropTypes.string.isRequired,
-  onDelete: PropTypes.func.isRequired,
-};

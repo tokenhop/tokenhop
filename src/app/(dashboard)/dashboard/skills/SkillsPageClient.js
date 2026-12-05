@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import {
   Button,
   Card,
@@ -56,10 +55,6 @@ function HeroCopyButton({ value }) {
   );
 }
 
-HeroCopyButton.propTypes = {
-  value: PropTypes.string.isRequired,
-};
-
 /**
  * Copy link for one skill with an aria-live confirmation.
  * @param {{ url: string, skillName: string }} props
@@ -82,11 +77,6 @@ function SkillCopyButton({ url, skillName }) {
     </span>
   );
 }
-
-SkillCopyButton.propTypes = {
-  url: PropTypes.string.isRequired,
-  skillName: PropTypes.string.isRequired,
-};
 
 /**
  * One skill: icon tile, name (+ Start here), description, endpoint mono,
@@ -149,19 +139,6 @@ function SkillCard({ skill, baseUrl }) {
     </Card>
   );
 }
-
-SkillCard.propTypes = {
-  skill: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    description: PropTypes.string.isRequired,
-    endpoint: PropTypes.string,
-    icon: PropTypes.string.isRequired,
-    isEntry: PropTypes.bool,
-    path: PropTypes.string,
-  }).isRequired,
-  baseUrl: PropTypes.string.isRequired,
-};
 
 /**
  * Skills page. Hero pastes the entry-skill URL for the selected base; cards

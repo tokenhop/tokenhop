@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 const VARIANTS = {
   info: { classes: "bg-sky-bg text-sky-ink", icon: "info" },
   warn: { classes: "bg-warn-bg text-warn", icon: "warning" },
@@ -28,11 +26,3 @@ export default function Callout({ variant = "info", title, children, icon, class
     </div>
   );
 }
-
-Callout.propTypes = {
-  variant: PropTypes.oneOf(Object.keys(VARIANTS)),
-  title: PropTypes.node,
-  children: PropTypes.node,
-  icon: PropTypes.string,
-  className: PropTypes.string,
-};

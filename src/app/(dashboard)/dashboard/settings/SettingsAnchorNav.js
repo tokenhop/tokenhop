@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 const TAG_STYLE = {
@@ -128,17 +127,3 @@ export default function SettingsNav({ groups, sections, activeId, onSelect }) {
     </>
   );
 }
-
-SettingsNav.propTypes = {
-  groups: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      title: PropTypes.string.isRequired,
-      icon: PropTypes.string.isRequired,
-      sections: PropTypes.arrayOf(PropTypes.string).isRequired,
-    }),
-  ).isRequired,
-  sections: PropTypes.arrayOf(PropTypes.object).isRequired,
-  activeId: PropTypes.string.isRequired,
-  onSelect: PropTypes.func.isRequired,
-};

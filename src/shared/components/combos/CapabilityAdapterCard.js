@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import Toggle from "@/shared/components/Toggle";
 import Button from "@/shared/components/Button";
@@ -231,12 +230,3 @@ export default function CapabilityAdapterCard({
     </div>
   );
 }
-
-CapabilityAdapterCard.propTypes = {
-  capacityAdapter: PropTypes.object,
-  activeCapForModal: PropTypes.string,
-  onActiveCapChange: PropTypes.func,
-  onChange: PropTypes.func.isRequired,
-  activeProviders: PropTypes.array,
-  getCaps: PropTypes.func,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useRef } from "react";
 import { cn } from "@/shared/utils/cn";
 import { isRovingKey, nextRovingIndex, SEGMENTED_SIZES } from "./formPrimitives";
@@ -79,23 +78,6 @@ export default function SegmentedControl({
     </div>
   );
 }
-
-SegmentedControl.propTypes = {
-  options: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      label: PropTypes.node.isRequired,
-      icon: PropTypes.string,
-      count: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    }),
-  ),
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  size: PropTypes.oneOf(Object.keys(SEGMENTED_SIZES)),
-  className: PropTypes.string,
-  "aria-label": nameRequired,
-  "aria-labelledby": PropTypes.string,
-};
 
 function nameRequired(props, _propName, componentName) {
   if (!props["aria-label"] && !props["aria-labelledby"]) {

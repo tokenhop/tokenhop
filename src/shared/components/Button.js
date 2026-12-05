@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { BUTTON_SIZES, BUTTON_VARIANTS, buttonClasses } from "./formPrimitives";
 
@@ -97,16 +96,3 @@ export default function Button({
     </button>
   );
 }
-
-Button.propTypes = {
-  children: PropTypes.node,
-  variant: PropTypes.oneOf(Object.keys(BUTTON_VARIANTS)),
-  size: PropTypes.oneOf(Object.keys(BUTTON_SIZES)),
-  icon: PropTypes.string,
-  iconRight: PropTypes.string,
-  href: PropTypes.string,
-  disabled: PropTypes.bool,
-  loading: PropTypes.bool,
-  fullWidth: PropTypes.bool,
-  className: PropTypes.string,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { cloneElement, isValidElement, useCallback, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { TOOLTIP_VARIANTS, tooltipVariantClass, tooltipVisible } from "./overlayPrimitives";
 import { useFloatingStyle } from "./Popover";
@@ -126,12 +125,3 @@ export default function Tooltip({
     </span>
   );
 }
-
-Tooltip.propTypes = {
-  text: PropTypes.node,
-  children: PropTypes.element.isRequired,
-  position: PropTypes.oneOf(["top", "bottom", "start", "end", "left", "right"]),
-  variant: PropTypes.oneOf(Object.keys(TOOLTIP_VARIANTS)),
-  disabled: PropTypes.bool,
-  className: PropTypes.string,
-};

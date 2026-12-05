@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Image from "next/image";
 import { EmptyState } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
@@ -91,24 +90,3 @@ export default function ChatMessageList({
     </div>
   );
 }
-
-ChatMessageList.propTypes = {
-  messages: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      role: PropTypes.string.isRequired,
-      content: PropTypes.oneOfType([PropTypes.string, PropTypes.array, PropTypes.object]),
-      status: PropTypes.string,
-      attachments: PropTypes.arrayOf(
-        PropTypes.shape({
-          id: PropTypes.string.isRequired,
-          name: PropTypes.string,
-          dataUrl: PropTypes.string.isRequired,
-        }),
-      ),
-    }),
-  ).isRequired,
-  streamingMessageId: PropTypes.string.isRequired,
-  streamingText: PropTypes.string.isRequired,
-  assistantName: PropTypes.string,
-};

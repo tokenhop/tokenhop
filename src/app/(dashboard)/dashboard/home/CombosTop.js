@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import CardLink from "@/shared/components/CardLink";
 import ModelChip from "@/shared/components/ModelChip";
@@ -164,17 +163,6 @@ export default function CombosTop({
     </>
   );
 }
-
-CombosTop.propTypes = {
-  combos: PropTypes.arrayOf(PropTypes.object),
-  strategies: PropTypes.object,
-  globalStrategy: PropTypes.string,
-  usageByCombo: PropTypes.oneOfType([PropTypes.instanceOf(Map), PropTypes.object]),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  prunedBeforeTracking: PropTypes.bool,
-};
 
 /** Card wrapper so the page grid stays dumb. */
 export function CombosTopCard(props) {

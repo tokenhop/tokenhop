@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import Field from "./Field";
 
@@ -67,17 +66,3 @@ export default function UnitInput({
     </Field>
   );
 }
-
-UnitInput.propTypes = {
-  label: PropTypes.node,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  type: PropTypes.string,
-  unit: PropTypes.node,
-  error: PropTypes.node,
-  hint: PropTypes.node,
-  disabled: PropTypes.bool,
-  required: PropTypes.bool,
-  className: PropTypes.string,
-  id: PropTypes.string,
-};

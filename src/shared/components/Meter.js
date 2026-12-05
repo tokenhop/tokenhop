@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { METER_FILLS, meterValue, meterVariant } from "./displayPrimitives";
 
 /**
@@ -38,15 +37,6 @@ export default function Meter({ value, kind, variant, label, valueText, classNam
   );
 }
 
-Meter.propTypes = {
-  value: PropTypes.number.isRequired,
-  kind: PropTypes.oneOf(["unlimited", "credits"]),
-  variant: PropTypes.oneOf(["brand", "neutral"]),
-  label: PropTypes.string.isRequired,
-  valueText: PropTypes.string,
-  className: PropTypes.string,
-};
-
 /**
  * Segmented health bar: one Meter cell per account/segment.
  *
@@ -74,14 +64,3 @@ export function SegmentedHealthBar({ segments, className }) {
     </fieldset>
   );
 }
-
-SegmentedHealthBar.propTypes = {
-  segments: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.number.isRequired,
-      kind: PropTypes.oneOf(["unlimited", "credits"]),
-      label: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  className: PropTypes.string,
-};

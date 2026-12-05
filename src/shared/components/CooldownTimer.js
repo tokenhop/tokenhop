@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 
 /**
  * Cooldown countdown. Single shared copy; all dashboard surfaces import this.
@@ -51,8 +50,3 @@ export default function CooldownTimer({ until, onExpire }) {
     </span>
   );
 }
-
-CooldownTimer.propTypes = {
-  until: PropTypes.string.isRequired,
-  onExpire: PropTypes.func,
-};

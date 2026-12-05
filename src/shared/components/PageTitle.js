@@ -1,5 +1,3 @@
-import PropTypes from "prop-types";
-
 /**
  * In-page display H1 for pages that own their title (Home, provider detail).
  * Matches the shell Header title scale.
@@ -15,8 +13,3 @@ export default function PageTitle({ children, titleRef }) {
     </h1>
   );
 }
-
-PageTitle.propTypes = {
-  children: PropTypes.node.isRequired,
-  titleRef: PropTypes.shape({ current: PropTypes.any }),
-};

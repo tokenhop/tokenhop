@@ -1,5 +1,4 @@
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { CapacityBadges, IconButton } from "@/shared/components";
 import CopyStatus from "@/shared/components/CopyStatus";
 import MoveToWorkspaceButton from "@/shared/components/MoveToWorkspaceButton";
@@ -179,35 +178,3 @@ export default function ModelRow({
     </li>
   );
 }
-
-ModelRow.propTypes = {
-  model: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string,
-    contextLength: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-    hidden: PropTypes.bool,
-  }).isRequired,
-  fullModel: PropTypes.string.isRequired,
-  alias: PropTypes.string,
-  copied: PropTypes.string,
-  copyError: PropTypes.string,
-  onCopy: PropTypes.func.isRequired,
-  onSetAlias: PropTypes.func,
-  testStatus: PropTypes.oneOf(["ok", "error"]),
-  isCustom: PropTypes.bool,
-  isFree: PropTypes.bool,
-  onDeleteAlias: PropTypes.func,
-  onTest: PropTypes.func,
-  isTesting: PropTypes.bool,
-  onDisable: PropTypes.func,
-  caps: PropTypes.object,
-  thinkingSuffix: PropTypes.string,
-  /** `{type, id, label?}` for the workspace move action (alias or custom model). */
-  moveItem: PropTypes.shape({
-    type: PropTypes.string,
-    id: PropTypes.string,
-    label: PropTypes.string,
-  }),
-  onMoved: PropTypes.func,
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-};

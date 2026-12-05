@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import Field from "./Field";
 
@@ -54,19 +53,3 @@ export default function Textarea({
     </Field>
   );
 }
-
-Textarea.propTypes = {
-  label: PropTypes.node,
-  placeholder: PropTypes.string,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  error: PropTypes.node,
-  hint: PropTypes.node,
-  disabled: PropTypes.bool,
-  required: PropTypes.bool,
-  rows: PropTypes.number,
-  className: PropTypes.string,
-  textareaClassName: PropTypes.string,
-  id: PropTypes.string,
-  "aria-label": PropTypes.string,
-};

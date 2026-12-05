@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { IconButton } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
 
@@ -110,25 +109,3 @@ export default function ChatComposer({
     </div>
   );
 }
-
-ChatComposer.propTypes = {
-  draft: PropTypes.string.isRequired,
-  onDraftChange: PropTypes.func.isRequired,
-  onKeyDown: PropTypes.func.isRequired,
-  attachments: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  onRemoveAttachment: PropTypes.func.isRequired,
-  onAttachClick: PropTypes.func.isRequired,
-  onAttachFiles: PropTypes.func.isRequired,
-  fileInputRef: PropTypes.shape({ current: PropTypes.object }).isRequired,
-  attachDisabled: PropTypes.bool.isRequired,
-  activeModelName: PropTypes.string,
-  isSending: PropTypes.bool.isRequired,
-  onStop: PropTypes.func.isRequired,
-  canSend: PropTypes.bool.isRequired,
-  onSend: PropTypes.func.isRequired,
-};

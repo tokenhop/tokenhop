@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { formatResetTime } from "@/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
 import Card from "@/shared/components/Card";
 import CountUp from "@/shared/components/CountUp";
@@ -163,20 +162,3 @@ export default function QuotaSummaryCard({
     </Card>
   );
 }
-
-QuotaSummaryCard.propTypes = {
-  summary: PropTypes.shape({
-    healthy: PropTypes.number,
-    low: PropTypes.number,
-    empty: PropTypes.number,
-    total: PropTypes.number,
-  }),
-  nextReset: PropTypes.shape({
-    connectionId: PropTypes.string,
-    label: PropTypes.string,
-    resetAt: PropTypes.string,
-  }),
-  forecast: PropTypes.shape({ label: PropTypes.string, forecast: PropTypes.object }),
-  hasForecasts: PropTypes.bool,
-  loading: PropTypes.bool,
-};

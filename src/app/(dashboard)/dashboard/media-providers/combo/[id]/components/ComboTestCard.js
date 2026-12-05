@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Card } from "@/shared/components";
 import {
   DownloadLink,
@@ -98,17 +97,3 @@ export default function ComboTestCard({
     </Card>
   );
 }
-
-ComboTestCard.propTypes = {
-  curlExample: PropTypes.string.isRequired,
-  testing: PropTypes.bool.isRequired,
-  testResult: PropTypes.shape({
-    json: PropTypes.string,
-    imageUrl: PropTypes.string,
-    audioUrl: PropTypes.string,
-    latencyMs: PropTypes.number,
-  }),
-  testError: PropTypes.string,
-  canRun: PropTypes.bool.isRequired,
-  onRun: PropTypes.func.isRequired,
-};

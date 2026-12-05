@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import IconButton from "@/shared/components/IconButton";
@@ -162,23 +161,3 @@ export default function RouteStep({
     </li>
   );
 }
-
-RouteStep.propTypes = {
-  uid: PropTypes.string.isRequired,
-  index: PropTypes.number.isRequired,
-  model: PropTypes.string.isRequired,
-  providerLabel: PropTypes.string.isRequired,
-  role: PropTypes.string.isRequired,
-  health: PropTypes.string.isRequired,
-  healthVariant: PropTypes.string.isRequired,
-  showWeight: PropTypes.bool,
-  weight: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  weightDetail: PropTypes.string,
-  share: PropTypes.number,
-  weightError: PropTypes.string,
-  onWeightChange: PropTypes.func,
-  onWeightBlur: PropTypes.func,
-  onRemove: PropTypes.func,
-  replayState: PropTypes.oneOf(["attempted", "answered", "failed", "skipped"]),
-  replayReason: PropTypes.string,
-};

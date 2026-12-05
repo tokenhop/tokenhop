@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 import { selectModelsToImport } from "@/shared/utils/liveModels";
@@ -69,13 +68,3 @@ export default function FetchModelsButton({
     </Button>
   );
 }
-
-FetchModelsButton.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  refresh: PropTypes.func.isRequired,
-  staticModels: PropTypes.array.isRequired,
-  customModels: PropTypes.array.isRequired,
-  modelAliases: PropTypes.object.isRequired,
-  providerStorageAlias: PropTypes.string.isRequired,
-  onAddModel: PropTypes.func.isRequired,
-};

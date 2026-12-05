@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { cn } from "@/shared/utils/cn";
 import { clampNumber, stepNumber } from "./formPrimitives";
@@ -121,18 +120,3 @@ export default function NumberStepper({
     </Field>
   );
 }
-
-NumberStepper.propTypes = {
-  label: PropTypes.node,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  min: PropTypes.number,
-  max: PropTypes.number,
-  step: PropTypes.number,
-  error: PropTypes.node,
-  hint: PropTypes.node,
-  disabled: PropTypes.bool,
-  required: PropTypes.bool,
-  className: PropTypes.string,
-  id: PropTypes.string,
-};

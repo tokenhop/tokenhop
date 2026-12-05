@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import CardLink from "@/shared/components/CardLink";
 import ProviderTile from "@/shared/components/ProviderTile";
@@ -84,13 +83,6 @@ export default function ProviderHealth({ connections, loading, error, onRetry })
     </div>
   );
 }
-
-ProviderHealth.propTypes = {
-  connections: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-};
 
 /** Card wrapper so the page grid stays dumb. */
 export function ProviderHealthCard(props) {

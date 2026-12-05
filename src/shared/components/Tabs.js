@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useId, useRef, useState } from "react";
 import { cn } from "@/shared/utils/cn";
 import { hasPanelContent, nextRovingIndex } from "./formPrimitives";
@@ -122,21 +121,3 @@ function nameRequired(props, _propName, componentName) {
   }
   return null;
 }
-
-Tabs.propTypes = {
-  tabs: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      label: PropTypes.node.isRequired,
-      count: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      content: PropTypes.node,
-    }),
-  ),
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  defaultValue: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  className: PropTypes.string,
-  id: PropTypes.string,
-  "aria-label": nameRequired,
-  "aria-labelledby": PropTypes.string,
-};

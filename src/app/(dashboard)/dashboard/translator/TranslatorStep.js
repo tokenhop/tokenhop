@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import dynamic from "next/dynamic";
 import { useTheme } from "@/shared/hooks/useTheme";
 import {
@@ -156,20 +155,3 @@ export default function TranslatorStep({
     </Card>
   );
 }
-
-TranslatorStep.propTypes = {
-  step: PropTypes.shape({
-    id: PropTypes.number.isRequired,
-    label: PropTypes.string.isRequired,
-    file: PropTypes.string.isRequired,
-    lang: PropTypes.string.isRequired,
-    desc: PropTypes.string.isRequired,
-  }).isRequired,
-  isExpanded: PropTypes.bool,
-  content: PropTypes.string,
-  onToggle: PropTypes.func.isRequired,
-  onContentChange: PropTypes.func.isRequired,
-  onLoad: PropTypes.func.isRequired,
-  loadLoading: PropTypes.bool,
-  action: PropTypes.node,
-};

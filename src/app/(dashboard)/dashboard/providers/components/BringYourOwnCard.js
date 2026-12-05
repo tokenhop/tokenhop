@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { memo } from "react";
 import { Button } from "@/shared/components";
 import { CatalogProviderCard } from "./CatalogSection";
@@ -72,16 +71,5 @@ function BringYourOwnCard({
     </section>
   );
 }
-
-BringYourOwnCard.propTypes = {
-  entries: PropTypes.array.isRequired,
-  connectionsFor: PropTypes.func.isRequired,
-  selectedProvider: PropTypes.string,
-  modelCountFor: PropTypes.func.isRequired,
-  openProvider: PropTypes.func.isRequired,
-  handleToggleProvider: PropTypes.func.isRequired,
-  onAddOpenAI: PropTypes.func.isRequired,
-  onAddAnthropic: PropTypes.func.isRequired,
-};
 
 export default memo(BringYourOwnCard);

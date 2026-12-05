@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Callout } from "@/shared/components";
 import CopyStatus from "@/shared/components/CopyStatus";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -112,16 +111,3 @@ export function GenericExampleResult({
     </>
   );
 }
-
-GenericExampleResult.propTypes = {
-  kind: PropTypes.string.isRequired,
-  running: PropTypes.bool,
-  progress: PropTypes.object,
-  useStreaming: PropTypes.bool,
-  partialImage: PropTypes.object,
-  result: PropTypes.object,
-  binaryImageUrl: PropTypes.string,
-  resultJson: PropTypes.string,
-  defaultResponse: PropTypes.string,
-  error: PropTypes.string,
-};

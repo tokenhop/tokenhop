@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 /** Signal keyboard hint chip: 6px radius, mono, subtle text, line border. */
@@ -18,8 +17,3 @@ export default function Kbd({ children, className, ...props }) {
     </kbd>
   );
 }
-
-Kbd.propTypes = {
-  children: PropTypes.node.isRequired,
-  className: PropTypes.string,
-};

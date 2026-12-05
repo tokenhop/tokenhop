@@ -1,7 +1,6 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { terminalLevelClass } from "@/shared/components/displayPrimitives";
 import { copyTextToClipboard } from "@/shared/components/formPrimitives";
 import { MAX_DETAIL_OCCURRENCES, prettyConsoleMessage } from "@/shared/utils/consoleLog";
@@ -42,11 +41,6 @@ function CopyLineButton({ value, label }) {
     </>
   );
 }
-
-CopyLineButton.propTypes = {
-  value: PropTypes.string.isRequired,
-  label: PropTypes.string.isRequired,
-};
 
 /**
  * One console row. The message is a disclosure button (Enter/Space toggle,
@@ -159,26 +153,5 @@ const ConsoleLogRow = memo(function ConsoleLogRow({
     </li>
   );
 });
-
-ConsoleLogRow.propTypes = {
-  row: PropTypes.shape({
-    key: PropTypes.string.isRequired,
-    time: PropTypes.string,
-    firstTime: PropTypes.string,
-    level: PropTypes.string.isRequired,
-    source: PropTypes.string,
-    message: PropTypes.string.isRequired,
-    raw: PropTypes.string,
-    count: PropTypes.number.isRequired,
-    occurrences: PropTypes.array.isRequired,
-  }).isRequired,
-  index: PropTypes.number.isRequired,
-  raw: PropTypes.bool.isRequired,
-  expanded: PropTypes.bool.isRequired,
-  selected: PropTypes.bool.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  onSelect: PropTypes.func.isRequired,
-  onBlur: PropTypes.func.isRequired,
-};
 
 export default ConsoleLogRow;

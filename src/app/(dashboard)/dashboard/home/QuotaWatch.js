@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import CardLink from "@/shared/components/CardLink";
 import Meter from "@/shared/components/Meter";
@@ -93,13 +92,6 @@ export default function QuotaWatch({ accounts, loading, error, onRetry }) {
     </ul>
   );
 }
-
-QuotaWatch.propTypes = {
-  accounts: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-};
 
 /** Card wrapper so the page grid stays dumb. */
 export function QuotaWatchCard(props) {
