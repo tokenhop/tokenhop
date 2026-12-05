@@ -4,10 +4,7 @@
 # ================================================================
 # Initializes formatter and linter configuration files in a target project:
 # - Docs: .markdownlint.json, .markdownlintignore, .prettierrc, .prettierignore
-# - Rust: rustfmt.toml, clippy.toml
-# - TypeScript/Node: biome.json, tsconfig.json, package.json
-# - Python: pyproject.toml with Ruff + Black config
-# - Go: .golangci.yml via go-tools.sh --generate
+# - JavaScript: biome.json and a starter package.json
 # - Shellcheck installer support: .gitignore entry for /tools/shellcheck
 
 set -euo pipefail
@@ -43,13 +40,9 @@ Options:
   --docs               Initialize markdownlint and Prettier config files
   --md                 Initialize markdownlint config files
   --prettier           Initialize Prettier config files
-  --rust               Initialize rustfmt and clippy config files
-  --ts                 Initialize Node/TypeScript linting config files
-  --ts-node            Alias for --ts
-  --python             Initialize Python Ruff + Black config via pyproject.toml
-  --go                 Initialize .golangci.yml via go-tools.sh --generate
+  --biome              Initialize Biome config for JavaScript
   --shell              Initialize shell tooling support (.gitignore for /tools/shellcheck)
-  --all                Initialize docs, Rust, TS, Python, Go, and shell tooling support
+  --all                Initialize docs, Biome and shell tooling
   -t, --target <dir>   Target directory (default: current directory)
   --force              Overwrite existing files without prompt
   -y, --yes            Non-interactive mode (skip overwrite prompts, keep existing files)
@@ -58,8 +51,8 @@ Options:
 
 Examples:
   init-formatters.sh --all ~/projects/my-app
-  init-formatters.sh --rust --ts --target ~/projects/my-app
-  init-formatters.sh --go --dry-run .
+  init-formatters.sh --biome --target ~/projects/my-app
+  init-formatters.sh --docs --dry-run .
 EOF
 }
 
@@ -77,9 +70,7 @@ resolve_script_dir() {
 SCRIPT_DIR="$(resolve_script_dir)"
 readonly SCRIPT_DIR
 readonly TEMPLATE_DIR="${SCRIPT_DIR}/templates"
-readonly GO_TOOLS_SCRIPT="${SCRIPT_DIR}/go-tools.sh"
 readonly BIOME_VERSION="2.3.11"
-readonly TYPESCRIPT_VERSION="^5.6.3"
 readonly PRETTIER_VERSION="^3.3.3"
 readonly MARKDOWNLINT_CLI_VERSION="^0.42.0"
 
@@ -88,13 +79,9 @@ if [[ ! -d "${TEMPLATE_DIR}" ]]; then
   exit 1
 fi
 
-INIT_DOCS=false
 INIT_MD=false
 INIT_PRETTIER=false
-INIT_RUST=false
-INIT_TS=false
-INIT_PYTHON=false
-INIT_GO=false
+INIT_BIOME=false
 INIT_SHELL=false
 FORCE=false
 DRY_RUN=false
@@ -105,7 +92,6 @@ TARGET_SET=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --docs)
-      INIT_DOCS=true
       INIT_MD=true
       INIT_PRETTIER=true
       shift
@@ -118,20 +104,8 @@ while [[ $# -gt 0 ]]; do
       INIT_PRETTIER=true
       shift
       ;;
-    --rust)
-      INIT_RUST=true
-      shift
-      ;;
-    --ts|--ts-node)
-      INIT_TS=true
-      shift
-      ;;
-    --python)
-      INIT_PYTHON=true
-      shift
-      ;;
-    --go)
-      INIT_GO=true
+    --biome)
+      INIT_BIOME=true
       shift
       ;;
     --shell)
@@ -139,13 +113,9 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --all)
-      INIT_DOCS=true
       INIT_MD=true
       INIT_PRETTIER=true
-      INIT_RUST=true
-      INIT_TS=true
-      INIT_PYTHON=true
-      INIT_GO=true
+      INIT_BIOME=true
       INIT_SHELL=true
       shift
       ;;
@@ -193,20 +163,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "${INIT_DOCS}" == true ]]; then
-  INIT_MD=true
-  INIT_PRETTIER=true
-fi
-
-if [[ "${INIT_MD}" == false && "${INIT_PRETTIER}" == false && "${INIT_RUST}" == false && "${INIT_TS}" == false && "${INIT_PYTHON}" == false && "${INIT_GO}" == false && "${INIT_SHELL}" == false ]]; then
+if [[ "${INIT_MD}" == false && "${INIT_PRETTIER}" == false && "${INIT_BIOME}" == false && "${INIT_SHELL}" == false ]]; then
   info "No formatter selection provided. Defaulting to --all."
-  INIT_DOCS=true
   INIT_MD=true
   INIT_PRETTIER=true
-  INIT_RUST=true
-  INIT_TS=true
-  INIT_PYTHON=true
-  INIT_GO=true
+  INIT_BIOME=true
   INIT_SHELL=true
 fi
 
@@ -345,37 +306,7 @@ ensure_gitignore_entry() {
   ((created++)) || true
 }
 
-generate_go_config() {
-  local dest="${TARGET_DIR}/.golangci.yml"
-  local action="create"
-
-  if [[ -e "${dest}" ]]; then
-    action="overwrite"
-  fi
-
-  if [[ "${DRY_RUN}" == true ]]; then
-    info "[dry-run] Would ${action}: ${dest}"
-    if [[ "${action}" == "overwrite" ]]; then
-      ((overwritten++)) || true
-    else
-      ((created++)) || true
-    fi
-    return
-  fi
-
-  if GO_TOOLS_FORCE="${FORCE}" GO_TOOLS_ASSUME_YES="${ASSUME_YES}" GO_TOOLS_DRY_RUN=false \
-    "${GO_TOOLS_SCRIPT}" "${TARGET_DIR}" --generate; then
-    if [[ "${action}" == "overwrite" ]]; then
-      ((overwritten++)) || true
-    else
-      ((created++)) || true
-    fi
-  else
-    ((failed++)) || true
-  fi
-}
-
-write_ts_package_json() {
+write_biome_package_json() {
   local dest="${TARGET_DIR}/package.json"
   local action="create"
 
@@ -385,11 +316,8 @@ write_ts_package_json() {
 
   local docs_dev_dependencies=''
   if [[ "${INIT_MD}" == true || "${INIT_PRETTIER}" == true ]]; then
-    docs_dev_dependencies=$(cat <<EOF
-    "markdownlint-cli": "${MARKDOWNLINT_CLI_VERSION}",
-    "prettier": "${PRETTIER_VERSION}",
-EOF
-)
+    printf -v docs_dev_dependencies '    "markdownlint-cli": "%s",\n    "prettier": "%s",\n' \
+      "$MARKDOWNLINT_CLI_VERSION" "$PRETTIER_VERSION"
   fi
 
   local rendered
@@ -407,8 +335,7 @@ EOF
     "format:modified": "./scripts/style.sh format --modified"
   },
   "devDependencies": {
-    "@biomejs/biome": "${BIOME_VERSION}",
-${docs_dev_dependencies}    "typescript": "${TYPESCRIPT_VERSION}"
+${docs_dev_dependencies}    "@biomejs/biome": "${BIOME_VERSION}"
   }
 }
 EOF
@@ -434,41 +361,24 @@ EOF
   fi
 }
 
-init_python_config() {
-  local dest="${TARGET_DIR}/pyproject.toml"
-
-  if [[ -e "${dest}" ]]; then
-    error "Refusing to overwrite existing Python project file: ${dest}"
-    error "Merge the Ruff/Black settings from scripts/templates/python-pyproject.toml manually."
-    ((failed++)) || true
-    return
-  fi
-
-  copy_template "python-pyproject.toml" "pyproject.toml"
-}
-
-init_ts_config() {
+init_biome_config() {
   copy_template "biome.json" "biome.json"
-  copy_template "tsconfig.json" "tsconfig.json"
 
   if [[ -e "${TARGET_DIR}/package.json" ]]; then
     warn "Refusing to overwrite existing package.json: ${TARGET_DIR}/package.json"
-    warn "Merge the TypeScript style scripts and required devDependencies manually."
+    warn "Merge the Biome style scripts and required devDependencies manually."
     ((skipped++)) || true
     return
   fi
 
-  write_ts_package_json
+  write_biome_package_json
 }
 
 info "Target directory: ${TARGET_DIR}"
 info "Selected initializers:"
 [[ "${INIT_MD}" == true ]] && info "  - markdownlint"
 [[ "${INIT_PRETTIER}" == true ]] && info "  - prettier"
-[[ "${INIT_RUST}" == true ]] && info "  - rust"
-[[ "${INIT_TS}" == true ]] && info "  - ts"
-[[ "${INIT_PYTHON}" == true ]] && info "  - python"
-[[ "${INIT_GO}" == true ]] && info "  - go"
+[[ "${INIT_BIOME}" == true ]] && info "  - biome"
 [[ "${INIT_SHELL}" == true ]] && info "  - shell"
 [[ "${DRY_RUN}" == true ]] && warn "Dry run mode enabled; no files will be written"
 
@@ -482,21 +392,8 @@ if [[ "${INIT_PRETTIER}" == true ]]; then
   copy_template "prettierignore" ".prettierignore"
 fi
 
-if [[ "${INIT_RUST}" == true ]]; then
-  copy_template "rustfmt.toml" "rustfmt.toml"
-  copy_template "clippy.toml" "clippy.toml"
-fi
-
-if [[ "${INIT_TS}" == true ]]; then
-  init_ts_config
-fi
-
-if [[ "${INIT_PYTHON}" == true ]]; then
-  init_python_config
-fi
-
-if [[ "${INIT_GO}" == true ]]; then
-  generate_go_config
+if [[ "${INIT_BIOME}" == true ]]; then
+  init_biome_config
 fi
 
 if [[ "${INIT_SHELL}" == true ]]; then
