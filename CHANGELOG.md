@@ -186,7 +186,7 @@ capability toggles and credential masking in request logs.
 - **MITM**: an existing root CA keeps its key, name and trust; only a fresh CA is issued as `tokenhop MITM Root CA` (#438).
 - **CLI**: autostart entries and a running 9router launcher are migrated and stopped (#427). Upstream-facing client identifiers keep their values (#495).
 - **Skills**: agent skills are `skills/tokenhop*`, read `TOKENHOP_URL` / `TOKENHOP_KEY`, and fall back to the legacy names. Old `skills/9router*` links serve the tokenhop content or a pointer stub (#505, #568).
-- **Verification**: `tests/e2e/upgrade-from-9router.mjs` upgrades real v0.6.1 state (data, keys, SAML, six tool configs, env vars, backup, autostart, MITM CA, `data migrate`, the Docker volume) and checks every promise. 75 checks pass (#576).
+- **Verification**: The v0.6.1 upgrade passed 75 checks covering data, keys, SAML, six tool configs, env vars, backup, autostart, MITM CA, `data migrate`, and the Docker volume (#576).
 
 ## Features
 - **Brand**: tokenhop logo, favicons, PWA and tray icons (#485), the product name across the dashboard, login and landing (#549), and translated brand strings in all 34 locales (#559).

@@ -1,7 +1,6 @@
 // In-memory quota forecast samples (YAN-401). Pinned on globalThis so Next.js
 // route bundles share one store. Samples are recorded server-side on usage
 // probes that already happen — no extra upstream calls. Never throws.
-// Relative (not the `open-sse` alias) so scripts/quota-forecast-demo.mjs runs in plain Node.
 import { parseResetMs } from "../../../open-sse/services/quotaSnapshot.js";
 import { computeForecast } from "./forecast.js";
 
