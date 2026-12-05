@@ -109,11 +109,12 @@ describe("provider logo resolution", () => {
       expect(shipped.has(getProviderIconSrc(entry.id).split("/").pop()), entry.id).toBe(true);
     }
   });
-  it("every PNG logo has a regenerated WebP twin", async () => {
-    const dir = new URL("../../public/providers", import.meta.url);
-    const shipped = readdirSync(dir);
-    const pngs = shipped.filter((name) => name.endsWith(".png"));
+  it("ships a WebP for every PNG source without exposing the originals", () => {
+    const sources = readdirSync(new URL("../../assets/providers", import.meta.url));
+    const shipped = readdirSync(new URL("../../public/providers", import.meta.url));
+    const pngs = sources.filter((name) => name.endsWith(".png"));
     expect(pngs.length).toBeGreaterThan(0);
+    expect(shipped.filter((name) => name.endsWith(".png"))).toEqual([]);
     for (const name of pngs) {
       expect(shipped, name).toContain(name.replace(/\.png$/, ".webp"));
     }
