@@ -12,8 +12,8 @@ FROM base AS builder
 RUN apk --no-cache upgrade && apk --no-cache add python3 make g++ linux-headers
 
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-COPY package.json ./
-RUN npm install --registry=${NPM_REGISTRY}
+COPY package.json package-lock.json ./
+RUN npm ci --registry=${NPM_REGISTRY}
 
 COPY . ./
 ENV NEXT_TELEMETRY_DISABLED=1
