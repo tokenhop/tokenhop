@@ -25,8 +25,6 @@ import { useCliAccessStore } from "@/store/cliAccessStore";
  * @param {string} [props.tunnelPublicUrl=""]
  * @param {boolean} [props.tailscaleEnabled=false]
  * @param {string} [props.tailscaleUrl=""]
- * @param {boolean} [props.cloudEnabled=false]
- * @param {string} [props.cloudUrl=""]
  * @param {boolean} [props.withV1=true]
  * @param {string} [props.currentUrl=""] Existing configured URL (prefers its saved preset).
  * @param {string} [props.savedUrl=""] Persisted URL; when set the mount init
@@ -42,8 +40,6 @@ export default function EndpointSegmentedPicker({
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
   tailscaleUrl = "",
-  cloudEnabled = false,
-  cloudUrl = "",
   withV1 = true,
   currentUrl = "",
   savedUrl = "",
@@ -70,8 +66,6 @@ export default function EndpointSegmentedPicker({
         tunnelPublicUrl,
         tailscaleEnabled,
         tailscaleUrl,
-        cloudEnabled,
-        cloudUrl,
         savedPresets,
         withV1,
         localOrigin,
@@ -83,8 +77,6 @@ export default function EndpointSegmentedPicker({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       savedPresets,
       withV1,
       localOrigin,

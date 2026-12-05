@@ -36,8 +36,6 @@ export default function DroidToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -79,19 +77,9 @@ export default function DroidToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "droid", apiKeys, defaults, disk, endpointContext });
 
@@ -127,7 +115,7 @@ export default function DroidToolCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
           models,
           activeModel: models[0] || "",
         }),
@@ -173,7 +161,7 @@ export default function DroidToolCard({
     toManualConfigs(
       buildDroidConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         models,
         activeModel: models[0] || "",
         platform,
@@ -227,7 +215,6 @@ export default function DroidToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />

@@ -199,26 +199,19 @@ describe("MitmPageClient capability gate", () => {
     render();
     await flush();
     expect(urls().sort()).toEqual(["/api/keys", "/api/models/alias", "/api/providers"]);
-    const server = render().props.children.find((node) => node?.type === "MitmServerCard");
-    expect(server.props.cloudEnabled).toBe(false); // no 403, no cloud flag
   });
 
-  it("owner/admin fetches providers, keys, aliases and settings", async () => {
+  it("owner/admin fetches providers, keys and aliases", async () => {
     render();
     await flush();
-    expect(urls().sort()).toEqual([
-      "/api/keys",
-      "/api/models/alias",
-      "/api/providers",
-      "/api/settings",
-    ]);
+    expect(urls().sort()).toEqual(["/api/keys", "/api/models/alias", "/api/providers"]);
   });
 
   it("switch off (single user) keeps the legacy fetches", async () => {
     scopeMock.value = SWITCH_OFF;
     render();
     await flush();
-    expect(urls()).toContain("/api/settings");
+    expect(urls().sort()).toEqual(["/api/keys", "/api/models/alias", "/api/providers"]);
   });
 
   it("member: skeleton while auth is unresolved, then an admin-only notice, never a fetch", async () => {
@@ -247,19 +240,26 @@ describe("MitmPageClient capability gate", () => {
 
   it("discards in-flight data after revoke, including across re-grant", async () => {
     const pending = [];
-    fetchMock.mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
+    fetchMock.mockImplementation((url) => new Promise((resolve) => pending.push({ url, resolve })));
     render();
+    const stale = pending.splice(0);
     scopeMock.value = MEMBER;
     render();
     scopeMock.value = ADMIN;
     render();
-    for (const resolve of pending.slice(0, 4))
-      resolve(json({ keys: [{ key: "stale-secret" }], cloudEnabled: true }));
+    const staleResponses = {
+      "/api/providers": { connections: [{ id: "old-provider" }] },
+      "/api/models/alias": { aliases: { old: "old/model" } },
+      "/api/keys": { keys: [{ id: "old-key" }] },
+    };
+    for (const { url, resolve } of stale) resolve(json(staleResponses[url]));
     await flush();
     const view = render();
     const server = view.props.children.find((node) => node?.type === "MitmServerCard");
+    const tool = view.props.children.at(-1).props.children[0];
     expect(server.props.apiKeys).toEqual([]);
-    expect(server.props.cloudEnabled).toBe(false);
+    expect(tool.props.activeProviders).toEqual([]);
+    expect(tool.props.modelAliases).toEqual({});
   });
 
   it("hashed storage lists keys scoped to the active workspace, never bare /api/keys", async () => {

@@ -15,7 +15,7 @@ import { manualApiKey } from "./setupCard";
 import { useSetupSettings } from "../hooks/useSetupSettings";
 import { getToolBrand } from "../lib/toolStatus";
 
-const NOTE_VARIANT = { warning: "warn", cloudCheck: "err", error: "err", info: "info" };
+const NOTE_VARIANT = { warning: "warn", externalUrlCheck: "err", error: "err", info: "info" };
 
 /**
  * Guide-style setup panel for tools without a config-file writer
@@ -30,8 +30,6 @@ export default function DefaultToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -57,19 +55,9 @@ export default function DefaultToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId, apiKeys, defaults, endpointContext });
 
@@ -79,7 +67,7 @@ export default function DefaultToolCard({
     (tool.guideSteps || []).some((s) => s.value?.includes("{{baseUrl}}"));
 
   const replaceVars = (text) => {
-    const keyToUse = manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed });
+    const keyToUse = manualApiKey(setup.selectedApiKey, apiKeys, { hashed });
     const normalized = setup.endpoint || baseUrl || "http://localhost:20128";
     const withV1 = normalized.endsWith("/v1") ? normalized : `${normalized}/v1`;
     return String(text)
@@ -92,20 +80,19 @@ export default function DefaultToolCard({
   // the gateway from their own servers (Cursor) just like Tunnel does.
   // Mirrors buildEndpointOptions: an option only counts once its URL exists.
   const hasExternalUrl =
-    (cloudEnabled && !!cloudUrl) ||
-    (tunnelEnabled && !!tunnelPublicUrl) ||
-    (tailscaleEnabled && !!tailscaleUrl);
+    (tunnelEnabled && !!tunnelPublicUrl) || (tailscaleEnabled && !!tailscaleUrl);
 
   const canShowGuide = () => {
     if (noHost) return true;
     if (tool.requiresExternalUrl && !hasExternalUrl) return false;
-    if (tool.requiresCloud && !cloudEnabled) return false;
     return true;
   };
 
   const brand = getToolBrand(tool);
 
-  const notes = (tool.notes || []).filter((n) => !(n.type === "cloudCheck" && hasExternalUrl));
+  const notes = (tool.notes || []).filter(
+    (n) => !(n.type === "externalUrlCheck" && hasExternalUrl),
+  );
 
   return (
     <SetupScaffold tool={tool} hideActions checking={!setup.loaded} {...setup.scaffoldProps("")}>
@@ -157,7 +144,6 @@ export default function DefaultToolCard({
                         value={setup.selectedApiKey}
                         onChange={setup.onApiKeyChange}
                         apiKeys={apiKeys}
-                        cloudEnabled={cloudEnabled}
                         hashed={hashed}
                       />
                       {hashed && !setup.selectedApiKey?.trim() && (

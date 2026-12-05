@@ -28,7 +28,6 @@ const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
 const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
 
 export const DEFAULT_SETTINGS = {
-  cloudEnabled: false,
   tunnelEnabled: false,
   tunnelUrl: "",
   tunnelProvider: "cloudflare",
@@ -548,16 +547,6 @@ export async function listEffectivePreferencesUnscoped() {
   return rows.map((r) =>
     mergeWorkspaceLayer({ ...instance }, pickKeys(parseJson(r.data, {}), WORKSPACE_KEYS)),
   );
-}
-
-export async function isCloudEnabled() {
-  const settings = await getSettings();
-  return settings.cloudEnabled === true;
-}
-
-export async function getCloudUrl() {
-  const settings = await getSettings();
-  return settings.cloudUrl || process.env.CLOUD_URL || process.env.NEXT_PUBLIC_CLOUD_URL || "";
 }
 
 // DB settings snapshot helper for exportDb(). The MITM internal verifier

@@ -31,8 +31,6 @@ export default function DeepSeekTuiToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -72,19 +70,9 @@ export default function DeepSeekTuiToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({
     toolId: "deepseek-tui",
@@ -113,7 +101,7 @@ export default function DeepSeekTuiToolCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
           model: setup.model,
         }),
       });
@@ -158,7 +146,7 @@ export default function DeepSeekTuiToolCard({
     toManualConfigs(
       buildDeepSeekTuiConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         model: setup.model,
       }),
     );
@@ -213,7 +201,6 @@ export default function DeepSeekTuiToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />

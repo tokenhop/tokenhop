@@ -41,8 +41,6 @@ export default function OpenCodeToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -77,19 +75,9 @@ export default function OpenCodeToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "opencode", apiKeys, defaults, disk, endpointContext });
   // YAN-363 hashed storage: the GET is sanitized (no provider apiKey), so
@@ -115,7 +103,7 @@ export default function OpenCodeToolCard({
   const postModels = async (nextModels, explicitActive) => {
     const validActive =
       explicitActive ?? (nextModels.includes(activeModel) ? activeModel : nextModels[0] || "");
-    const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed });
+    const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
     await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -180,7 +168,7 @@ export default function OpenCodeToolCard({
     card.setApplying(true);
     card.setMessage(null);
     try {
-      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed });
+      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -233,7 +221,7 @@ export default function OpenCodeToolCard({
     toManualConfigs(
       buildOpenCodeConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         models,
         activeModel: activeModel === "" ? "" : activeModel || models[0],
         subagentModel,
@@ -287,7 +275,6 @@ export default function OpenCodeToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(card.status?.credentialConfigured)}
           />

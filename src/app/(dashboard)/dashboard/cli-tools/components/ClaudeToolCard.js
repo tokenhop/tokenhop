@@ -52,8 +52,6 @@ export default function ClaudeToolCard({
   tool,
   baseUrl,
   apiKeys = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -165,19 +163,9 @@ export default function ClaudeToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   // A saved endpoint follows its option's current URL (YAN-647).
   const savedEndpoint = savedEndpointUrl(values, endpointContext, savedPresets);
@@ -276,7 +264,7 @@ export default function ClaudeToolCard({
     setApplying(true);
     setMessage(null);
     try {
-      const env = buildEnv(resolveApiKey(selectedApiKey, apiKeys, cloudEnabled, { hashed }));
+      const env = buildEnv(resolveApiKey(selectedApiKey, apiKeys, { hashed }));
       if (hashed && env.ANTHROPIC_AUTH_TOKEN === undefined) {
         // Omitted slot: the server reuses the stored disk credential for the
         // same destination, and 400s when it can't — no invented fallback.
@@ -327,7 +315,7 @@ export default function ClaudeToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildClaudeConfig({
-        env: buildEnv(manualApiKey(selectedApiKey, apiKeys, cloudEnabled, { hashed })),
+        env: buildEnv(manualApiKey(selectedApiKey, apiKeys, { hashed })),
         exaMcpEnabled,
         autoCompactWindow,
       }),
@@ -388,8 +376,6 @@ export default function ClaudeToolCard({
           tunnelPublicUrl={tunnelPublicUrl}
           tailscaleEnabled={tailscaleEnabled}
           tailscaleUrl={tailscaleUrl}
-          cloudEnabled={cloudEnabled}
-          cloudUrl={cloudUrl}
         />
 
         <div className="flex flex-col gap-1.5">
@@ -398,7 +384,6 @@ export default function ClaudeToolCard({
             value={selectedApiKey}
             onChange={handleApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(claudeStatus?.credentialConfigured)}
           />

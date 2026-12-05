@@ -87,7 +87,7 @@ export const apiKeyPatch = (key, apiKeys = [], keyPresets = []) => {
  *
  * @param {{ toolId: string, apiKeys?: object[], defaults: object, disk?: ?object, endpointContext?: object }} opts
  *   `defaults`, `disk` and `endpointContext` must be memoized. `endpointContext`
- *   carries the picker's tunnel/tailscale/cloud/… options and is spread into
+ *   carries the picker's tunnel/tailscale/… options and is spread into
  *   `pickerProps`.
  */
 export function useSetupSettings({

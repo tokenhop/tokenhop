@@ -39,8 +39,6 @@ export default function OpenClawToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -83,19 +81,9 @@ export default function OpenClawToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "openclaw", apiKeys, defaults, disk, endpointContext });
   const selectedModel = setup.model;
@@ -121,7 +109,7 @@ export default function OpenClawToolCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
           model: selectedModel,
           agentModels,
         }),
@@ -185,7 +173,7 @@ export default function OpenClawToolCard({
     toManualConfigs(
       buildOpenClawConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         model: selectedModel,
         agents,
         agentModels,
@@ -238,7 +226,6 @@ export default function OpenClawToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />

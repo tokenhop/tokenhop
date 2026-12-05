@@ -59,8 +59,6 @@ export default function CoworkToolCard({
   apiKeys = [],
   activeProviders = [],
   hasActiveProviders = false,
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -124,19 +122,9 @@ export default function CoworkToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "cowork", apiKeys, defaults, disk, endpointContext });
 
@@ -162,7 +150,7 @@ export default function CoworkToolCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
           models: selectedModels,
           plugins,
           localPlugins,
@@ -240,7 +228,7 @@ export default function CoworkToolCard({
     toManualConfigs(
       buildCoworkConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         models: selectedModels,
         managedMcpServers: buildCoworkMcpServers({ plugins, customPlugins }),
         appliedId: status?.cowork?.appliedId || draftAppliedId,
@@ -294,7 +282,6 @@ export default function CoworkToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />

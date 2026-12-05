@@ -202,8 +202,8 @@ describe("resolveSavedEndpoint", () => {
       "https://old/v1",
     );
   });
-  it("keeps the saved url when the saved option is gone", () => {
-    expect(resolveSavedEndpoint({ endpoint: "https://old/v1", endpointId: "tunnel" }, {})).toBe(
+  it.each(["tunnel", "cloud"])("keeps the saved URL when the %s option is gone", (endpointId) => {
+    expect(resolveSavedEndpoint({ endpoint: "https://old/v1", endpointId }, {})).toBe(
       "https://old/v1",
     );
   });

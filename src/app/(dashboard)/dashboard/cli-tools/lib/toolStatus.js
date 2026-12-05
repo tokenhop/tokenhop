@@ -112,7 +112,7 @@ const ensureV1 = (url) => {
 const stripSlash = (url) => (url || "").replace(/\/+$/, "");
 
 /**
- * Build the endpoint picker options (Local / Tunnel / Tailscale / Cloud /
+ * Build the endpoint picker options (Local / Tunnel / Tailscale /
  * saved presets / Custom). Pure extraction of the BaseUrlSelect option logic
  * so the segmented UI and the counts stay tested.
  */
@@ -122,8 +122,6 @@ export function buildEndpointOptions({
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
   tailscaleUrl = "",
-  cloudEnabled = false,
-  cloudUrl = "",
   savedPresets = [],
   withV1 = true,
   localOrigin = "",
@@ -141,9 +139,6 @@ export function buildEndpointOptions({
   }
   if (tailscaleEnabled && tailscaleUrl) {
     opts.push({ value: "tailscale", label: "Tailscale", url: wrap(tailscaleUrl) });
-  }
-  if (cloudEnabled && cloudUrl) {
-    opts.push({ value: "cloud", label: "Cloud", url: wrap(cloudUrl) });
   }
   for (const p of savedPresets) {
     if (p?.name && p?.baseUrl)

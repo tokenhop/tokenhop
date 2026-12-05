@@ -29,8 +29,6 @@ export default function ClineToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -60,19 +58,9 @@ export default function ClineToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "cline", apiKeys, defaults, disk, endpointContext });
 
@@ -92,7 +80,7 @@ export default function ClineToolCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
           model: setup.model,
         }),
       });
@@ -137,7 +125,7 @@ export default function ClineToolCard({
     toManualConfigs(
       buildClineConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         model: setup.model,
       }),
     );
@@ -176,11 +164,7 @@ export default function ClineToolCard({
         }
         message={card.message}
         onApply={handleApply}
-        applyDisabled={
-          // Hashed storage: "use existing" applies without a browser-held key
-          // (the route accepts it for unchanged destinations), so no gating.
-          (!hashed && !setup.selectedApiKey && cloudEnabled && apiKeys.length > 0) || !setup.model
-        }
+        applyDisabled={!setup.model}
         applying={card.applying}
         onReset={handleReset}
         resetting={card.restoring}
@@ -205,7 +189,6 @@ export default function ClineToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={status?.hasTokenhop === true}
           />

@@ -161,7 +161,6 @@ export default function ApiKeySelect({
   value,
   onChange,
   apiKeys = [],
-  cloudEnabled = false,
   className = "",
   hashed = false,
   existingConfigured = false,
@@ -263,9 +262,7 @@ export default function ApiKeySelect({
       <span
         className={`min-w-0 rounded bg-panel/40 px-2 py-2 text-xs text-muted sm:py-1.5 ${className}`}
       >
-        {cloudEnabled
-          ? "No API keys - Create one in Keys page"
-          : `${ACTIVE.defaultApiKey} (default)`}
+        {`${ACTIVE.defaultApiKey} (default)`}
       </span>
     );
   }

@@ -176,13 +176,6 @@ export const OPS_SECTIONS = [
           "request history retention usage keep delete prune cleanup days database size rows oldest",
         tags: ["new"],
       },
-      {
-        key: "cloudEnabled",
-        label: "Cloud sync",
-        description: "Keep settings and connections in sync across machines.",
-        keywords: "cloud sync backup remote machines",
-        tags: ["new"],
-      },
     ],
   },
   {
