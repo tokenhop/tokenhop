@@ -41,17 +41,10 @@ export const PROVIDER_ALIASES = {
 
 const state = {
   running: false,
-  lastSync: null,
-  lastError: null,
-  lastResult: null,
   etag: null,
   fileVersion: null,
 };
 let timer = null;
-
-export function getSyncState() {
-  return { ...state, file: CATALOG_FILE, url: CATALOG_URL, intervalMs: SYNC_INTERVAL_MS };
-}
 
 // "zai-org/GLM-4.6V:free" -> "glm-4.6v"
 function baseId(modelId) {
@@ -244,13 +237,9 @@ export async function syncModelCatalog() {
       );
     }
 
-    state.lastSync = Date.now();
-    state.lastError = null;
-    state.lastResult = result;
     return result;
   } catch (error) {
-    state.lastError = error?.message || String(error);
-    console.log(`[modelCatalog] sync failed: ${state.lastError}`);
+    console.log(`[modelCatalog] sync failed: ${error?.message || String(error)}`);
     return null;
   } finally {
     // collectEntries() detaches the reader; put it back whatever happened.
@@ -266,7 +255,6 @@ function restoreEtag() {
     const parsed = JSON.parse(fs.readFileSync(CATALOG_FILE, "utf8"));
     state.etag = parsed.etag || null;
     state.fileVersion = parsed.v || 1;
-    state.lastSync = fs.statSync(CATALOG_FILE).mtimeMs;
   } catch {
     state.etag = null;
     state.fileVersion = null;

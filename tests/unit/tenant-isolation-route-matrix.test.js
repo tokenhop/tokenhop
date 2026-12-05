@@ -104,21 +104,20 @@ const GROUPS = {
   grants: `providers/[id]/grants providers/[id]/grants/[grantId]`,
   connReadWrite: `providers providers/[id] provider-nodes`,
   connManage: `providers/[id]/billing-probe providers/validate provider-nodes/[id]
-    oauth/[provider]/[action] oauth/codex/bulk-import oauth/codex/import-token oauth/cursor/import
+    oauth/[provider]/[action] oauth/codex/bulk-import oauth/cursor/import
     oauth/gitlab/pat oauth/grok-cli/bulk-import oauth/iflow/cookie oauth/kiro/api-key
     oauth/kiro/import oauth/kiro/import-cli-proxy oauth/kiro/social-authorize
     oauth/kiro/social-exchange oauth/xiaomi-mimo/api-key workspaces/[id]/move`,
   connManageDefault: `provider-nodes/validate`,
   metadata: `providers/[id]/models providers/client combos/[id]/headroom`,
-  metadataDefault: `providers/kilo/free-models providers/suggested-models tags`,
-  use: `providers/[id]/test providers/[id]/test-models providers/test-batch combos/[id]/test
+  metadataDefault: `providers/suggested-models tags`,
+  use: `providers/[id]/test providers/test-batch combos/[id]/test
     media-providers/tts/deepgram/voices media-providers/tts/elevenlabs/voices
     media-providers/tts/inworld/voices media-providers/tts/minimax/voices`,
   useDefault: `media-providers/tts/voices models/test`,
   comboReadWrite: `combos combos/[id] models models/alias models/custom models/disabled`,
   combos: `combos/reorder`,
   modelAvailability: `models/availability`,
-  catalog: `models/catalog-sync`,
   keyCollection: `keys`,
   keyCreate: `keys/context`,
   keyManage: `keys/[id]`,
@@ -198,7 +197,6 @@ function category({ route, method }) {
       connReadWrite: read ? "metadata" : "connManage",
       comboReadWrite: read ? "metadata" : "combos",
       modelAvailability: read ? "metadata" : "use",
-      catalog: read ? "metadataDefault" : "settings",
       keyCollection: read || method === "POST" ? "keyCreate" : "keyManage",
       usageReadWrite: read ? "usage" : "connManage",
       preferencesReadWrite: read ? "use" : "preferences",
