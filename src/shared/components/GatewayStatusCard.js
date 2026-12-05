@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { formatUptime, pulseDurationMs, uptimeSecondsSince } from "@/lib/gatewayStatus";
 
@@ -149,14 +148,3 @@ export default function GatewayStatusCard({ loading, online, port, startedAt, tr
     </div>
   );
 }
-
-GatewayStatusCard.propTypes = {
-  loading: PropTypes.bool,
-  online: PropTypes.bool,
-  port: PropTypes.number,
-  startedAt: PropTypes.string,
-  traffic: PropTypes.shape({
-    series: PropTypes.arrayOf(PropTypes.number).isRequired,
-    total: PropTypes.number.isRequired,
-  }),
-};

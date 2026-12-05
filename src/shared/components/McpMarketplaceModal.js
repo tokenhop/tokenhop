@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Select from "./Select";
 import Checkbox from "./Checkbox";
@@ -313,10 +312,3 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
     </Modal>
   );
 }
-
-McpMarketplaceModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onAdd: PropTypes.func,
-  addedNames: PropTypes.arrayOf(PropTypes.string),
-};

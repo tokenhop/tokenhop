@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import Callout from "@/shared/components/Callout";
 import Card from "@/shared/components/Card";
@@ -167,15 +166,6 @@ export default function EndpointHero({ origin, tunnel, loading, error, onRetry, 
   );
 }
 
-EndpointHero.propTypes = {
-  origin: PropTypes.string,
-  tunnel: PropTypes.object,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  onChanged: PropTypes.func,
-};
-
 /** Card wrapper so the page grid stays dumb. */
 export function EndpointHeroCard(props) {
   const empty = !props.loading && !props.error && !props.origin;
@@ -195,7 +185,3 @@ export function EndpointHeroCard(props) {
     </Card>
   );
 }
-
-EndpointHeroCard.propTypes = {
-  ...EndpointHero.propTypes,
-};

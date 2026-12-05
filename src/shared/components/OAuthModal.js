@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import OAuthDeviceStep from "./oauth/OAuthDeviceStep";
 import OAuthManualSteps from "./oauth/OAuthManualSteps";
@@ -130,20 +129,3 @@ export default function OAuthModal({
     </Modal>
   );
 }
-
-OAuthModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  provider: PropTypes.string,
-  providerInfo: PropTypes.shape({ name: PropTypes.string }),
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-  /** Extra metadata passed to /authorize and /exchange (e.g. gitlab clientId/baseUrl) */
-  oauthMeta: PropTypes.object,
-  /** Optional Kiro IDC config for AWS IAM Identity Center device flow */
-  idcConfig: PropTypes.shape({
-    startUrl: PropTypes.string,
-    region: PropTypes.string,
-  }),
-  /** Optional workspace scope for /api/oauth routes */
-  workspaceId: PropTypes.string,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Callout from "@/shared/components/Callout";
 import { useCliAccessStore } from "@/store/cliAccessStore";
 
@@ -30,7 +29,3 @@ export default function LocalOnlyNotice({ manualBelow = false }) {
     </Callout>
   );
 }
-
-LocalOnlyNotice.propTypes = {
-  manualBelow: PropTypes.bool,
-};

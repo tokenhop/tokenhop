@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { Card, Button, Select, Tabs } from "@/shared/components";
 import Input from "@/shared/components/Input";
@@ -184,34 +183,3 @@ export default function QuickConnectCard({
     </Card>
   );
 }
-
-CodeBlock.propTypes = {
-  code: PropTypes.string.isRequired,
-  copyId: PropTypes.string.isRequired,
-  label: PropTypes.string.isRequired,
-  onCopy: PropTypes.func,
-  copiedId: PropTypes.string,
-  copyError: PropTypes.string,
-};
-
-QuickConnectCard.propTypes = {
-  baseUrl: PropTypes.string.isRequired,
-  selectedKeyId: PropTypes.string,
-  keys: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-      key: PropTypes.string,
-      prefix: PropTypes.string,
-    }),
-  ).isRequired,
-  revealed: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    plain: PropTypes.string.isRequired,
-  }),
-  onSelectKey: PropTypes.func.isRequired,
-  onCopy: PropTypes.func.isRequired,
-  copiedId: PropTypes.string,
-  copyError: PropTypes.string,
-  hashedMode: PropTypes.bool,
-};

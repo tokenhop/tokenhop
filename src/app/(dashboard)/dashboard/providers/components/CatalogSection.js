@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { memo } from "react";
 import ProviderCard from "./ProviderCard";
 
@@ -29,15 +28,6 @@ export const CatalogProviderCard = memo(function CatalogProviderCard({
     />
   );
 });
-
-CatalogProviderCard.propTypes = {
-  entry: PropTypes.object.isRequired,
-  connections: PropTypes.array.isRequired,
-  selected: PropTypes.bool,
-  modelCount: PropTypes.number,
-  openProvider: PropTypes.func.isRequired,
-  handleToggleProvider: PropTypes.func.isRequired,
-};
 
 /**
  * One collapsible catalog group under "Add more providers". The heading is a
@@ -141,19 +131,5 @@ function CatalogSection({
     </section>
   );
 }
-
-CatalogSection.propTypes = {
-  section: PropTypes.object.isRequired,
-  collapsed: PropTypes.bool.isRequired,
-  onToggleCollapse: PropTypes.func.isRequired,
-  connectionsFor: PropTypes.func.isRequired,
-  showAllApikey: PropTypes.bool.isRequired,
-  setShowAllApikey: PropTypes.func.isRequired,
-  forceOpen: PropTypes.bool,
-  selectedProvider: PropTypes.string,
-  modelCountFor: PropTypes.func.isRequired,
-  openProvider: PropTypes.func.isRequired,
-  handleToggleProvider: PropTypes.func.isRequired,
-};
 
 export default memo(CatalogSection);

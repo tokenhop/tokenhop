@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
@@ -212,22 +211,3 @@ export default function PoolList({
     </Card>
   );
 }
-
-PoolList.propTypes = {
-  pools: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  selectedIds: PropTypes.arrayOf(PropTypes.string),
-  onToggleSelect: PropTypes.func.isRequired,
-  onToggleSelectAll: PropTypes.func.isRequired,
-  allSelected: PropTypes.bool,
-  someSelected: PropTypes.bool,
-  selectionBar: PropTypes.node,
-  onToggleActive: PropTypes.func.isRequired,
-  onTest: PropTypes.func.isRequired,
-  onRedeploy: PropTypes.func,
-  testingId: PropTypes.string,
-  onEdit: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onAdd: PropTypes.func.isRequired,
-};

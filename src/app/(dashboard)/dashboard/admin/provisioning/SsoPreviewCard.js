@@ -3,7 +3,6 @@
 // YAN-373: "preview draft" panel — provider choice, round-trip start button,
 // and the one-shot result. Never persists or logs result data.
 
-import PropTypes from "prop-types";
 import { Button, Callout, Card, LoadingState, Select } from "@/shared/components";
 import { PreviewResult } from "./PreviewResult";
 
@@ -67,18 +66,3 @@ export function SsoPreviewCard({ preview, onPreview, disabled }) {
     </Card>
   );
 }
-
-SsoPreviewCard.propTypes = {
-  preview: PropTypes.shape({
-    provider: PropTypes.string.isRequired,
-    setProvider: PropTypes.func.isRequired,
-    starting: PropTypes.bool.isRequired,
-    startError: PropTypes.string.isRequired,
-    start: PropTypes.func.isRequired,
-    result: PropTypes.object,
-    resultError: PropTypes.string.isRequired,
-    resultLoading: PropTypes.bool.isRequired,
-  }).isRequired,
-  onPreview: PropTypes.func.isRequired,
-  disabled: PropTypes.bool,
-};

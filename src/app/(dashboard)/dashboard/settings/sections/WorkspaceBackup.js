@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useRef, useState } from "react";
 import Button from "@/shared/components/Button";
 import Select from "@/shared/components/Select";
@@ -19,7 +18,7 @@ import {
   proofFields,
   reauthErrorText,
 } from "./backupShared";
-import { NO_PROVIDERS, providersShape } from "./BackupReauth";
+import { NO_PROVIDERS } from "./BackupReauth";
 import AuthFields, { authWithProof, spendProof } from "./BackupAuthFields";
 
 const slug = (name) =>
@@ -251,19 +250,3 @@ export default function WorkspaceDialog({
     </Modal>
   );
 }
-
-WorkspaceDialog.propTypes = {
-  workspaces: PropTypes.array.isRequired,
-  onClose: PropTypes.func.isRequired,
-  busy: PropTypes.bool,
-  setBusy: PropTypes.func.isRequired,
-  flash: PropTypes.func.isRequired,
-  providers: providersShape,
-  initial: PropTypes.shape({
-    tab: PropTypes.oneOf(["export", "import"]),
-    workspaceId: PropTypes.string,
-    ssoProof: PropTypes.string,
-    ssoOnly: PropTypes.bool,
-    error: PropTypes.string,
-  }),
-};

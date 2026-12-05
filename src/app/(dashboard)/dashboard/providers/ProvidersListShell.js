@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { refreshShellStatus } from "@/shared/hooks/useShellStatus";
-import PropTypes from "prop-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Button,
@@ -488,9 +487,5 @@ function ProvidersListShell({ initialProviderId = null }) {
     </div>
   );
 }
-
-ProvidersListShell.propTypes = {
-  initialProviderId: PropTypes.string,
-};
 
 export default ProvidersListShell;

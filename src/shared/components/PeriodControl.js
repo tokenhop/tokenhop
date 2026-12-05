@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
 import CustomRangePicker from "@/shared/components/CustomRangePicker";
@@ -95,22 +94,3 @@ export default function PeriodControl({
     </div>
   );
 }
-
-PeriodControl.propTypes = {
-  value: PropTypes.string,
-  onChange: PropTypes.func,
-  options: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.oneOf(PERIOD_VALUES).isRequired,
-      label: PropTypes.string.isRequired,
-    }),
-  ),
-  size: PropTypes.oneOf(["sm", "md", "lg"]),
-  className: PropTypes.string,
-  "aria-label": PropTypes.string,
-  range: PropTypes.shape({
-    from: PropTypes.string.isRequired,
-    to: PropTypes.string.isRequired,
-  }),
-  onRangeChange: PropTypes.func,
-};

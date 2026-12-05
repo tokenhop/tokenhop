@@ -11,7 +11,7 @@ import {
   USAGE_APIKEY_PROVIDERS,
 } from "../../src/shared/constants/providers.js";
 import { PROVIDERS } from "../../open-sse/providers/index.js";
-import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
+import { parseQuotaData } from "open-sse/services/usage/parseQuotaData.js";
 import { UPSTREAM_CLIENT_IDS } from "@/shared/brand";
 
 const KIMI_USAGE_URL = "https://api.kimi.com/coding/v1/usages";

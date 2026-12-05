@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Card } from "@/shared/components";
 import { apiTypeLabel, fimTemplateLabel } from "../compatibleApiTypes.js";
 
@@ -54,15 +53,3 @@ export default function CompatibleDetailsCard({
     />
   );
 }
-
-CompatibleDetailsCard.propTypes = {
-  isAnthropic: PropTypes.bool.isRequired,
-  apiType: PropTypes.string,
-  fimTemplate: PropTypes.string,
-  baseUrl: PropTypes.string,
-  onAddKey: PropTypes.func.isRequired,
-  onEdit: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  /** Optional extra action (e.g. MoveToWorkspaceButton). */
-  moveAction: PropTypes.node,
-};

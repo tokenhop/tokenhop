@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import SettingRow from "@/shared/components/SettingRow";
 import Toggle from "@/shared/components/Toggle";
 import { useSettingsField } from "../useSettingsField";
@@ -42,8 +41,3 @@ export default function PersonalSharingSetting({ settings, onSaved }) {
     </>
   );
 }
-
-PersonalSharingSetting.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSaved: PropTypes.func,
-};

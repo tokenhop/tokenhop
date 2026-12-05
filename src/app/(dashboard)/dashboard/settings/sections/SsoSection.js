@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -161,8 +160,3 @@ export default function SsoSection({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-SsoSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

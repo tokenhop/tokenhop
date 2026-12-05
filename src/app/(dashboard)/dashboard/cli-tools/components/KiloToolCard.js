@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -236,5 +235,3 @@ export default function KiloToolCard({
     </>
   );
 }
-
-KiloToolCard.propTypes = setupCardPropTypes;

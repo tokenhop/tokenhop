@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import { useCallback, useEffect, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
@@ -364,8 +363,3 @@ export default function NetworkSection({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-NetworkSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

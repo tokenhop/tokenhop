@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { Select } from "@/shared/components";
 
 /**
@@ -23,14 +22,3 @@ export default function WorkspaceTargetField({ value, onChange, workspaces }) {
     />
   );
 }
-
-WorkspaceTargetField.propTypes = {
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  workspaces: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-    }),
-  ),
-};

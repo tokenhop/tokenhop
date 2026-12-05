@@ -34,6 +34,7 @@ export {
 } from "./services/provider.js";
 
 export { parseModel, resolveModelAliasFromMap, getModelInfoCore } from "./services/model.js";
+export { parseQuotaData } from "./services/usage/parseQuotaData.js";
 
 export {
   checkFallbackError,

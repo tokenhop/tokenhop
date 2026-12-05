@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
@@ -16,7 +15,7 @@ import {
   hasProof,
   reauthErrorText,
 } from "./backupShared";
-import { NO_PROVIDERS, providersShape } from "./BackupReauth";
+import { NO_PROVIDERS } from "./BackupReauth";
 import AuthFields, { authWithProof, spendProof } from "./BackupAuthFields";
 
 /**
@@ -115,14 +114,3 @@ export default function InstanceDialog({
     </Modal>
   );
 }
-
-InstanceDialog.propTypes = {
-  onClose: PropTypes.func.isRequired,
-  busy: PropTypes.bool,
-  setBusy: PropTypes.func.isRequired,
-  flash: PropTypes.func.isRequired,
-  providers: providersShape,
-  ssoProof: PropTypes.string,
-  ssoOnly: PropTypes.bool,
-  initialError: PropTypes.string,
-};

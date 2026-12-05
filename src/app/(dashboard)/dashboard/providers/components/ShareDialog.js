@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Callout, Checkbox, Input, Modal, Select } from "@/shared/components";
 import { createBudget } from "@/shared/utils/createBudget.js";
@@ -460,22 +459,3 @@ export default function ShareDialog({
     </Modal>
   );
 }
-
-ShareDialog.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  /** Connection row: id, provider, name, sharing, sharingWarning. */
-  connection: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    provider: PropTypes.string.isRequired,
-    name: PropTypes.string,
-    workspaceId: PropTypes.string,
-    sharing: PropTypes.string,
-    sharingWarning: PropTypes.string,
-  }),
-  /** accountView().workspaces — caller's workspaces with kind and role. */
-  workspaces: PropTypes.arrayOf(PropTypes.object),
-  userId: PropTypes.string,
-  isInstanceAdmin: PropTypes.bool,
-  onShared: PropTypes.func,
-};

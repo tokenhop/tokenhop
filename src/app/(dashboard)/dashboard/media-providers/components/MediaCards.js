@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import {
   Card,
   StatusPill,
@@ -123,14 +122,6 @@ export function MediaProviderCard({ provider, kind, connections, isCustom = fals
   );
 }
 
-MediaProviderCard.propTypes = {
-  provider: PropTypes.object.isRequired,
-  kind: PropTypes.string.isRequired,
-  connections: PropTypes.array,
-  isCustom: PropTypes.bool,
-  onToggle: PropTypes.func,
-};
-
 /**
  * Combo row link card: name, provider tile stack, model count (YAN-305).
  *
@@ -193,10 +184,6 @@ export function ComboList({ combos }) {
     </ul>
   );
 }
-
-ComboList.propTypes = {
-  combos: PropTypes.array,
-};
 
 /**
  * Media provider grid with loading/empty/error states (YAN-305).
@@ -324,16 +311,3 @@ export function MediaProviderGrid({
     </div>
   );
 }
-
-MediaProviderGrid.propTypes = {
-  providers: PropTypes.array,
-  kind: PropTypes.string.isRequired,
-  connections: PropTypes.array,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func,
-  onToggle: PropTypes.func,
-  emptyTitle: PropTypes.node,
-  emptyBody: PropTypes.node,
-  emptyAction: PropTypes.node,
-};

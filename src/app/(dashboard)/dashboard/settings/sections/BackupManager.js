@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -29,7 +28,6 @@ import {
   ChooseFileAgain,
   DiffList,
   NO_PROVIDERS,
-  providersShape,
   routeReturned,
   useDataReauth,
   useDatabaseFile,
@@ -204,16 +202,6 @@ export default function BackupManager({ view, onSettingsChange, readEnvelope }) 
   );
 }
 
-BackupManager.propTypes = {
-  view: PropTypes.shape({
-    name: PropTypes.string,
-    roleLabel: PropTypes.string,
-    workspaces: PropTypes.array,
-  }).isRequired,
-  onSettingsChange: PropTypes.func,
-  readEnvelope: PropTypes.func.isRequired,
-};
-
 /**
  * Instance import: hidden file input + restore dialog with envelope preview,
  * user-mismatch diff, and an explicit owner-only typed confirmation before
@@ -296,19 +284,6 @@ function InstanceImportButton({
     </>
   );
 }
-
-InstanceImportButton.propTypes = {
-  ownerOnly: PropTypes.bool,
-  disabled: PropTypes.bool,
-  busy: PropTypes.bool,
-  setBusy: PropTypes.func.isRequired,
-  flash: PropTypes.func.isRequired,
-  onSettingsChange: PropTypes.func,
-  readEnvelope: PropTypes.func.isRequired,
-  providers: providersShape,
-  reauth: PropTypes.object,
-  clearReauth: PropTypes.func.isRequired,
-};
 
 function InstanceRestoreDialog({
   name,
@@ -483,17 +458,3 @@ function InstanceRestoreDialog({
     </Modal>
   );
 }
-
-InstanceRestoreDialog.propTypes = {
-  name: PropTypes.string.isRequired,
-  file: PropTypes.object.isRequired,
-  envelope: PropTypes.object,
-  ownerOnly: PropTypes.bool,
-  dismiss: PropTypes.func.isRequired,
-  busy: PropTypes.bool,
-  setBusy: PropTypes.func.isRequired,
-  flash: PropTypes.func.isRequired,
-  onSettingsChange: PropTypes.func,
-  providers: providersShape,
-  reauth: PropTypes.object,
-};

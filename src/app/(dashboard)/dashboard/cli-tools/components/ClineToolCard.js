@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -249,5 +248,3 @@ export default function ClineToolCard({
     </>
   );
 }
-
-ClineToolCard.propTypes = setupCardPropTypes;

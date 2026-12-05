@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import { withOAuthWorkspace } from "../utils/oauthWorkspace";
 import Button from "./Button";
@@ -148,11 +147,3 @@ export default function KiroSocialOAuthModal({
     </Modal>
   );
 }
-
-KiroSocialOAuthModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  provider: PropTypes.oneOf(["google", "github"]).isRequired,
-  workspaceId: PropTypes.string,
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

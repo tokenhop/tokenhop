@@ -488,7 +488,6 @@ describe("useSetupCard status requests (behavior)", () => {
     });
     const dependencies = {
       react: rt.hooks,
-      "prop-types": require("prop-types"),
       "../hooks/useCliScope": { useCliScope: () => scope },
       "@/store/cliAccessStore": {
         useCliAccessStore: { getState: () => access },

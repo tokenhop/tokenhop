@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Callout, Card, ModelChip, StatusPill } from "@/shared/components";
 import { LoadingState } from "@/shared/components/StateViews";
 
@@ -60,9 +59,3 @@ export default function SharedWithYouCard({ grants, loading, error }) {
     </Card>
   );
 }
-
-SharedWithYouCard.propTypes = {
-  grants: PropTypes.array,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-};

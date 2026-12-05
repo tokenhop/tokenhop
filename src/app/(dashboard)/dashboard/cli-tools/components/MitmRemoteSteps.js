@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import Callout from "@/shared/components/Callout";
 import { ACTIVE } from "@/shared/brand";
@@ -53,7 +52,3 @@ export default function MitmRemoteSteps({ onMitmPage = false }) {
     </Callout>
   );
 }
-
-MitmRemoteSteps.propTypes = {
-  onMitmPage: PropTypes.bool,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useRef, useState } from "react";
 import Input from "@/shared/components/Input";
 import Textarea from "@/shared/components/Textarea";
@@ -280,11 +279,3 @@ export default function SamlForm({ settings, authMode, acsUrl, metadataUrl, onSa
     </form>
   );
 }
-
-SamlForm.propTypes = {
-  settings: PropTypes.object.isRequired,
-  authMode: PropTypes.oneOf(["password", "sso", "both"]).isRequired,
-  acsUrl: PropTypes.string.isRequired,
-  metadataUrl: PropTypes.string.isRequired,
-  onSaved: PropTypes.func.isRequired,
-};

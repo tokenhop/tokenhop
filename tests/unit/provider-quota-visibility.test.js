@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { parseQuotaData } from "open-sse/services/usage/parseQuotaData.js";
 import {
   filterQuotasByVisibility,
   getHiddenQuotaRows,
-  parseQuotaData,
   trimHiddenQuotaKeys,
 } from "@/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
 

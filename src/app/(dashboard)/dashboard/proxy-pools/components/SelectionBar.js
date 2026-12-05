@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 
 /**
@@ -80,16 +79,3 @@ export default function SelectionBar({
     </div>
   );
 }
-
-SelectionBar.propTypes = {
-  selectedCount: PropTypes.number,
-  checking: PropTypes.bool,
-  progress: PropTypes.shape({ current: PropTypes.number, total: PropTypes.number }),
-  busy: PropTypes.bool,
-  hasPools: PropTypes.bool,
-  onHealthCheck: PropTypes.func.isRequired,
-  onActivate: PropTypes.func.isRequired,
-  onDeactivate: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onClear: PropTypes.func.isRequired,
-};

@@ -4,7 +4,6 @@
 // sign-in under the previewed draft policy would get; the signed-in admin's
 // own account is never touched by a preview.
 
-import PropTypes from "prop-types";
 import { formatWhen } from "../adminView";
 import { RolePill } from "../components/AdminShared";
 
@@ -90,19 +89,3 @@ export function PreviewResult({ result }) {
     </div>
   );
 }
-
-PreviewResult.propTypes = {
-  result: PropTypes.shape({
-    provider: PropTypes.string,
-    groupsSource: PropTypes.string,
-    groups: PropTypes.arrayOf(PropTypes.string).isRequired,
-    totalGroups: PropTypes.number.isRequired,
-    admit: PropTypes.bool.isRequired,
-    adminMatch: PropTypes.bool.isRequired,
-    wouldProvisionRole: PropTypes.string,
-    memberships: PropTypes.arrayOf(
-      PropTypes.shape({ workspaceId: PropTypes.string, role: PropTypes.string }),
-    ).isRequired,
-    evaluatedAt: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  }).isRequired,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import CountUp from "@/shared/components/CountUp";
 import QuietPeriod from "@/shared/components/QuietPeriod";
@@ -203,23 +202,3 @@ export default function HomeStats({
     </>
   );
 }
-
-HomeStats.propTypes = {
-  current: PropTypes.object,
-  buckets: PropTypes.array,
-  savings: PropTypes.shape({
-    tokensSavedEst: PropTypes.number,
-    percentage: PropTypes.number,
-    methods: PropTypes.arrayOf(PropTypes.string),
-  }),
-  savingsUnavailable: PropTypes.bool,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  period: PropTypes.oneOf(PERIOD_VALUES),
-  lastRequestAt: PropTypes.string,
-  lastActivityLoading: PropTypes.bool,
-  lastActivityError: PropTypes.string,
-  onRetryLastActivity: PropTypes.func,
-  onSelectPeriod: PropTypes.func,
-};

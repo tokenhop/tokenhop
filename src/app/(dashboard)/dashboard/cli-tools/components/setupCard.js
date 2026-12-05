@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState, useEffect, useRef } from "react";
 import ModelSelectModal from "@/shared/components/ModelSelectModal";
 import ManualConfigModal from "@/shared/components/ManualConfigModal";
@@ -149,22 +148,6 @@ export function useSetupCard({
     modelAliases,
   };
 }
-
-export const setupCardPropTypes = {
-  tool: PropTypes.object.isRequired,
-  baseUrl: PropTypes.string,
-  apiKeys: PropTypes.array,
-  cloudEnabled: PropTypes.bool,
-  cloudUrl: PropTypes.string,
-  tunnelEnabled: PropTypes.bool,
-  tunnelPublicUrl: PropTypes.string,
-  tailscaleEnabled: PropTypes.bool,
-  tailscaleUrl: PropTypes.string,
-  activeProviders: PropTypes.array,
-  hasActiveProviders: PropTypes.bool,
-  modelAliases: PropTypes.object,
-  onStatusUpdate: PropTypes.func,
-};
 
 export {
   API_KEY_PLACEHOLDER,

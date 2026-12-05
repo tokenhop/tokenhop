@@ -49,7 +49,7 @@ export async function startServer(scratch) {
     },
     optimizeDeps: {
       noDiscovery: true,
-      include: ["react", "react/jsx-runtime", "react-dom", "react-dom/client", "prop-types"],
+      include: ["react", "react/jsx-runtime", "react-dom", "react-dom/client"],
     },
     resolve: {
       dedupe: ["react", "react-dom"],

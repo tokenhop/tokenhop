@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -239,13 +238,3 @@ export default function AddAccountDialog({
     </>
   );
 }
-
-AddAccountDialog.propTypes = {
-  entry: PropTypes.object.isRequired,
-  proxyPools: PropTypes.array,
-  error: PropTypes.string,
-  existingNames: PropTypes.array,
-  onSave: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onChanged: PropTypes.func,
-};

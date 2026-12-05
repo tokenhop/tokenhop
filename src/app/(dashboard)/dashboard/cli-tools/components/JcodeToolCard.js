@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -244,5 +243,3 @@ export default function JcodeToolCard({
     </>
   );
 }
-
-JcodeToolCard.propTypes = setupCardPropTypes;

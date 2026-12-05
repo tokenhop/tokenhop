@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import Button from "./Button";
 import Callout from "./Callout";
@@ -176,19 +175,3 @@ export default function ProxyOAuthPanel({
     </>
   );
 }
-
-ProxyOAuthPanel.propTypes = {
-  provider: PropTypes.string.isRequired,
-  step: PropTypes.oneOf(["waiting", "input", "success", "error"]).isRequired,
-  authMode: PropTypes.oneOf(["browser", "paste-token"]).isRequired,
-  authUrl: PropTypes.string,
-  callbackUrl: PropTypes.string.isRequired,
-  onCallbackUrlChange: PropTypes.func.isRequired,
-  pasteToken: PropTypes.string.isRequired,
-  onPasteTokenChange: PropTypes.func.isRequired,
-  ideStatus: PropTypes.shape({ installed: PropTypes.bool, path: PropTypes.string }),
-  onSelectBrowser: PropTypes.func.isRequired,
-  onSelectPasteToken: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  onCancel: PropTypes.func.isRequired,
-};

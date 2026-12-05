@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { memo } from "react";
 import { ProviderTile, StatusPill, Toggle } from "@/shared/components";
 import { providerHealth } from "@/shared/utils/providerHealth";
@@ -81,16 +80,6 @@ function SegmentedHealthBarDisplay({ segments }) {
     </div>
   );
 }
-
-SegmentedHealthBarDisplay.propTypes = {
-  segments: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.number.isRequired,
-      kind: PropTypes.oneOf(["ok", "warn", "err", "none"]).isRequired,
-      label: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-};
 
 /** Compact catalog card for one provider entry. Memoised: props stay stable across list re-renders. */
 const ProviderCard = memo(function ProviderCard({
@@ -200,23 +189,5 @@ const ProviderCard = memo(function ProviderCard({
     </div>
   );
 });
-
-ProviderCard.propTypes = {
-  entry: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    info: PropTypes.object.isRequired,
-    stats: PropTypes.object.isRequired,
-    authGroup: PropTypes.string.isRequired,
-    authTypes: PropTypes.arrayOf(PropTypes.string).isRequired,
-    compatibleType: PropTypes.string,
-    compatibleLabel: PropTypes.string,
-    isNoAuth: PropTypes.bool,
-  }).isRequired,
-  connections: PropTypes.array.isRequired,
-  selected: PropTypes.bool,
-  modelCount: PropTypes.number,
-  onSelect: PropTypes.func.isRequired,
-  onToggle: PropTypes.func.isRequired,
-};
 
 export default ProviderCard;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import Callout from "@/shared/components/Callout";
 import Card from "@/shared/components/Card";
@@ -403,15 +402,6 @@ export default function KeysSummary({ context, keys, loading, error, onRetry, on
     </div>
   );
 }
-
-KeysSummary.propTypes = {
-  context: PropTypes.object,
-  keys: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-  onChanged: PropTypes.func,
-};
 
 /** Card wrapper so the page grid stays dumb. */
 export function KeysSummaryCard(props) {

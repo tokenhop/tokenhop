@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import PropTypes from "prop-types";
 import Link from "next/link";
 import {
   Button,
@@ -126,15 +125,6 @@ function AccountItem({ connection, index, quotaSnapshot, onToggle, onClearCooldo
     </div>
   );
 }
-
-AccountItem.propTypes = {
-  connection: PropTypes.object.isRequired,
-  index: PropTypes.number.isRequired,
-  quotaSnapshot: PropTypes.object,
-  onToggle: PropTypes.func.isRequired,
-  onClearCooldown: PropTypes.func.isRequired,
-  onShared: PropTypes.func,
-};
 
 export default function ProviderDetailSidePanel({
   entry,
@@ -455,14 +445,3 @@ export default function ProviderDetailSidePanel({
 
   return content;
 }
-
-ProviderDetailSidePanel.propTypes = {
-  entry: PropTypes.object.isRequired,
-  connections: PropTypes.array.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onChanged: PropTypes.func,
-  onTestAccounts: PropTypes.func,
-  onAddAccount: PropTypes.func,
-  testingAccounts: PropTypes.bool,
-  inline: PropTypes.bool,
-};

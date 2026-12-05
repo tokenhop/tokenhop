@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCliAccessStore } from "@/store/cliAccessStore";
 import { useMemo, useState } from "react";
 import Callout from "@/shared/components/Callout";
@@ -242,28 +241,3 @@ export default function DefaultToolCard({
     </SetupScaffold>
   );
 }
-
-DefaultToolCard.propTypes = {
-  toolId: PropTypes.string.isRequired,
-  tool: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    color: PropTypes.string,
-    notes: PropTypes.array,
-    guideSteps: PropTypes.array,
-    docsUrl: PropTypes.string,
-    codeBlock: PropTypes.object,
-    defaultModels: PropTypes.array,
-    requiresExternalUrl: PropTypes.bool,
-    requiresCloud: PropTypes.bool,
-  }).isRequired,
-  baseUrl: PropTypes.string,
-  apiKeys: PropTypes.array,
-  activeProviders: PropTypes.array,
-  cloudEnabled: PropTypes.bool,
-  cloudUrl: PropTypes.string,
-  tunnelEnabled: PropTypes.bool,
-  tunnelPublicUrl: PropTypes.string,
-  tailscaleEnabled: PropTypes.bool,
-  tailscaleUrl: PropTypes.string,
-  modelAliases: PropTypes.object,
-};

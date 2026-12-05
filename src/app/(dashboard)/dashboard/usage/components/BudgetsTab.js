@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import {
   Button,
   Card,
@@ -49,13 +48,6 @@ function LimitRow({ label, spent, limit, format }) {
     </div>
   );
 }
-
-LimitRow.propTypes = {
-  label: PropTypes.string.isRequired,
-  spent: PropTypes.number,
-  limit: PropTypes.number,
-  format: PropTypes.func.isRequired,
-};
 
 function BudgetRow({ budget, onEdit }) {
   const { spent = {}, scopeType, scopeId, window: win, softLimitPct } = budget;
@@ -107,8 +99,6 @@ function BudgetRow({ budget, onEdit }) {
     </li>
   );
 }
-
-BudgetRow.propTypes = { budget: PropTypes.object.isRequired, onEdit: PropTypes.func };
 
 export default function BudgetsTab({
   workspaceId,
@@ -293,14 +283,3 @@ export default function BudgetsTab({
     </Card>
   );
 }
-
-BudgetsTab.propTypes = {
-  workspaceId: PropTypes.string,
-  canManage: PropTypes.bool,
-  canManageUsers: PropTypes.bool,
-  /** Scope types the create dialog offers; defaults to the dialog's full list. */
-  offKeys: PropTypes.bool,
-  scopeTypes: PropTypes.arrayOf(PropTypes.string),
-  /** Bumped when a live budget notice arrives; refetches in the background. */
-  refreshKey: PropTypes.number,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Menu, MenuItem } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 import { appendUsageFilters } from "../lib/filterParams";
@@ -139,14 +138,3 @@ export default function UsageExportButton({ period, range, filters }) {
     </Menu>
   );
 }
-
-UsageExportButton.propTypes = {
-  period: PropTypes.string,
-  range: PropTypes.shape({ from: PropTypes.string, to: PropTypes.string }),
-  filters: PropTypes.shape({
-    workspaceId: PropTypes.string,
-    view: PropTypes.string,
-    userId: PropTypes.string,
-    apiKeyId: PropTypes.string,
-  }),
-};

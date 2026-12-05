@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { withOAuthWorkspace } from "@/shared/utils/oauthWorkspace";
 import Modal from "./Modal";
 import Button from "./Button";
@@ -256,11 +255,3 @@ export default function GitLabAuthModal({
     </Modal>
   );
 }
-
-GitLabAuthModal.propTypes = {
-  workspaceId: PropTypes.string,
-  isOpen: PropTypes.bool.isRequired,
-  providerInfo: PropTypes.shape({ name: PropTypes.string }),
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import PropTypes from "prop-types";
 import useRemoteMember, { REMOTE_IMPORT_NOTICE } from "@/shared/hooks/useRemoteMember";
 import Modal from "./Modal";
 import { withOAuthWorkspace } from "../utils/oauthWorkspace";
@@ -240,10 +239,3 @@ export default function KiroAuthModal({ isOpen, workspaceId = null, onMethodSele
     </Modal>
   );
 }
-
-KiroAuthModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  workspaceId: PropTypes.string,
-  onMethodSelect: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -61,17 +60,6 @@ function RoleCell({ member, busy, onChange }) {
     </div>
   );
 }
-
-RoleCell.propTypes = {
-  member: PropTypes.shape({
-    userId: PropTypes.string.isRequired,
-    role: PropTypes.string.isRequired,
-    source: PropTypes.string,
-    displayName: PropTypes.string,
-  }).isRequired,
-  busy: PropTypes.bool.isRequired,
-  onChange: PropTypes.func.isRequired,
-};
 
 /**
  * Member list plus add form for one workspace. Authorization is the server's:
@@ -343,8 +331,3 @@ export default function MembersPanel({ workspaceId, onTerminal }) {
     </Card>
   );
 }
-
-MembersPanel.propTypes = {
-  workspaceId: PropTypes.string.isRequired,
-  onTerminal: PropTypes.func.isRequired,
-};

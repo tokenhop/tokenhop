@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { Button, Callout, CopyField, Input, Select } from "@/shared/components";
 import Modal from "@/shared/components/Modal";
@@ -175,27 +174,3 @@ export function TransferDialog({
     </Modal>
   );
 }
-
-TransferDialog.propTypes = {
-  name: PropTypes.string.isRequired,
-  busy: PropTypes.bool,
-  password: PropTypes.string.isRequired,
-  onPassword: PropTypes.func.isRequired,
-  provider: PropTypes.string.isRequired,
-  onProvider: PropTypes.func.isRequired,
-  error: PropTypes.string,
-  onClose: PropTypes.func.isRequired,
-  onTransfer: PropTypes.func.isRequired,
-  onSso: PropTypes.func.isRequired,
-};
-
-TempPasswordDialog.propTypes = {
-  user: PropTypes.object.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onDone: PropTypes.func.isRequired,
-};
-
-TempPasswordBanner.propTypes = {
-  password: PropTypes.string.isRequired,
-  onDismiss: PropTypes.func.isRequired,
-};

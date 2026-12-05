@@ -1,12 +1,8 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 function Code({ children }) {
   return <code className="break-all font-mono text-text">{children}</code>;
 }
-
-Code.propTypes = { children: PropTypes.node };
 
 function Guide({ title, steps }) {
   return (
@@ -21,8 +17,6 @@ function Guide({ title, steps }) {
     </div>
   );
 }
-
-Guide.propTypes = { title: PropTypes.string.isRequired, steps: PropTypes.arrayOf(PropTypes.node) };
 
 /**
  * IdP setup guides (AWS IAM Identity Center, Entra ID, Okta/Auth0,
@@ -108,8 +102,3 @@ export default function SamlGuides({ acsUrl, entityId }) {
     </div>
   );
 }
-
-SamlGuides.propTypes = {
-  acsUrl: PropTypes.string.isRequired,
-  entityId: PropTypes.string.isRequired,
-};

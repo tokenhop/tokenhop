@@ -1,5 +1,4 @@
 "use client";
-import PropTypes from "prop-types";
 import { useCallback, useContext, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -64,7 +63,6 @@ function FieldError({ error }) {
     </p>
   );
 }
-FieldError.propTypes = { error: PropTypes.string };
 
 function thinkingModelIds(providerId) {
   try {
@@ -413,8 +411,3 @@ export default function ProvidersModelsSection({
     </div>
   );
 }
-ProvidersModelsSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-  canManageInstance: PropTypes.bool,
-};

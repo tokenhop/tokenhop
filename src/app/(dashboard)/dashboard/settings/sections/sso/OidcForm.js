@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import { useState } from "react";
 import Input from "@/shared/components/Input";
@@ -197,10 +196,3 @@ export default function OidcForm({ settings, authMode, redirectUri, onSaved }) {
     </form>
   );
 }
-
-OidcForm.propTypes = {
-  settings: PropTypes.object.isRequired,
-  authMode: PropTypes.oneOf(["password", "sso", "both"]).isRequired,
-  redirectUri: PropTypes.string.isRequired,
-  onSaved: PropTypes.func.isRequired,
-};

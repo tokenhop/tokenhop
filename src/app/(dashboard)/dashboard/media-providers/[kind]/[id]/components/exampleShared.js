@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import CopyStatus from "@/shared/components/CopyStatus";
 import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
@@ -22,11 +21,6 @@ export function Row({ label, children }) {
     </div>
   );
 }
-
-Row.propTypes = {
-  label: PropTypes.node.isRequired,
-  children: PropTypes.node,
-};
 
 /**
  * Signal control chrome for the runner form fields: raised surface, line
@@ -226,10 +220,6 @@ export function LatencyBadge({ ms }) {
   );
 }
 
-LatencyBadge.propTypes = {
-  ms: PropTypes.number,
-};
-
 /**
  * Shared Request block (copy + Run + cURL `<pre dir="ltr">`) used by the TTS, generic,
  * STT and embedding example cards (YAN-402). Markup mirrors the original
@@ -278,17 +268,6 @@ export function ExampleRequestBlock({
   );
 }
 
-ExampleRequestBlock.propTypes = {
-  curlSnippet: PropTypes.string.isRequired,
-  running: PropTypes.bool.isRequired,
-  runningLabel: PropTypes.string.isRequired,
-  canRun: PropTypes.bool.isRequired,
-  onRun: PropTypes.func.isRequired,
-  copied: PropTypes.string,
-  copyError: PropTypes.string,
-  onCopy: PropTypes.func.isRequired,
-};
-
 /**
  * Download link with the download Material Symbol. `className` overrides the
  * default anchor classes so call sites keep their exact markup (YAN-402).
@@ -310,10 +289,3 @@ export function DownloadLink({ href, filename, className, children }) {
     </a>
   );
 }
-
-DownloadLink.propTypes = {
-  href: PropTypes.string,
-  filename: PropTypes.string,
-  className: PropTypes.string,
-  children: PropTypes.node,
-};

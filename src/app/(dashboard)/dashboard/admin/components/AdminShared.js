@@ -5,7 +5,6 @@
  */
 "use client";
 
-import PropTypes from "prop-types";
 import { translate } from "@/i18n/runtime";
 import StatusPill from "@/shared/components/StatusPill";
 import EmptyState from "@/shared/components/EmptyState";
@@ -21,8 +20,6 @@ export function RolePill({ role }) {
   );
 }
 
-RolePill.propTypes = { role: PropTypes.string.isRequired };
-
 /** Instance status pill, translated at render time like adminView.js. */
 export function StatusBadge({ status }) {
   return (
@@ -35,8 +32,6 @@ export function StatusBadge({ status }) {
     </StatusPill>
   );
 }
-
-StatusBadge.propTypes = { status: PropTypes.string.isRequired };
 
 export function userName(user) {
   return userSummary(user);
@@ -71,16 +66,3 @@ export function AdminGuard({ loadState, error, onRetry, gone, children }) {
   }
   return children;
 }
-
-AdminGuard.propTypes = {
-  loadState: PropTypes.oneOf(["hidden", "denied", "gone", "error", null]),
-  gone: PropTypes.shape({
-    icon: PropTypes.string,
-    title: PropTypes.string,
-    body: PropTypes.string,
-    action: PropTypes.node,
-  }),
-  error: PropTypes.string,
-  onRetry: PropTypes.func,
-  children: PropTypes.node,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useRef, useState } from "react";
 import { MAX_CONFIG_BYTES } from "@/lib/settingsConfigDoc.js";
 import { ACTIVE } from "@/shared/brand";
@@ -91,22 +90,6 @@ function DiffGroup({ label, section }) {
     </div>
   );
 }
-
-DiffGroup.propTypes = {
-  label: PropTypes.string.isRequired,
-  section: PropTypes.shape({
-    changed: PropTypes.number,
-    added: PropTypes.number,
-    unchanged: PropTypes.number,
-    entries: PropTypes.arrayOf(
-      PropTypes.shape({
-        key: PropTypes.string.isRequired,
-        status: PropTypes.oneOf(["changed", "added", "unchanged"]).isRequired,
-        restart: PropTypes.bool,
-      }),
-    ),
-  }),
-};
 
 /**
  * Settings header actions: "Export config" (password-confirmed download of
@@ -346,7 +329,3 @@ export default function ConfigTransfer({ onSettingsChange }) {
     </div>
   );
 }
-
-ConfigTransfer.propTypes = {
-  onSettingsChange: PropTypes.func,
-};

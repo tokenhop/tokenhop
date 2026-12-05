@@ -7,7 +7,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -446,5 +445,3 @@ export default function OpenCodeToolCard({
     </>
   );
 }
-
-OpenCodeToolCard.propTypes = setupCardPropTypes;

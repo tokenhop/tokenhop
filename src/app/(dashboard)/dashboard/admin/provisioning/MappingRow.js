@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Input, Select } from "@/shared/components";
 import { MAP_ROLE_OPTIONS } from "./policyDraft";
 
@@ -47,21 +46,3 @@ export function MappingRow({ row, workspaces, disabled, onChange, onRemove }) {
     </li>
   );
 }
-
-MappingRow.propTypes = {
-  row: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    group: PropTypes.string.isRequired,
-    workspaceId: PropTypes.string.isRequired,
-    role: PropTypes.string.isRequired,
-  }).isRequired,
-  workspaces: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.string.isRequired,
-      label: PropTypes.node.isRequired,
-    }),
-  ).isRequired,
-  disabled: PropTypes.bool,
-  onChange: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-};

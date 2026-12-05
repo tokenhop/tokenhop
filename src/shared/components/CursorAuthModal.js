@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import PropTypes from "prop-types";
 import useRemoteMember, { REMOTE_IMPORT_NOTICE } from "@/shared/hooks/useRemoteMember";
 import Modal from "./Modal";
 import Button from "./Button";
@@ -259,10 +258,3 @@ export default function CursorAuthModal({
     </Modal>
   );
 }
-
-CursorAuthModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  providerInfo: PropTypes.object,
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

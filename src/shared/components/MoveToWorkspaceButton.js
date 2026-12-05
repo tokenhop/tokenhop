@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import Button from "./Button";
 import IconButton from "./IconButton";
 import MoveToWorkspaceDialog from "./MoveToWorkspaceDialog";
@@ -94,19 +93,3 @@ export default function MoveToWorkspaceButton({
     </>
   );
 }
-
-MoveToWorkspaceButton.propTypes = {
-  items: PropTypes.arrayOf(
-    PropTypes.shape({
-      type: PropTypes.string.isRequired,
-      id: PropTypes.string.isRequired,
-      label: PropTypes.string,
-    }),
-  ).isRequired,
-  sourceWorkspaceId: PropTypes.string,
-  variant: PropTypes.oneOf(["icon", "button", "stack"]),
-  label: PropTypes.string,
-  className: PropTypes.string,
-  onMoved: PropTypes.func,
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
 // Direct file imports (not the barrel) keep this leaf free of cycles.
@@ -139,17 +138,3 @@ export default function QuietPeriod({
     />
   );
 }
-
-QuietPeriod.propTypes = {
-  // Any named period or "custom" (QUIET_COPY.custom); unknown values use QUIET_COPY.default.
-  period: PropTypes.string,
-  lastRequestAt: PropTypes.string,
-  loading: PropTypes.bool,
-  allowed: PropTypes.arrayOf(PropTypes.oneOf(PERIOD_VALUES)),
-  onSelectPeriod: PropTypes.func,
-  error: PropTypes.string,
-  onRetry: PropTypes.func,
-  compact: PropTypes.bool,
-  className: PropTypes.string,
-  headingAs: PropTypes.oneOf(["h1", "h2", "h3", "h4", "p", "div"]),
-};

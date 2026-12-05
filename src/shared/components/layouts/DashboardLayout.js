@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Sidebar from "../Sidebar";
@@ -89,22 +88,6 @@ function Toast({ notification, onDismiss }) {
   );
 }
 
-Toast.propTypes = {
-  notification: PropTypes.shape({
-    id: PropTypes.number,
-    type: PropTypes.string,
-    accent: PropTypes.string,
-    title: PropTypes.string,
-    message: PropTypes.string,
-    action: PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      onSelect: PropTypes.func.isRequired,
-    }),
-    dismissible: PropTypes.bool,
-  }).isRequired,
-  onDismiss: PropTypes.func.isRequired,
-};
-
 /**
  * Signal shell layout: skip link, desktop 248px sidebar, off-canvas drawer
  * on mobile, header + main landmarks, Signal-token toasts with aria-live,
@@ -185,7 +168,3 @@ export default function DashboardLayout({ children }) {
     </CommandPaletteProvider>
   );
 }
-
-DashboardLayout.propTypes = {
-  children: PropTypes.node,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { Button, EmptyState, Input } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
@@ -194,18 +193,3 @@ export default function CompatibleModelsSection({
     </div>
   );
 }
-
-CompatibleModelsSection.propTypes = {
-  isFreeNoAuth: PropTypes.bool.isRequired,
-  storageAlias: PropTypes.string.isRequired,
-  displayAlias: PropTypes.string.isRequired,
-  isAnthropic: PropTypes.bool.isRequired,
-  connections: PropTypes.array.isRequired,
-  models: PropTypes.object.isRequired,
-  /** Ref to the outer Available models heading (owned by ModelsSection). */
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-  actions: PropTypes.shape({
-    notifyError: PropTypes.func.isRequired,
-    notifySuccess: PropTypes.func.isRequired,
-  }).isRequired,
-};

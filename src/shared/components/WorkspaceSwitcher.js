@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { translate } from "@/i18n/runtime";
 import Menu, { MenuItem } from "./Menu";
 import { switchWorkspace } from "@/shared/utils/accountApi";
@@ -76,10 +75,3 @@ export default function WorkspaceSwitcher({ view }) {
     </div>
   );
 }
-
-WorkspaceSwitcher.propTypes = {
-  view: PropTypes.shape({
-    activeWorkspace: PropTypes.object,
-    workspaces: PropTypes.arrayOf(PropTypes.object).isRequired,
-  }).isRequired,
-};

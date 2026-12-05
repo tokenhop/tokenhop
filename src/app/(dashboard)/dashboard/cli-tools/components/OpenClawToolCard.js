@@ -5,7 +5,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asMap,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   ApiKeySelect,
@@ -364,5 +363,3 @@ export default function OpenClawToolCard({
     </>
   );
 }
-
-OpenClawToolCard.propTypes = setupCardPropTypes;

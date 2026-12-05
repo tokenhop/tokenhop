@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { withOAuthWorkspace } from "@/shared/utils/oauthWorkspace";
 import Modal from "./Modal";
 import Button from "./Button";
@@ -114,10 +113,3 @@ export default function IFlowCookieModal({ isOpen, onSuccess, onClose, workspace
     </Modal>
   );
 }
-
-IFlowCookieModal.propTypes = {
-  workspaceId: PropTypes.string,
-  isOpen: PropTypes.bool.isRequired,
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func,
-};

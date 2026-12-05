@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseQuotaData } from "@/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
+import { parseQuotaData } from "open-sse/services/usage/parseQuotaData.js";
 
 describe("Antigravity dashboard normalization with weekly quotas", () => {
   const data = {

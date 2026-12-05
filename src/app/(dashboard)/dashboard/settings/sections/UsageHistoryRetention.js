@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import SettingRow from "@/shared/components/SettingRow";
 import Select from "@/shared/components/Select";
@@ -97,13 +96,6 @@ function Stat({ label, value, note, loading }) {
     </div>
   );
 }
-
-Stat.propTypes = {
-  label: PropTypes.node.isRequired,
-  value: PropTypes.node,
-  note: PropTypes.node,
-  loading: PropTypes.bool,
-};
 
 function oldestReadout(iso) {
   const time = iso ? new Date(iso).getTime() : Number.NaN;
@@ -226,8 +218,3 @@ export default function UsageHistoryRetention({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-UsageHistoryRetention.propTypes = {
-  settings: PropTypes.object,
-  onSettingsChange: PropTypes.func,
-};

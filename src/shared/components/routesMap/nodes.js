@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
 import { getProviderBrand, resolveProviderId } from "@/shared/constants/providerBrands";
@@ -38,15 +37,6 @@ export function ClientNode({ x, y, client }) {
     </g>
   );
 }
-
-ClientNode.propTypes = {
-  x: PropTypes.number.isRequired,
-  y: PropTypes.number.isRequired,
-  client: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    count: PropTypes.number.isRequired,
-  }).isRequired,
-};
 
 /** Provider node: status dot, brand tile and name. Idle nodes render muted. */
 export function ProviderNode({ x, y, provider }) {
@@ -154,23 +144,7 @@ export function ProviderNode({ x, y, provider }) {
   );
 }
 
-ProviderNode.propTypes = {
-  x: PropTypes.number.isRequired,
-  y: PropTypes.number.isRequired,
-  provider: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    state: PropTypes.string.isRequired,
-    code: PropTypes.string,
-  }).isRequired,
-};
-
 /** Center hub tile: the active brand's mark. */
 export function HubNode({ x, y }) {
   return <BrandMark x={x} y={y - HUB_H / 2} size={NODE_W.hub} decorative />;
 }
-
-HubNode.propTypes = {
-  x: PropTypes.number.isRequired,
-  y: PropTypes.number.isRequired,
-};

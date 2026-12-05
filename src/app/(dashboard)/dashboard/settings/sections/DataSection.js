@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -337,12 +336,3 @@ function LegacyDataSection({ onSettingsChange }) {
     </div>
   );
 }
-
-DataSection.propTypes = {
-  settings: PropTypes.object,
-  onSettingsChange: PropTypes.func,
-};
-
-LegacyDataSection.propTypes = {
-  onSettingsChange: PropTypes.func,
-};

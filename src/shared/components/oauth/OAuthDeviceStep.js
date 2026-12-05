@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import IconButton from "../IconButton";
 import CopyField from "../CopyField";
 import CopyStatus from "../CopyStatus";
@@ -59,15 +58,3 @@ export default function OAuthDeviceStep({ deviceData, copied, error, copy, polli
     </>
   );
 }
-
-OAuthDeviceStep.propTypes = {
-  deviceData: PropTypes.shape({
-    verification_uri: PropTypes.string,
-    verification_uri_complete: PropTypes.string,
-    user_code: PropTypes.string,
-  }),
-  copied: PropTypes.string,
-  error: PropTypes.string,
-  copy: PropTypes.func.isRequired,
-  polling: PropTypes.bool.isRequired,
-};

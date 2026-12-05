@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, memo, useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import EmptyState from "@/shared/components/EmptyState";
@@ -405,9 +404,5 @@ function UsageBreakdown({ stats }) {
     </Card>
   );
 }
-
-UsageBreakdown.propTypes = {
-  stats: PropTypes.object,
-};
 
 export default memo(UsageBreakdown);

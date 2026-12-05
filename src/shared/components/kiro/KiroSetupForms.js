@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "../Button";
 import Callout from "../Callout";
 import Input from "../Input";
@@ -17,13 +16,6 @@ function Actions({ primary, onPrimary, disabled, onBack }) {
     </div>
   );
 }
-
-Actions.propTypes = {
-  primary: PropTypes.node.isRequired,
-  onPrimary: PropTypes.func.isRequired,
-  disabled: PropTypes.bool,
-  onBack: PropTypes.func.isRequired,
-};
 
 /** AWS IAM Identity Center start URL + region. */
 export function KiroIdcForm({ startUrl, onStartUrl, region, onRegion, error, onContinue, onBack }) {
@@ -51,16 +43,6 @@ export function KiroIdcForm({ startUrl, onStartUrl, region, onRegion, error, onC
     </div>
   );
 }
-
-KiroIdcForm.propTypes = {
-  startUrl: PropTypes.string.isRequired,
-  onStartUrl: PropTypes.func.isRequired,
-  region: PropTypes.string.isRequired,
-  onRegion: PropTypes.func.isRequired,
-  error: PropTypes.string,
-  onContinue: PropTypes.func.isRequired,
-  onBack: PropTypes.func.isRequired,
-};
 
 /** Long-lived Kiro/CodeWhisperer API key. */
 export function KiroApiKeyForm({
@@ -106,17 +88,6 @@ export function KiroApiKeyForm({
   );
 }
 
-KiroApiKeyForm.propTypes = {
-  apiKey: PropTypes.string.isRequired,
-  onApiKey: PropTypes.func.isRequired,
-  region: PropTypes.string.isRequired,
-  onRegion: PropTypes.func.isRequired,
-  error: PropTypes.string,
-  importing: PropTypes.bool.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  onBack: PropTypes.func.isRequired,
-};
-
 /** Google/GitHub manual-callback notice (cards currently hidden in the picker). */
 export function KiroSocialInfo({ provider, onContinue, onBack }) {
   return (
@@ -133,11 +104,5 @@ export function KiroSocialInfo({ provider, onContinue, onBack }) {
     </div>
   );
 }
-
-KiroSocialInfo.propTypes = {
-  provider: PropTypes.oneOf(["google", "github"]).isRequired,
-  onContinue: PropTypes.func.isRequired,
-  onBack: PropTypes.func.isRequired,
-};
 
 export { Actions as KiroFormActions };

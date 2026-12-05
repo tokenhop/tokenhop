@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Callout, Card } from "@/shared/components";
 import { useTtsExample } from "./useTtsExample";
 import { TtsExampleForm } from "./TtsExampleForm";
@@ -130,7 +129,3 @@ export function TtsExampleCard({ providerId }) {
     </>
   );
 }
-
-TtsExampleCard.propTypes = {
-  providerId: PropTypes.string.isRequired,
-};
