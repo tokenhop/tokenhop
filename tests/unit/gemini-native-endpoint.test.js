@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Auth is covered by require-client-api-key.test.js.
-vi.mock("@/lib/auth/requireClientApiKey", () => ({ requireClientApiKey: async () => null }));
-
 // Legacy-storage auth: pass through with no principal so the native passthrough
 // and chat paths run unauthenticated, as before the shared resolver.
 vi.mock("@/lib/auth/gatewayAuth.js", () => ({

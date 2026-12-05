@@ -248,7 +248,7 @@ describe("hashed gateway routing", () => {
 });
 
 describe("legacy parity", () => {
-  it("legacy storage keeps requireClientApiKey semantics: invalid key 401, missing key 401", async () => {
+  it("enforces requireApiKey for legacy storage", async () => {
     db.run("DELETE FROM _meta WHERE key IN ('apiKeysHashedVersion','apiKeysHashKid')");
     db.exec("DROP TABLE apiKeys");
     db.exec(`CREATE TABLE apiKeys (

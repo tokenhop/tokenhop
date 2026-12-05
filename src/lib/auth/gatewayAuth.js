@@ -1,8 +1,7 @@
 // YAN-363 shared gateway auth. One resolver for every /v1 handler: hashed-
 // storage bearer keys take precedence over every other credential, an invalid
 // presented key rejects with no owner/cookie/CLI/local fallback, and the
-// legacy branch preserves requireClientApiKey behavior; that helper now
-// delegates here. Gateway auth stays separate from dashboard sessions.
+// legacy branch follows the requireApiKey setting.
 // No session import, so gateway and management resolution stay cycle-free.
 import { errorResponse } from "open-sse/utils/error.js";
 import { extractClientApiKey } from "./clientApiKey.js";
@@ -143,7 +142,6 @@ async function resolveGatewayAuthInner(request, verifyOnly) {
   }
 
   if (state.storage === "legacy") {
-    // Byte-for-byte requireClientApiKey semantics (helper itself untouched).
     const settings = await getSettings({ secretMode: "metadata" });
     if (!settings.requireApiKey) return { principal: null, legacy: true };
     const { hasValidCliToken } = await import("./cliToken.js");
