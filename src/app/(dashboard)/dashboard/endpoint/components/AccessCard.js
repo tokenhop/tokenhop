@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import { Card, Button, SettingRow, Toggle, Callout } from "@/shared/components";
 
 /**
@@ -96,20 +95,3 @@ export default function AccessCard({
     </Card>
   );
 }
-
-AccessCard.propTypes = {
-  requireLogin: PropTypes.bool.isRequired,
-  tunnelDashboardAccess: PropTypes.bool.isRequired,
-  security: PropTypes.shape({
-    variant: PropTypes.oneOf(["ok", "warn"]).isRequired,
-    message: PropTypes.string.isRequired,
-    fix: PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      href: PropTypes.string.isRequired,
-    }),
-  }).isRequired,
-  onToggleLogin: PropTypes.func.isRequired,
-  onToggleTunnelDash: PropTypes.func.isRequired,
-  loginBusy: PropTypes.bool,
-  dashBusy: PropTypes.bool,
-};

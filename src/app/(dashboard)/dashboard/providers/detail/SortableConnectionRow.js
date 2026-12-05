@@ -2,7 +2,6 @@
 import ConnectionSharing from "../components/ConnectionSharing";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Toggle, StatusPill, Menu, MenuItem, Tooltip, Spinner } from "@/shared/components";
@@ -36,8 +35,6 @@ function AuthIcon({ authType }) {
     </span>
   );
 }
-
-AuthIcon.propTypes = { authType: PropTypes.string.isRequired };
 
 /**
  * Signal connection row with @dnd-kit sortable drag handle, priority bubble,
@@ -480,51 +477,3 @@ export default function SortableConnectionRow({
     </li>
   );
 }
-
-SortableConnectionRow.propTypes = {
-  connection: PropTypes.shape({
-    id: PropTypes.string,
-    name: PropTypes.string,
-    email: PropTypes.string,
-    displayName: PropTypes.string,
-    workspaceId: PropTypes.string,
-    testStatus: PropTypes.string,
-    authType: PropTypes.string,
-    isActive: PropTypes.bool,
-    lastError: PropTypes.string,
-    priority: PropTypes.number,
-    globalPriority: PropTypes.number,
-    effectiveWeight: PropTypes.object,
-    providerSpecificData: PropTypes.object,
-    billingLock: PropTypes.object,
-  }).isRequired,
-  index: PropTypes.number.isRequired,
-  total: PropTypes.number.isRequired,
-  showHandle: PropTypes.bool,
-  proxyPools: PropTypes.array,
-  isOAuth: PropTypes.bool.isRequired,
-  showWeighted: PropTypes.bool,
-  totalWeight: PropTypes.number,
-  activeCount: PropTypes.number,
-  oneByOneStatus: PropTypes.shape({
-    state: PropTypes.string,
-    error: PropTypes.string,
-  }),
-  autoPing: PropTypes.shape({
-    on: PropTypes.bool,
-    onToggle: PropTypes.func,
-    provider: PropTypes.string,
-  }),
-  selected: PropTypes.bool,
-  onSelect: PropTypes.func.isRequired,
-  onToggleActive: PropTypes.func.isRequired,
-  onUpdateProxy: PropTypes.func.isRequired,
-  onEdit: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onShared: PropTypes.func,
-  probing: PropTypes.bool,
-  onProbe: PropTypes.func,
-  onMove: PropTypes.func.isRequired,
-  /** Stable list heading focused after a successful move removes this row. */
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-};

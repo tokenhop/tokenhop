@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
 import Toggle from "@/shared/components/Toggle";
@@ -18,8 +17,6 @@ function FieldError({ error }) {
     </p>
   );
 }
-
-FieldError.propTypes = { error: PropTypes.string };
 
 /**
  * Observability & logs section (YAN-310 + YAN-312, one coherent section):
@@ -231,8 +228,3 @@ export default function ObservabilitySection({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-ObservabilitySection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import PropTypes from "prop-types";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { ACTIVE } from "@/shared/brand";
 import { useTheme } from "@/shared/hooks/useTheme";
@@ -191,8 +190,3 @@ export default function HeaderMenu({ onLogout, onDonate }) {
     </>
   );
 }
-
-HeaderMenu.propTypes = {
-  onLogout: PropTypes.func.isRequired,
-  onDonate: PropTypes.func.isRequired,
-};

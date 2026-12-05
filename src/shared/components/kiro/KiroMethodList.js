@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 const METHODS = [
   {
     id: "builder-id",
@@ -99,8 +97,3 @@ export default function KiroMethodList({ onQuickSelect, onFormSelect }) {
     </div>
   );
 }
-
-KiroMethodList.propTypes = {
-  onQuickSelect: PropTypes.func.isRequired,
-  onFormSelect: PropTypes.func.isRequired,
-};

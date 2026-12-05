@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import Drawer from "@/shared/components/Drawer";
 import StatusPill from "@/shared/components/StatusPill";
 import ProviderTile from "@/shared/components/ProviderTile";
@@ -63,13 +62,6 @@ function Collapsible({ title, open, children, resetKey }) {
     </div>
   );
 }
-
-Collapsible.propTypes = {
-  title: PropTypes.node.isRequired,
-  open: PropTypes.bool,
-  children: PropTypes.node,
-  resetKey: PropTypes.string,
-};
 
 function isRedacted(v) {
   return v && typeof v === "object" && v.redacted === true && Object.keys(v).length === 1;
@@ -269,10 +261,3 @@ export default function RequestDetailDrawer({ detail, isOpen, onClose, providerN
     </Drawer>
   );
 }
-
-RequestDetailDrawer.propTypes = {
-  detail: PropTypes.object,
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  providerName: PropTypes.string,
-};

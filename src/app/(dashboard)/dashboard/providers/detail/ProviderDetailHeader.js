@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import {
   Button,
   Callout,
@@ -91,17 +90,6 @@ export default function ProviderDetailHeader({
   );
 }
 
-ProviderDetailHeader.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  providerInfo: PropTypes.object,
-  connections: PropTypes.array.isRequired,
-  authLabel: PropTypes.string.isRequired,
-  authVariant: PropTypes.string.isRequired,
-  modelSnippet: PropTypes.string.isRequired,
-  loading: PropTypes.bool,
-  titleRef: PropTypes.shape({ current: PropTypes.any }),
-};
-
 /** Strips a leading warning glyph and redundant "Risk notice:" label; the Callout supplies both. */
 export function plainNotice(text) {
   return String(text || "")
@@ -138,5 +126,3 @@ export function ProviderDetailNotices({ providerInfo }) {
   }
   return null;
 }
-
-ProviderDetailNotices.propTypes = { providerInfo: PropTypes.object };

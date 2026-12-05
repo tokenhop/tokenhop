@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import Textarea from "@/shared/components/Textarea";
@@ -135,23 +134,6 @@ export function ProxyForm({
   );
 }
 
-ProxyForm.propTypes = {
-  initial: PropTypes.shape({
-    name: PropTypes.string,
-    proxyUrl: PropTypes.string,
-    noProxy: PropTypes.string,
-    isActive: PropTypes.bool,
-    strictProxy: PropTypes.bool,
-  }),
-  saving: PropTypes.bool,
-  testing: PropTypes.bool,
-  serverError: PropTypes.node,
-  onSave: PropTypes.func,
-  onTest: PropTypes.func,
-  onCancel: PropTypes.func,
-  submitLabel: PropTypes.string,
-};
-
 /** Batch import modal: textarea, parsed preview with per-line errors, import. */
 export function BatchImportModal({ isOpen, onClose, importing, onImport }) {
   const [text, setText] = useState("");
@@ -222,13 +204,6 @@ export function BatchImportModal({ isOpen, onClose, importing, onImport }) {
   );
 }
 
-BatchImportModal.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  importing: PropTypes.bool,
-  onImport: PropTypes.func,
-};
-
 /** Delete confirmation for one pool or a bulk selection. */
 export function DeleteConfirm({ state, busy, onClose, onConfirm }) {
   if (!state) return null;
@@ -250,10 +225,3 @@ export function DeleteConfirm({ state, busy, onClose, onConfirm }) {
     />
   );
 }
-
-DeleteConfirm.propTypes = {
-  state: PropTypes.shape({ count: PropTypes.number, name: PropTypes.string }),
-  busy: PropTypes.bool,
-  onClose: PropTypes.func.isRequired,
-  onConfirm: PropTypes.func.isRequired,
-};

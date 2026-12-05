@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import ProviderTile from "@/shared/components/ProviderTile";
 
@@ -70,7 +69,3 @@ export default function RelayCards({ onDeploy }) {
     </div>
   );
 }
-
-RelayCards.propTypes = {
-  onDeploy: PropTypes.func.isRequired,
-};

@@ -11,7 +11,6 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import PropTypes from "prop-types";
 import {
   collectCommands,
   createCachedLoader,
@@ -92,11 +91,6 @@ export function ShortcutsDialog({ isOpen, onClose }) {
     </Modal>
   );
 }
-
-ShortcutsDialog.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-};
 
 async function fetchJson(path) {
   const res = await fetch(path, { cache: "no-store" });
@@ -611,7 +605,3 @@ export function CommandPaletteProvider({ children }) {
     </CommandPaletteContext.Provider>
   );
 }
-
-CommandPaletteProvider.propTypes = {
-  children: PropTypes.node,
-};

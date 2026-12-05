@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { StatusPill } from "@/shared/components";
 
 /**
@@ -29,7 +28,3 @@ export default function OwnerBadge({ name }) {
     </StatusPill>
   );
 }
-
-OwnerBadge.propTypes = {
-  name: PropTypes.string,
-};

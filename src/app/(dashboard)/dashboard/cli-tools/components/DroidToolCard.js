@@ -7,7 +7,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -303,5 +302,3 @@ export default function DroidToolCard({
     </>
   );
 }
-
-DroidToolCard.propTypes = setupCardPropTypes;

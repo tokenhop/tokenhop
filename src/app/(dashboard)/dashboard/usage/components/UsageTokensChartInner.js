@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import {
   Area,
   AreaChart,
@@ -27,21 +26,6 @@ const fmtCost = (n) => `$${(n || 0).toFixed(4)}`;
 
 // Shaped chart bucket (shapeChartSeries output). Every field is optional:
 // buckets may lack a field entirely, which the 0-default formatters handle.
-const BUCKETS_PROP = PropTypes.arrayOf(
-  PropTypes.shape({
-    label: PropTypes.string,
-    input: PropTypes.number,
-    grain: PropTypes.string,
-    start: PropTypes.string,
-    cached: PropTypes.number,
-    output: PropTypes.number,
-    tokens: PropTypes.number,
-    cost: PropTypes.number,
-    requests: PropTypes.number,
-    // Previous-period total tokens (YAN-1235); null = no comparable slice.
-    prevTokens: PropTypes.number,
-  }),
-);
 
 function cssVar(name, fallback) {
   if (typeof window === "undefined") return fallback;
@@ -302,10 +286,3 @@ export default function UsageTokensChartInner({
     </Card>
   );
 }
-
-UsageTokensChartInner.propTypes = {
-  buckets: BUCKETS_PROP,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRetry: PropTypes.func,
-};

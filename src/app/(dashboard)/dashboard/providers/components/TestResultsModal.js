@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Modal, StatusPill } from "@/shared/components";
 import ProviderTile from "@/shared/components/ProviderTile";
 
@@ -103,18 +102,3 @@ export default function TestResultsModal({ isOpen, onClose, results }) {
     </Modal>
   );
 }
-
-TestResultsModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  results: PropTypes.shape({
-    mode: PropTypes.string,
-    results: PropTypes.array,
-    summary: PropTypes.shape({
-      total: PropTypes.number,
-      passed: PropTypes.number,
-      failed: PropTypes.number,
-    }),
-    error: PropTypes.string,
-  }),
-};

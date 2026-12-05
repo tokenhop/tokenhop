@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { Callout, Select } from "@/shared/components";
 
@@ -80,14 +79,3 @@ export default function UsageFilters({ workspaceId, canViewWorkspace, filters, o
     </div>
   );
 }
-
-UsageFilters.propTypes = {
-  workspaceId: PropTypes.string,
-  canViewWorkspace: PropTypes.bool,
-  filters: PropTypes.shape({
-    view: PropTypes.string,
-    userId: PropTypes.string,
-    apiKeyId: PropTypes.string,
-  }).isRequired,
-  onChange: PropTypes.func.isRequired,
-};

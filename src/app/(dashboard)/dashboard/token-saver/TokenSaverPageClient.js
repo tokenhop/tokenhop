@@ -492,7 +492,3 @@ export default function TokenSaverPageClient() {
     </div>
   );
 }
-
-TokenSaverPageClient.propTypes = {
-  // No props: page-level client owns period, settings, savings and saver state.
-};

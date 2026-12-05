@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ErrorState } from "@/shared/components/StateViews";
 import { copyTextToClipboard } from "@/shared/components/formPrimitives";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -44,8 +43,3 @@ export default function DashboardError({ error, reset }) {
     </section>
   );
 }
-
-DashboardError.propTypes = {
-  error: PropTypes.shape({ message: PropTypes.string, digest: PropTypes.string }).isRequired,
-  reset: PropTypes.func.isRequired,
-};

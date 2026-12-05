@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { IconButton } from "@/shared/components";
 import { maskPreviewApiKey } from "@/shared/constants/previewAuth";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -232,41 +231,3 @@ export function GenericExampleForm({
     </>
   );
 }
-
-GenericExampleForm.propTypes = {
-  kind: PropTypes.string.isRequired,
-  kindModels: PropTypes.array,
-  allowManualModel: PropTypes.bool,
-  selectedModel: PropTypes.string,
-  onSelectModel: PropTypes.func.isRequired,
-  exConfig: PropTypes.object.isRequired,
-  selectedModelObj: PropTypes.object,
-  endpoint: PropTypes.string,
-  apiPath: PropTypes.string,
-  tunnelEndpoint: PropTypes.string,
-  useTunnel: PropTypes.bool,
-  onToggleTunnel: PropTypes.func.isRequired,
-  apiKey: PropTypes.string,
-  connections: PropTypes.array,
-  pinnedConnectionId: PropTypes.string,
-  onPinConnection: PropTypes.func.isRequired,
-  input: PropTypes.string,
-  onInputChange: PropTypes.func.isRequired,
-  supportsEdit: PropTypes.bool,
-  refImage: PropTypes.string,
-  onRefImageChange: PropTypes.func.isRequired,
-  refImagePreviewSrc: PropTypes.string,
-  imageEditDefaults: PropTypes.object,
-  supportsMask: PropTypes.bool,
-  maskImage: PropTypes.string,
-  onMaskImageChange: PropTypes.func.isRequired,
-  maskImagePreviewSrc: PropTypes.string,
-  extraValues: PropTypes.object,
-  onExtraChange: PropTypes.func.isRequired,
-  imageOutputFormat: PropTypes.string,
-  onOutputFormatChange: PropTypes.func.isRequired,
-  curlSnippet: PropTypes.string.isRequired,
-  running: PropTypes.bool,
-  canRun: PropTypes.bool,
-  onRun: PropTypes.func.isRequired,
-};

@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -234,5 +233,3 @@ export default function HermesToolCard({
     </>
   );
 }
-
-HermesToolCard.propTypes = setupCardPropTypes;

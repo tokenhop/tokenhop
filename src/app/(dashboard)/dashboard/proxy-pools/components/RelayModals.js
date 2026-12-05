@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import Callout from "@/shared/components/Callout";
 import Input from "@/shared/components/Input";
@@ -37,13 +36,6 @@ function Explainer({ title, body, points, steps }) {
     </Callout>
   );
 }
-
-Explainer.propTypes = {
-  title: PropTypes.string.isRequired,
-  body: PropTypes.string.isRequired,
-  points: PropTypes.arrayOf(PropTypes.string).isRequired,
-  steps: PropTypes.arrayOf(PropTypes.string),
-};
 
 export function CloudflareDeployModal({ isOpen, onClose, deploying, onDeploy }) {
   const [accountId, setAccountId] = useState("");
@@ -120,13 +112,6 @@ export function CloudflareDeployModal({ isOpen, onClose, deploying, onDeploy }) 
     </Modal>
   );
 }
-
-CloudflareDeployModal.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  deploying: PropTypes.bool,
-  onDeploy: PropTypes.func,
-};
 
 /**
  * With `redeployPool`, the modal redeploys that pool in place: same pool id,
@@ -206,14 +191,6 @@ export function VercelDeployModal({ isOpen, onClose, deploying, onDeploy, redepl
   );
 }
 
-VercelDeployModal.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  deploying: PropTypes.bool,
-  onDeploy: PropTypes.func,
-  redeployPool: PropTypes.shape({ id: PropTypes.string, name: PropTypes.string }),
-};
-
 export function DenoDeployModal({ isOpen, onClose, deploying, onDeploy }) {
   const [denoToken, setDenoToken] = useState("");
   const [orgDomain, setOrgDomain] = useState("");
@@ -289,10 +266,3 @@ export function DenoDeployModal({ isOpen, onClose, deploying, onDeploy }) {
     </Modal>
   );
 }
-
-DenoDeployModal.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  deploying: PropTypes.bool,
-  onDeploy: PropTypes.func,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Button, Card, LoadingState, PageTitle, StatTile } from "@/shared/components";
@@ -55,8 +54,6 @@ function CountsCard({ detail }) {
   );
 }
 
-CountsCard.propTypes = { detail: PropTypes.object.isRequired };
-
 /** Danger zone row. The Default workspace can never be deleted (server 409s). */
 function DangerZone({ detail, onDeleteClick }) {
   const isDefault = detail.workspace.isDefault;
@@ -84,11 +81,6 @@ function DangerZone({ detail, onDeleteClick }) {
     </Card>
   );
 }
-
-DangerZone.propTypes = {
-  detail: PropTypes.object.isRequired,
-  onDeleteClick: PropTypes.func.isRequired,
-};
 
 /**
  * Workspace detail (YAN-373): header, counts, members, invitations and a

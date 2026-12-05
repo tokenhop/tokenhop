@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Card, Input, Toggle } from "@/shared/components";
 
 /** Name editor (validates on change, saves on blur) and the round-robin toggle. */
@@ -47,14 +46,3 @@ export default function ComboSettingsCard({
     </Card>
   );
 }
-
-ComboSettingsCard.propTypes = {
-  name: PropTypes.string.isRequired,
-  nameError: PropTypes.string,
-  saveStatus: PropTypes.string,
-  onNameChange: PropTypes.func.isRequired,
-  onNameBlur: PropTypes.func.isRequired,
-  roundRobin: PropTypes.bool.isRequired,
-  savingStrategy: PropTypes.bool.isRequired,
-  onToggleRoundRobin: PropTypes.func.isRequired,
-};

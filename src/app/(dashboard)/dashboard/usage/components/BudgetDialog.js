@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Callout, Input, Modal, Select } from "@/shared/components";
 import { WINDOW_LABELS } from "../lib/budgetLabels";
 
@@ -329,15 +328,3 @@ export default function BudgetDialog({
     </Modal>
   );
 }
-
-BudgetDialog.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  workspaceId: PropTypes.string.isRequired,
-  /** Workspace for the key picker; null = legacy list. Defaults to workspaceId. */
-  offKeys: PropTypes.bool,
-  scopeTypes: PropTypes.arrayOf(PropTypes.string),
-  userId: PropTypes.string,
-  budget: PropTypes.object,
-  onSaved: PropTypes.func,
-};

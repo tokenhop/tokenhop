@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -228,8 +227,3 @@ export default function RoutingSection({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-RoutingSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

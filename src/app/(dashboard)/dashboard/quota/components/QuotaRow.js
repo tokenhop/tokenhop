@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import {
   formatResetTime,
   getRemainingPercentage,
@@ -117,30 +116,6 @@ export default function QuotaRow({ quota, compact = false, onHide }) {
     </div>
   );
 }
-
-QuotaRow.propTypes = {
-  quota: PropTypes.shape({
-    name: PropTypes.string,
-    used: PropTypes.number,
-    total: PropTypes.number,
-    remaining: PropTypes.number,
-    remainingPercentage: PropTypes.number,
-    unlimited: PropTypes.bool,
-    isCreditBalance: PropTypes.bool,
-    currency: PropTypes.string,
-    resetAt: PropTypes.string,
-    recurring: PropTypes.bool,
-    forecast: PropTypes.object,
-    history: PropTypes.arrayOf(
-      PropTypes.shape({
-        ts: PropTypes.number,
-        usedPct: PropTypes.number,
-      }),
-    ),
-  }).isRequired,
-  compact: PropTypes.bool,
-  onHide: PropTypes.func,
-};
 
 /**
  * Absolute reset display ("Today, 2:20 PM" / "Tomorrow, 9:00 AM" / "Oct 3, 6:00 PM").

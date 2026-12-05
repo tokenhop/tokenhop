@@ -1,13 +1,12 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import Button from "@/shared/components/Button";
 import Callout from "@/shared/components/Callout";
 import { safeAuthorizeUrl, startDataReauth, startErrorText } from "./backupShared";
-import { providersShape, rememberReauthIntent } from "./BackupReauth";
+import { rememberReauthIntent } from "./BackupReauth";
 
 /**
  * `ssoProof` is a one-time single sign-on proof (dialog state only, never
@@ -105,18 +104,6 @@ function SsoVerify({ sso, again, importing, disabled }) {
   );
 }
 
-SsoVerify.propTypes = {
-  sso: PropTypes.shape({
-    providers: providersShape.isRequired,
-    action: PropTypes.string,
-    workspaceId: PropTypes.string,
-    force: PropTypes.bool,
-  }).isRequired,
-  again: PropTypes.bool,
-  importing: PropTypes.bool,
-  disabled: PropTypes.bool,
-};
-
 /** No provider to offer after an SSO attempt: still loading, load failed, or none linked. */
 function ProvidersUnavailable({ providers }) {
   if (providers?.status === "loading") {
@@ -142,8 +129,6 @@ function ProvidersUnavailable({ providers }) {
     </p>
   );
 }
-
-ProvidersUnavailable.propTypes = { providers: providersShape };
 
 /** Who-are-you check: verified state, password, or a fresh single sign-on check. */
 function IdentityCheck({ auth, setAuth, mode, sso, disabled }) {
@@ -180,14 +165,6 @@ function IdentityCheck({ auth, setAuth, mode, sso, disabled }) {
     </>
   );
 }
-
-IdentityCheck.propTypes = {
-  auth: PropTypes.object.isRequired,
-  setAuth: PropTypes.func.isRequired,
-  mode: PropTypes.string,
-  sso: PropTypes.object,
-  disabled: PropTypes.bool,
-};
 
 /** Shared identity check + passphrase fields for every dialog in the backup UI. */
 export default function AuthFields({
@@ -234,25 +211,3 @@ export default function AuthFields({
     </div>
   );
 }
-
-AuthFields.propTypes = {
-  auth: PropTypes.shape({
-    password: PropTypes.string,
-    passphrase: PropTypes.string,
-    confirm: PropTypes.string,
-    ssoProof: PropTypes.string,
-    ssoOnly: PropTypes.bool,
-  }).isRequired,
-  setAuth: PropTypes.func.isRequired,
-  mode: PropTypes.oneOf(["export", "import", "workspaceExport", "workspaceImport"]),
-  requiredPassphrase: PropTypes.bool,
-  /** Linked SSO providers and the action/workspace a fresh check is bound to. */
-  sso: PropTypes.shape({
-    providers: providersShape.isRequired,
-    action: PropTypes.string,
-    workspaceId: PropTypes.string,
-    /** Owner already chose to replace differing users (kept across the trip). */
-    force: PropTypes.bool,
-  }),
-  disabled: PropTypes.bool,
-};

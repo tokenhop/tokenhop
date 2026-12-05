@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import {
   Button,
   Callout,
@@ -52,11 +51,6 @@ function SecretBanner({ secret, onDismiss }) {
     </div>
   );
 }
-
-SecretBanner.propTypes = {
-  secret: PropTypes.string.isRequired,
-  onDismiss: PropTypes.func.isRequired,
-};
 
 export default function BudgetWebhookCard({ workspaceId, canManage = false }) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
@@ -281,10 +275,3 @@ export default function BudgetWebhookCard({ workspaceId, canManage = false }) {
     </Card>
   );
 }
-
-BudgetWebhookCard.propTypes = {
-  /** Workspace id, or "default" while Users & teams is off. */
-  workspaceId: PropTypes.string,
-  /** Caller already checked the live budget-manage capability; the server re-checks. */
-  canManage: PropTypes.bool,
-};

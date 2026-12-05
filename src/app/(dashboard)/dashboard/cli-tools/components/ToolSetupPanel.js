@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import dynamic from "next/dynamic";
 import { CardSkeleton } from "@/shared/components";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
@@ -56,23 +55,3 @@ export default function ToolSetupPanel({ toolId, data, onStatusUpdate }) {
     />
   );
 }
-
-ToolSetupPanel.propTypes = {
-  toolId: PropTypes.string.isRequired,
-  data: PropTypes.shape({
-    loading: PropTypes.bool,
-    defaultBaseUrl: PropTypes.string,
-    apiKeys: PropTypes.array,
-    activeProviders: PropTypes.array,
-    hasActiveProviders: PropTypes.bool,
-    cloudEnabled: PropTypes.bool,
-    cloudUrl: PropTypes.string,
-    tunnelEnabled: PropTypes.bool,
-    tunnelPublicUrl: PropTypes.string,
-    tailscaleEnabled: PropTypes.bool,
-    tailscaleUrl: PropTypes.string,
-    modelAliases: PropTypes.object,
-    ccFilterNaming: PropTypes.bool,
-  }).isRequired,
-  onStatusUpdate: PropTypes.func,
-};

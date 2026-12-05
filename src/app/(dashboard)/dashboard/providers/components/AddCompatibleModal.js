@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
 import { API_TYPE_OPTIONS, FIM_TEMPLATE_OPTIONS } from "../compatibleApiTypes.js";
 
@@ -229,12 +228,5 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
     </Modal>
   );
 }
-
-AddCompatibleModal.propTypes = {
-  variant: PropTypes.oneOf(["openai", "anthropic"]).isRequired,
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onCreated: PropTypes.func.isRequired,
-};
 
 export default AddCompatibleModal;

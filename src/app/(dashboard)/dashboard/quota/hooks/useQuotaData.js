@@ -2,6 +2,7 @@
 import { useSettingsScope } from "@/shared/hooks/useSettingsScope";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { parseQuotaData } from "open-sse/services/usage/parseQuotaData.js";
 import {
   AUTO_REFRESH_STORAGE_KEY,
   CLAUDE_REFRESH_INTERVAL_MS,
@@ -11,7 +12,6 @@ import {
   getProviderOptions,
   getSafePagination,
   getSafeTotals,
-  parseQuotaData,
   setQuotaCache,
 } from "@/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
 import { buildCachedQuotaEntry } from "@/app/(dashboard)/dashboard/quota/lib/quotaSnapshotRows.js";

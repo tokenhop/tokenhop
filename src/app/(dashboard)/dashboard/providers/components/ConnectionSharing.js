@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { IconButton } from "@/shared/components";
 import useAuthStatus from "@/shared/hooks/useAuthStatus";
@@ -48,14 +47,3 @@ export default function ConnectionSharing({ connection, onShared }) {
     </>
   );
 }
-
-ConnectionSharing.propTypes = {
-  connection: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    workspaceId: PropTypes.string,
-    name: PropTypes.string,
-    email: PropTypes.string,
-    createdByDisplayName: PropTypes.string,
-  }).isRequired,
-  onShared: PropTypes.func,
-};

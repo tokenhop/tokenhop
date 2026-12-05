@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore } from "react";
 import Badge from "@/shared/components/Badge";
 import Checkbox from "@/shared/components/Checkbox";
@@ -523,19 +522,3 @@ export default function ClaudeToolCard({
     </>
   );
 }
-
-ClaudeToolCard.propTypes = {
-  tool: PropTypes.object.isRequired,
-  baseUrl: PropTypes.string,
-  apiKeys: PropTypes.array,
-  cloudEnabled: PropTypes.bool,
-  tunnelEnabled: PropTypes.bool,
-  tunnelPublicUrl: PropTypes.string,
-  tailscaleEnabled: PropTypes.bool,
-  tailscaleUrl: PropTypes.string,
-  activeProviders: PropTypes.array,
-  hasActiveProviders: PropTypes.bool,
-  modelAliases: PropTypes.object,
-  ccFilterNaming: PropTypes.bool,
-  onStatusUpdate: PropTypes.func,
-};

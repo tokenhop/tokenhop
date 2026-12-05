@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import useShellStatus from "@/shared/hooks/useShellStatus";
 import SidebarNav from "./SidebarNav";
@@ -90,8 +89,3 @@ export default function Sidebar({ onClose, inDrawer = false }) {
     </aside>
   );
 }
-
-Sidebar.propTypes = {
-  onClose: PropTypes.func,
-  inDrawer: PropTypes.bool,
-};

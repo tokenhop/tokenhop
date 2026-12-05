@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { getDefaultPricing } from "open-sse/providers/pricing.js";
 import Modal, { ConfirmDialog } from "./Modal";
 import Button from "./Button";
@@ -173,12 +172,6 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
   );
 }
 
-PricingModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSave: PropTypes.func,
-};
-
 function ProviderPricingTable({ provider, models, onChange }) {
   return (
     <div className="overflow-hidden rounded-lg border border-line">
@@ -232,9 +225,3 @@ function ProviderPricingTable({ provider, models, onChange }) {
     </div>
   );
 }
-
-ProviderPricingTable.propTypes = {
-  provider: PropTypes.string.isRequired,
-  models: PropTypes.object.isRequired,
-  onChange: PropTypes.func.isRequired,
-};

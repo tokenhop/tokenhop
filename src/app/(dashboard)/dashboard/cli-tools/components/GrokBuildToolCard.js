@@ -5,7 +5,6 @@ import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -327,5 +326,3 @@ export default function GrokBuildToolCard({
     </>
   );
 }
-
-GrokBuildToolCard.propTypes = setupCardPropTypes;

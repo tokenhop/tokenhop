@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "../Button";
 
 /** Shared success/error heroes for OAuth-family modals. */
@@ -50,13 +49,3 @@ export default function OAuthResultStep({
     </div>
   );
 }
-
-OAuthResultStep.propTypes = {
-  status: PropTypes.oneOf(["success", "error"]).isRequired,
-  providerName: PropTypes.string,
-  /** Overrides the default success sentence. */
-  successMessage: PropTypes.string,
-  error: PropTypes.string,
-  onRetry: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

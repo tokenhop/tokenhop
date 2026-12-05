@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -91,19 +90,6 @@ export function AddConnectionButtons({
     </>
   );
 }
-
-AddConnectionButtons.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  isCompatible: PropTypes.bool.isRequired,
-  hasDualAuthModes: PropTypes.bool.isRequired,
-  labels: PropTypes.object.isRequired,
-  onOAuth: PropTypes.func.isRequired,
-  onApiKey: PropTypes.func.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onCookie: PropTypes.func.isRequired,
-  onBulkCodex: PropTypes.func.isRequired,
-  onBulkGrokCli: PropTypes.func.isRequired,
-};
 
 /**
  * Signal auth-flows block: OAuth variants, cookie, API key, connection edit,
@@ -307,50 +293,3 @@ export default function AuthFlows({
     </>
   );
 }
-
-AuthFlows.propTypes = {
-  workspaceId: PropTypes.string,
-  providerId: PropTypes.string.isRequired,
-  providerInfo: PropTypes.object.isRequired,
-  isCompatible: PropTypes.bool.isRequired,
-  isAnthropic: PropTypes.bool.isRequired,
-  storageAlias: PropTypes.string.isRequired,
-  displayAlias: PropTypes.string.isRequired,
-  proxyPools: PropTypes.array.isRequired,
-  connectionNames: PropTypes.array.isRequired,
-  addConnectionError: PropTypes.string,
-  selectedConnection: PropTypes.object,
-  show: PropTypes.shape({
-    oauth: PropTypes.bool.isRequired,
-    xiaomiMimo: PropTypes.bool.isRequired,
-    iflowCookie: PropTypes.bool.isRequired,
-    addApiKey: PropTypes.bool.isRequired,
-    edit: PropTypes.bool.isRequired,
-    editNode: PropTypes.bool.isRequired,
-    bulkCodex: PropTypes.bool.isRequired,
-    bulkGrokCli: PropTypes.bool.isRequired,
-    agRisk: PropTypes.bool.isRequired,
-  }).isRequired,
-  handlers: PropTypes.shape({
-    oauthSuccess: PropTypes.func.isRequired,
-    closeOAuth: PropTypes.func.isRequired,
-    closeXiaomiMimo: PropTypes.func.isRequired,
-    iflowCookieSuccess: PropTypes.func.isRequired,
-    closeIflowCookie: PropTypes.func.isRequired,
-    saveApiKey: PropTypes.func.isRequired,
-    refreshConnections: PropTypes.func.isRequired,
-    closeAddApiKey: PropTypes.func.isRequired,
-    updateConnection: PropTypes.func.isRequired,
-    closeEdit: PropTypes.func.isRequired,
-    compatibleNode: PropTypes.object,
-    updateNode: PropTypes.func.isRequired,
-    closeEditNode: PropTypes.func.isRequired,
-    saveCustomModel: PropTypes.func.isRequired,
-    closeAddCustomModel: PropTypes.func.isRequired,
-    closeBulkCodex: PropTypes.func.isRequired,
-    closeBulkGrokCli: PropTypes.func.isRequired,
-    closeAgRisk: PropTypes.func.isRequired,
-    confirmAgRisk: PropTypes.func.isRequired,
-  }).isRequired,
-  models: PropTypes.object.isRequired,
-};

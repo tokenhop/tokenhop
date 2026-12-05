@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { useSearchParams } from "next/navigation";
 import { Card, CopyField } from "@/shared/components";
 
@@ -60,11 +59,6 @@ function CallbackStatus({ state, children }) {
     </main>
   );
 }
-
-CallbackStatus.propTypes = {
-  state: PropTypes.oneOf(Object.keys(STATE_VIEWS)).isRequired,
-  children: PropTypes.node,
-};
 
 /**
  * OAuth Callback Page Content

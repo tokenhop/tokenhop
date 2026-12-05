@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import NumberStepper from "@/shared/components/NumberStepper";
@@ -29,8 +28,6 @@ function FieldError({ error }) {
   );
 }
 
-FieldError.propTypes = { error: PropTypes.string };
-
 const toNumber = (raw) => {
   if (raw === "") return undefined;
   const n = Number(raw);
@@ -47,13 +44,6 @@ function Group({ title, description, children, error }) {
     </div>
   );
 }
-
-Group.propTypes = {
-  title: PropTypes.node.isRequired,
-  description: PropTypes.node,
-  children: PropTypes.node,
-  error: PropTypes.string,
-};
 
 /**
  * Reliability section (YAN-311): retries per upstream status, cooldowns,
@@ -292,8 +282,3 @@ export default function ReliabilitySection({ settings, onSettingsChange }) {
     </div>
   );
 }
-
-ReliabilitySection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-};

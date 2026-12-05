@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, IconButton, StatusPill, Callout } from "@/shared/components";
 import { isNewKey, isKeyExpired } from "../endpointLogic";
@@ -53,17 +52,6 @@ export function CreatedBanner({ banner, copiedId, copyError, onCopy, onDismiss }
   );
 }
 
-CreatedBanner.propTypes = {
-  banner: PropTypes.shape({
-    keyName: PropTypes.string.isRequired,
-    plainKey: PropTypes.string.isRequired,
-  }).isRequired,
-  copiedId: PropTypes.string,
-  copyError: PropTypes.string,
-  onCopy: PropTypes.func.isRequired,
-  onDismiss: PropTypes.func.isRequired,
-};
-
 function KeyStatusTags({ apiKey }) {
   return (
     <>
@@ -95,16 +83,6 @@ function KeyStatusTags({ apiKey }) {
     </>
   );
 }
-
-KeyStatusTags.propTypes = {
-  apiKey: PropTypes.shape({
-    isActive: PropTypes.bool,
-    createdAt: PropTypes.string,
-    type: PropTypes.string,
-    legacy: PropTypes.oneOfType([PropTypes.bool, PropTypes.number]),
-    expiresAt: PropTypes.string,
-  }).isRequired,
-};
 
 /**
  * Inline rename control for one key row. Enter saves, Escape cancels; the
@@ -232,22 +210,6 @@ export function KeyName({
   );
 }
 
-KeyName.propTypes = {
-  apiKey: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    isActive: PropTypes.bool,
-    createdAt: PropTypes.string,
-  }).isRequired,
-  editing: PropTypes.bool.isRequired,
-  setEditingId: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  onRenameKey: PropTypes.func.isRequired,
-  clearRenameError: PropTypes.func.isRequired,
-  canRename: PropTypes.bool,
-};
-
 /**
  * One-time migration notice for hashed storage: keys keep working, but only
  * the prefix shows from now on. Authority is the server-side spec214 flag in
@@ -285,13 +247,3 @@ export function MigrationNotice({ notice }) {
     </div>
   );
 }
-
-MigrationNotice.propTypes = {
-  notice: PropTypes.shape({
-    visible: PropTypes.bool.isRequired,
-    canDismiss: PropTypes.bool.isRequired,
-    dismissing: PropTypes.bool.isRequired,
-    error: PropTypes.string,
-    dismiss: PropTypes.func.isRequired,
-  }).isRequired,
-};

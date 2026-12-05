@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Tabs from "./Tabs";
 import SegmentedControl from "./SegmentedControl";
@@ -174,33 +173,3 @@ export default function ManualConfigModal({
     </Modal>
   );
 }
-
-const configShape = PropTypes.shape({
-  file: PropTypes.string.isRequired,
-  format: PropTypes.string,
-  mode: PropTypes.oneOf(["merge-keys", "replace-file", "create-file"]),
-  note: PropTypes.string,
-  content: PropTypes.string.isRequired,
-});
-
-CopyButton.propTypes = {
-  text: PropTypes.string.isRequired,
-  id: PropTypes.string.isRequired,
-  copyState: PropTypes.object.isRequired,
-  children: PropTypes.node.isRequired,
-  variant: PropTypes.string,
-};
-
-FilePanel.propTypes = {
-  config: configShape.isRequired,
-  path: PropTypes.string.isRequired,
-  copyState: PropTypes.object.isRequired,
-  idPrefix: PropTypes.string.isRequired,
-};
-
-ManualConfigModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  title: PropTypes.string,
-  configs: PropTypes.arrayOf(configShape),
-};

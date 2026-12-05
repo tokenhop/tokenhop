@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -286,5 +285,3 @@ export default function CodexToolCard({
     </>
   );
 }
-
-CodexToolCard.propTypes = setupCardPropTypes;

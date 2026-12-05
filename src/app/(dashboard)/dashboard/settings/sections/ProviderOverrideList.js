@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { SettingsScopeContext } from "@/shared/hooks/settingsScopeContext";
 import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
@@ -319,8 +318,3 @@ export default function ProviderOverrideList({ overrides, onOverridesChange }) {
     </div>
   );
 }
-
-ProviderOverrideList.propTypes = {
-  overrides: PropTypes.object.isRequired,
-  onOverridesChange: PropTypes.func,
-};

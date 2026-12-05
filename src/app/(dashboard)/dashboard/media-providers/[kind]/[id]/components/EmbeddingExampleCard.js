@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Card, IconButton, Callout } from "@/shared/components";
 import { getProviderAlias, isCustomEmbeddingProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
@@ -296,8 +295,3 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
     </Card>
   );
 }
-
-EmbeddingExampleCard.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  customAlias: PropTypes.string,
-};

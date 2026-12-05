@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -505,7 +504,3 @@ export default function EndpointPageClient({ machineId: _machineId }) {
     </div>
   );
 }
-
-EndpointPageClient.propTypes = {
-  machineId: PropTypes.string.isRequired,
-};

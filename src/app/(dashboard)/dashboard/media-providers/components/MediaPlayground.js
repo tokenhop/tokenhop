@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Card, Field, SegmentedControl, Select, Callout } from "@/shared/components";
 import { MEDIA_PROVIDER_KINDS, resolveProviderId } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -365,9 +364,3 @@ export function MediaPlayground({ kind, connections = [], className = "" }) {
     </Card>
   );
 }
-
-MediaPlayground.propTypes = {
-  kind: PropTypes.string.isRequired,
-  connections: PropTypes.array,
-  className: PropTypes.string,
-};

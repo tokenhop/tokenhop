@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Button from "./Button";
 import Callout from "./Callout";
@@ -53,13 +52,6 @@ function PreviewItem({ icon, conflict, issue, labels }) {
     </li>
   );
 }
-
-PreviewItem.propTypes = {
-  icon: PropTypes.string.isRequired,
-  conflict: PropTypes.bool.isRequired,
-  issue: PropTypes.object.isRequired,
-  labels: PropTypes.instanceOf(Map).isRequired,
-};
 
 /**
  * Shared move-items-between-workspaces dialog (YAN-701). Reuses Modal.
@@ -390,36 +382,3 @@ export default function MoveToWorkspaceDialog({
     </Modal>
   );
 }
-
-MoveToWorkspaceDialog.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  /** accountView(status) — supplies target list and capability checks. */
-  view: PropTypes.shape({
-    active: PropTypes.bool,
-    workspaces: PropTypes.array,
-    can: PropTypes.func,
-  }),
-  sourceWorkspaceId: PropTypes.string,
-  sourceName: PropTypes.string,
-  /** [{ type, id, label? }]; id per type contract (alias name, customModel key, providerAlias). */
-  items: PropTypes.arrayOf(
-    PropTypes.shape({
-      type: PropTypes.oneOf([
-        "connection",
-        "node",
-        "combo",
-        "alias",
-        "customModel",
-        "disabledModel",
-        "apiKey",
-      ]).isRequired,
-      id: PropTypes.string.isRequired,
-      label: PropTypes.string,
-    }),
-  ).isRequired,
-  /** Called with the server `moved` list after success; caller refreshes. */
-  onMoved: PropTypes.func,
-  successFocusRef: PropTypes.shape({ current: PropTypes.any }),
-  returnFocusRef: PropTypes.shape({ current: PropTypes.any }),
-};

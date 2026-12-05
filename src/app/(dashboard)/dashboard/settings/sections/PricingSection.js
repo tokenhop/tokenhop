@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import StatTile from "@/shared/components/StatTile";
@@ -161,8 +160,3 @@ export default function PricingSection({ modalOpen, onModalChange }) {
     </div>
   );
 }
-
-PricingSection.propTypes = {
-  modalOpen: PropTypes.bool,
-  onModalChange: PropTypes.func,
-};

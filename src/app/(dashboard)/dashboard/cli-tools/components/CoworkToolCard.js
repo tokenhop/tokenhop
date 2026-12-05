@@ -13,7 +13,6 @@ import {
   useSetupSettings,
   asList,
   asObjectList,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   ApiKeySelect,
@@ -598,5 +597,3 @@ export default function CoworkToolCard({
     </>
   );
 }
-
-CoworkToolCard.propTypes = setupCardPropTypes;

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import { formatPlanTier } from "@/shared/constants/accountStrategies";
@@ -51,13 +50,3 @@ export default function WeightedConnectionFields({
     </>
   );
 }
-
-WeightedConnectionFields.propTypes = {
-  planOptions: PropTypes.object,
-  planTier: PropTypes.string.isRequired,
-  onPlanTierChange: PropTypes.func.isRequired,
-  autoPlanLabel: PropTypes.string.isRequired,
-  weight: PropTypes.string.isRequired,
-  onWeightChange: PropTypes.func.isRequired,
-  weightError: PropTypes.string,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import PropTypes from "prop-types";
 import { Button, Card, Callout } from "@/shared/components";
 import { getProviderAlias } from "@/shared/constants/providers";
 import { getModelKind } from "@/shared/constants/models";
@@ -343,7 +342,3 @@ export function SttExampleCard({ providerId }) {
     </Card>
   );
 }
-
-SttExampleCard.propTypes = {
-  providerId: PropTypes.string.isRequired,
-};

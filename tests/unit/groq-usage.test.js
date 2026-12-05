@@ -10,7 +10,7 @@ import {
   USAGE_SUPPORTED_PROVIDERS,
   USAGE_APIKEY_PROVIDERS,
 } from "../../src/shared/constants/providers.js";
-import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/quota/lib/quotaUtils.js";
+import { parseQuotaData } from "open-sse/services/usage/parseQuotaData.js";
 
 const MODELS_URL = "https://api.groq.com/openai/v1/models";
 

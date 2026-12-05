@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { IconButton } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { maskPreviewApiKey } from "@/shared/constants/previewAuth";
@@ -177,36 +176,3 @@ export function TtsExampleForm({
     </>
   );
 }
-
-TtsExampleForm.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  config: PropTypes.object.isRequired,
-  apiKey: PropTypes.string,
-  connectionCount: PropTypes.number,
-  endpoint: PropTypes.string,
-  tunnelEndpoint: PropTypes.string,
-  useTunnel: PropTypes.bool,
-  onToggleTunnel: PropTypes.func.isRequired,
-  selectedModel: PropTypes.string,
-  onSelectModel: PropTypes.func.isRequired,
-  languageHint: PropTypes.string,
-  onSelectLanguageHint: PropTypes.func.isRequired,
-  selectedLang: PropTypes.string,
-  languages: PropTypes.array,
-  onOpenLanguageModal: PropTypes.func.isRequired,
-  countryVoices: PropTypes.array,
-  selectedVoice: PropTypes.string,
-  onSelectVoice: PropTypes.func.isRequired,
-  voiceId: PropTypes.string,
-  onChangeVoiceId: PropTypes.func.isRequired,
-  input: PropTypes.string,
-  onInputChange: PropTypes.func.isRequired,
-  style: PropTypes.string,
-  onStyleChange: PropTypes.func.isRequired,
-  responseFormat: PropTypes.string,
-  onResponseFormatChange: PropTypes.func.isRequired,
-  curlSnippet: PropTypes.string.isRequired,
-  running: PropTypes.bool,
-  canRun: PropTypes.bool,
-  onRun: PropTypes.func.isRequired,
-};

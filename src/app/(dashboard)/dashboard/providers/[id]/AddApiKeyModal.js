@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import PropTypes from "prop-types";
 import { withWorkspace } from "../connectTarget";
 import { Badge, Button, Callout, Input, Modal, Select, StatusPill } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
@@ -568,27 +567,3 @@ export default function AddApiKeyModal({
     </Modal>
   );
 }
-
-AddApiKeyModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  provider: PropTypes.string,
-  providerName: PropTypes.string,
-  isCompatible: PropTypes.bool,
-  isAnthropic: PropTypes.bool,
-  authType: PropTypes.string,
-  authHint: PropTypes.string,
-  website: PropTypes.string,
-  proxyPools: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string,
-      name: PropTypes.string,
-    }),
-  ),
-  error: PropTypes.string,
-  existingNames: PropTypes.arrayOf(PropTypes.string),
-  onSave: PropTypes.func.isRequired,
-  onBulkDone: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-  workspaceId: PropTypes.string,
-  targetField: PropTypes.node,
-};

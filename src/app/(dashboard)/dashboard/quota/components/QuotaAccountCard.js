@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getAccountStatus } from "../quotaSummary";
 import { getConnectionLabel, getConnectionSecondaryLabel } from "../quotaLabels";
@@ -249,40 +248,5 @@ function QuotaAccountCard({
     </Card>
   );
 }
-
-QuotaAccountCard.propTypes = {
-  connection: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    provider: PropTypes.string.isRequired,
-    name: PropTypes.string,
-    email: PropTypes.string,
-    displayName: PropTypes.string,
-    isActive: PropTypes.bool,
-    authType: PropTypes.string,
-  }).isRequired,
-  quotas: PropTypes.arrayOf(PropTypes.object).isRequired,
-  cachedQuotas: PropTypes.arrayOf(PropTypes.object),
-  cachedUpdatedAt: PropTypes.string,
-  cachedStale: PropTypes.bool,
-  hiddenQuotaRows: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  message: PropTypes.string,
-  rowBusy: PropTypes.bool,
-  autoPing: PropTypes.bool,
-  canAutoPing: PropTypes.bool,
-  codexResetCredits: PropTypes.number,
-  canResetCodex: PropTypes.bool,
-  quotaSortLabel: PropTypes.bool,
-  onRefresh: PropTypes.func.isRequired,
-  onEdit: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  onToggleAutoPing: PropTypes.func.isRequired,
-  onResetCodex: PropTypes.func.isRequired,
-  onViewCodexCredits: PropTypes.func.isRequired,
-  onHideQuota: PropTypes.func,
-  onShowQuota: PropTypes.func,
-};
 
 export default memo(QuotaAccountCard);

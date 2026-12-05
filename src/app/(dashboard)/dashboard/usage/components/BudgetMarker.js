@@ -2,7 +2,6 @@
 
 // Budget state pill shared by Usage > Budgets and the Home budget tile
 // (YAN-1833), so both surfaces mark the same row the same way.
-import PropTypes from "prop-types";
 import StatusPill from "@/shared/components/StatusPill";
 import { isOverCap } from "../lib/budgetMeter";
 
@@ -35,8 +34,3 @@ export default function BudgetMarker({ budget, limits }) {
   }
   return null;
 }
-
-BudgetMarker.propTypes = {
-  budget: PropTypes.object.isRequired,
-  limits: PropTypes.arrayOf(PropTypes.object).isRequired,
-};

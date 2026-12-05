@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Callout from "../Callout";
 import Input from "../Input";
 import Textarea from "../Textarea";
@@ -59,17 +58,6 @@ export function KiroTokenImport({
   );
 }
 
-KiroTokenImport.propTypes = {
-  autoDetecting: PropTypes.bool.isRequired,
-  autoDetected: PropTypes.bool.isRequired,
-  refreshToken: PropTypes.string.isRequired,
-  onRefreshToken: PropTypes.func.isRequired,
-  error: PropTypes.string,
-  importing: PropTypes.bool.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  onBack: PropTypes.func.isRequired,
-};
-
 /** CLIProxyAPI external_idp JSON import. */
 export function KiroCliProxyImport({ json, onJson, error, importing, onSubmit, onBack }) {
   return (
@@ -97,12 +85,3 @@ export function KiroCliProxyImport({ json, onJson, error, importing, onSubmit, o
     </div>
   );
 }
-
-KiroCliProxyImport.propTypes = {
-  json: PropTypes.string.isRequired,
-  onJson: PropTypes.func.isRequired,
-  error: PropTypes.string,
-  importing: PropTypes.bool.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  onBack: PropTypes.func.isRequired,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Card } from "@/shared/components";
 import { useGenericExample } from "./useGenericExample";
 import { GenericExampleForm } from "./GenericExampleForm";
@@ -125,8 +124,3 @@ export function GenericExampleCard({ providerId, kind }) {
     </Card>
   );
 }
-
-GenericExampleCard.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  kind: PropTypes.string.isRequired,
-};

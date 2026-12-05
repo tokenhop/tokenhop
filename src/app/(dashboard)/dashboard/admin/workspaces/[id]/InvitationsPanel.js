@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
 import {
   Button,
@@ -64,11 +63,6 @@ function InviteBanner({ link, onDismiss }) {
     </div>
   );
 }
-
-InviteBanner.propTypes = {
-  link: PropTypes.string.isRequired,
-  onDismiss: PropTypes.func.isRequired,
-};
 
 /**
  * Invitation list and create form. Raw token handling: the POST response
@@ -245,8 +239,3 @@ export default function InvitationsPanel({ workspaceId, onTerminal }) {
     </Card>
   );
 }
-
-InvitationsPanel.propTypes = {
-  workspaceId: PropTypes.string.isRequired,
-  onTerminal: PropTypes.func.isRequired,
-};

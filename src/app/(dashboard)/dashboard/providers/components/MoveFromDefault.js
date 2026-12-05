@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Callout, Checkbox, Modal, MoveToWorkspaceDialog } from "@/shared/components";
 import { Spinner } from "@/shared/components/Loading";
 import { moveCapabilities } from "@/shared/utils/workspaceMove";
@@ -152,9 +151,3 @@ export default function MoveFromDefault({ view, onMoved }) {
     </>
   );
 }
-
-MoveFromDefault.propTypes = {
-  /** accountView(status). */
-  view: PropTypes.object,
-  onMoved: PropTypes.func,
-};

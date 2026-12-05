@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
@@ -64,17 +63,12 @@ function scrubReturnQuery() {
 }
 
 /** Linked SSO providers: `list` ("oidc"/"saml"), load `status`, and `retry`. */
-export const providersShape = PropTypes.shape({
-  list: PropTypes.arrayOf(PropTypes.string).isRequired,
-  status: PropTypes.oneOf(["loading", "ready", "failed"]).isRequired,
-  retry: PropTypes.func,
-});
 export const NO_PROVIDERS = { list: [], status: "ready", retry: () => {} };
 
 /**
  * Fresh single sign-on for backups (YAN-1012).
  *
- * - `providers`: linked SSO providers (`providersShape`); an empty `list`
+ * - `providers`: linked SSO providers; an empty `list`
  *   hides the option, `status` tells loading/failed apart from "none linked".
  * - `returned`: the provider round trip result, consumed exactly once (the ref
  *   survives the dev StrictMode double effect): `{ action, workspaceId,
@@ -220,14 +214,6 @@ export function ChooseFileAgain({ title, verified, error, onFile, onClose }) {
   );
 }
 
-ChooseFileAgain.propTypes = {
-  title: PropTypes.string.isRequired,
-  verified: PropTypes.bool,
-  error: PropTypes.string,
-  onFile: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-};
-
 /** One list of users from an import mismatch diff. */
 export function DiffList({ title, entries, variant }) {
   if (!entries.length) return null;
@@ -253,9 +239,3 @@ export function DiffList({ title, entries, variant }) {
     </div>
   );
 }
-
-DiffList.propTypes = {
-  title: PropTypes.string.isRequired,
-  entries: PropTypes.array.isRequired,
-  variant: PropTypes.string,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { Button, Card, Callout, Checkbox, EmptyState, Input, Select } from "@/shared/components";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -419,25 +418,3 @@ export default function ModelsSection({
     </Card>
   );
 }
-
-ModelsSection.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  storageAlias: PropTypes.string.isRequired,
-  displayAlias: PropTypes.string.isRequired,
-  isLiveCatalog: PropTypes.bool.isRequired,
-  isCompatible: PropTypes.bool.isRequired,
-  isAnthropic: PropTypes.bool.isRequired,
-  isFreeNoAuth: PropTypes.bool.isRequired,
-  connections: PropTypes.array.isRequired,
-  catalogModels: PropTypes.array.isRequired,
-  staticModels: PropTypes.array.isRequired,
-  liveError: PropTypes.string,
-  liveFallback: PropTypes.bool,
-  refreshLive: PropTypes.func,
-  models: PropTypes.object.isRequired,
-  compatibleSection: PropTypes.node,
-  onDisableAll: PropTypes.func.isRequired,
-  kind: PropTypes.string,
-  title: PropTypes.string,
-  headingRef: PropTypes.shape({ current: PropTypes.any }),
-};

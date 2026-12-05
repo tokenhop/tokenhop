@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ACTIVE } from "@/shared/brand";
@@ -79,8 +78,6 @@ function RemoteInterceptSteps({ member = false }) {
     </section>
   );
 }
-
-RemoteInterceptSteps.propTypes = { member: PropTypes.bool };
 
 function InterceptToolsSection({ tools, onRetry }) {
   const localOnly = useCliAccessStore((s) => s.localOnly);
@@ -199,14 +196,3 @@ function InterceptToolsSection({ tools, onRetry }) {
     </section>
   );
 }
-
-InterceptToolsSection.propTypes = {
-  tools: PropTypes.array,
-  onRetry: PropTypes.func.isRequired,
-};
-
-InterceptTools.propTypes = {
-  tools: PropTypes.arrayOf(
-    PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])).isRequired,
-  ),
-};

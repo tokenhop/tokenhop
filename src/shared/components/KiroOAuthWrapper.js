@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import PropTypes from "prop-types";
 import OAuthModal from "./OAuthModal";
 import KiroAuthModal from "./KiroAuthModal";
 import KiroSocialOAuthModal from "./KiroSocialOAuthModal";
@@ -104,13 +103,3 @@ export default function KiroOAuthWrapper({
 
   return null;
 }
-
-KiroOAuthWrapper.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  providerInfo: PropTypes.shape({
-    name: PropTypes.string,
-  }),
-  workspaceId: PropTypes.string,
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { Button, Callout, Checkbox, Input, Select } from "@/shared/components";
 import Modal from "@/shared/components/Modal";
@@ -208,15 +207,3 @@ export default function DeleteWorkspaceDialog({
     </Modal>
   );
 }
-
-DeleteWorkspaceDialog.propTypes = {
-  workspace: PropTypes.shape({ id: PropTypes.string.isRequired, name: PropTypes.string.isRequired })
-    .isRequired,
-  ssoProof: PropTypes.string,
-  grantBudgetsElsewhere: PropTypes.number,
-  requireSso: PropTypes.bool,
-  initialError: PropTypes.string,
-  onClose: PropTypes.func.isRequired,
-  onProofSpent: PropTypes.func.isRequired,
-  onDeleted: PropTypes.func.isRequired,
-};

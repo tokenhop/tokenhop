@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Fragment, useRef, useState } from "react";
 import {
   Card,
@@ -446,60 +445,3 @@ export default function ApiKeysCard({
     </Card>
   );
 }
-
-ApiKeysCard.propTypes = {
-  headingRef: PropTypes.shape({ current: PropTypes.any }),
-  keys: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-      key: PropTypes.string,
-      prefix: PropTypes.string,
-      type: PropTypes.string,
-      userId: PropTypes.string,
-      legacy: PropTypes.oneOfType([PropTypes.bool, PropTypes.number]),
-      allowedModels: PropTypes.arrayOf(PropTypes.string),
-      allowedCombos: PropTypes.arrayOf(PropTypes.string),
-      expiresAt: PropTypes.string,
-      isActive: PropTypes.bool,
-      createdAt: PropTypes.string,
-      lastUsed: PropTypes.string,
-      requestsToday: PropTypes.number,
-    }),
-  ).isRequired,
-  requireApiKey: PropTypes.bool.isRequired,
-  onToggleRequireApiKey: PropTypes.func.isRequired,
-  onCreateKey: PropTypes.func.isRequired,
-  createdBanner: PropTypes.shape({
-    keyName: PropTypes.string.isRequired,
-    plainKey: PropTypes.string.isRequired,
-  }),
-  onDismissBanner: PropTypes.func.isRequired,
-  onCopy: PropTypes.func.isRequired,
-  copiedId: PropTypes.string,
-  copyError: PropTypes.string,
-  visibleIds: PropTypes.instanceOf(Set).isRequired,
-  onToggleVisibility: PropTypes.func.isRequired,
-  togglingId: PropTypes.string,
-  onToggleKey: PropTypes.func.isRequired,
-  deletingId: PropTypes.string,
-  onDeleteKey: PropTypes.func.isRequired,
-  onRenameKey: PropTypes.func.isRequired,
-  renamingId: PropTypes.string,
-  renameErrors: PropTypes.objectOf(PropTypes.string).isRequired,
-  clearRenameError: PropTypes.func.isRequired,
-  loading: PropTypes.bool.isRequired,
-  hashedMode: PropTypes.bool,
-  canCreate: PropTypes.bool,
-  canManage: PropTypes.bool,
-  currentUserId: PropTypes.string,
-  workspaceId: PropTypes.string,
-  onMoved: PropTypes.func,
-  migrationNotice: PropTypes.shape({
-    visible: PropTypes.bool.isRequired,
-    canDismiss: PropTypes.bool.isRequired,
-    dismissing: PropTypes.bool.isRequired,
-    error: PropTypes.string,
-    dismiss: PropTypes.func.isRequired,
-  }),
-};

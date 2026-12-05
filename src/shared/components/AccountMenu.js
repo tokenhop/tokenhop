@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { translate } from "@/i18n/runtime";
 import Popover from "./Popover";
 import Badge from "./Badge";
@@ -132,12 +131,3 @@ export default function AccountMenu({ view }) {
     </>
   );
 }
-
-AccountMenu.propTypes = {
-  view: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    email: PropTypes.string,
-    roleLabel: PropTypes.string.isRequired,
-    loginMethod: PropTypes.string.isRequired,
-  }).isRequired,
-};

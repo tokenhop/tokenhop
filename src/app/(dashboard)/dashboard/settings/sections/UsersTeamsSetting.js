@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import SettingRow from "@/shared/components/SettingRow";
 import Toggle from "@/shared/components/Toggle";
@@ -48,8 +47,6 @@ function Line({ children, tone = "muted" }) {
   );
 }
 
-Line.propTypes = { children: PropTypes.node, tone: PropTypes.oneOf(["muted", "warn"]) };
-
 function TurnOnMessage() {
   return (
     <>
@@ -90,12 +87,6 @@ function TurnOffMessage({ othersAffected, activeUsers, sharedWorkspaces }) {
     </>
   );
 }
-
-TurnOffMessage.propTypes = {
-  othersAffected: PropTypes.bool,
-  activeUsers: PropTypes.number,
-  sharedWorkspaces: PropTypes.number,
-};
 
 /**
  * "Users & teams" instance switch (YAN-1547). GET /api/settings only sends
@@ -205,8 +196,3 @@ export default function UsersTeamsSetting({ settings, onSaved }) {
     </>
   );
 }
-
-UsersTeamsSetting.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSaved: PropTypes.func,
-};

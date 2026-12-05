@@ -8,7 +8,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  setupCardPropTypes,
   resolveApiKey,
   manualApiKey,
   toManualConfigs,
@@ -312,5 +311,3 @@ export default function CopilotToolCard({
     </>
   );
 }
-
-CopilotToolCard.propTypes = setupCardPropTypes;

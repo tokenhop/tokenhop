@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import PropTypes from "prop-types";
 import CountUp from "@/shared/components/CountUp";
 import StatTile from "@/shared/components/StatTile";
 import { Skeleton } from "@/shared/components/Loading";
@@ -155,14 +154,5 @@ function UsageStatsCards({
     </div>
   );
 }
-
-UsageStatsCards.propTypes = {
-  stats: PropTypes.object,
-  loading: PropTypes.bool,
-  previous: PropTypes.object,
-  currentTotals: PropTypes.object,
-  buckets: PropTypes.array,
-  period: PropTypes.string.isRequired,
-};
 
 export default memo(UsageStatsCards);

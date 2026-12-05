@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Modal } from "@/shared/components";
 import { getConnectionLabel } from "../lib/quotaUtils";
 import { formatCreditDate, formatTimeRemaining } from "../lib/resetCreditFormat";
@@ -74,13 +73,3 @@ export default function ResetCreditsDialog({ state, onClose }) {
     </Modal>
   );
 }
-
-ResetCreditsDialog.propTypes = {
-  state: PropTypes.shape({
-    connection: PropTypes.object,
-    loading: PropTypes.bool,
-    error: PropTypes.string,
-    data: PropTypes.shape({ credits: PropTypes.array, availableCount: PropTypes.number }),
-  }),
-  onClose: PropTypes.func.isRequired,
-};

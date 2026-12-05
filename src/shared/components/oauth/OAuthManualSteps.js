@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "../Button";
 import CopyField from "../CopyField";
 import Input from "../Input";
@@ -73,13 +72,3 @@ export default function OAuthManualSteps({
     </div>
   );
 }
-
-OAuthManualSteps.propTypes = {
-  provider: PropTypes.string.isRequired,
-  authUrl: PropTypes.string,
-  callbackUrl: PropTypes.string.isRequired,
-  onCallbackUrlChange: PropTypes.func.isRequired,
-  placeholder: PropTypes.string.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  onCancel: PropTypes.func.isRequired,
-};

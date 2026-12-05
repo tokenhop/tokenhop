@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import CardLink from "@/shared/components/CardLink";
 import Meter from "@/shared/components/Meter";
@@ -81,12 +80,6 @@ export default function BudgetWatch({ budgets, loading, error }) {
     </ul>
   );
 }
-
-BudgetWatch.propTypes = {
-  budgets: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-};
 
 /** True when the tile has rows to render (hidden while loading, on error, or empty). */
 export const hasBudgetsToShow = ({ budgets, loading, error }) =>

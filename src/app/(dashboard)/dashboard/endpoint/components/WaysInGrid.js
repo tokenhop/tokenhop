@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import {
   Card,
@@ -11,39 +10,6 @@ import {
   StatusPill,
   Skeleton,
 } from "@/shared/components";
-
-const tunnelShape = PropTypes.shape({
-  checking: PropTypes.bool,
-  enabled: PropTypes.bool,
-  reachable: PropTypes.bool,
-  everReachable: PropTypes.bool,
-  url: PropTypes.string,
-  publicUrl: PropTypes.string,
-  loading: PropTypes.bool,
-  progress: PropTypes.string,
-  status: PropTypes.shape({
-    type: PropTypes.string,
-    message: PropTypes.string,
-  }),
-  canEnable: PropTypes.bool,
-  gateNote: PropTypes.string,
-});
-
-const tailscaleShape = PropTypes.shape({
-  enabled: PropTypes.bool,
-  reachable: PropTypes.bool,
-  everReachable: PropTypes.bool,
-  url: PropTypes.string,
-  loading: PropTypes.bool,
-  progress: PropTypes.string,
-  status: PropTypes.shape({
-    type: PropTypes.string,
-    message: PropTypes.string,
-  }),
-  authUrl: PropTypes.string,
-  authLabel: PropTypes.string,
-  installed: PropTypes.bool, // null = still checking, false = not installed
-});
 
 /**
  * Local-only way in: always on while tokenhop runs.
@@ -69,10 +35,6 @@ function LocalWay({ localUrl }) {
     </Card>
   );
 }
-
-LocalWay.propTypes = {
-  localUrl: PropTypes.string.isRequired,
-};
 
 /**
  * Cloudflare Tunnel way in. States in priority order: loading → connected →
@@ -157,13 +119,6 @@ function TunnelWay({ tunnel, onEnableTunnel, onStopTunnel, onDisableTunnel }) {
     </Card>
   );
 }
-
-TunnelWay.propTypes = {
-  tunnel: tunnelShape.isRequired,
-  onEnableTunnel: PropTypes.func.isRequired,
-  onStopTunnel: PropTypes.func.isRequired,
-  onDisableTunnel: PropTypes.func.isRequired,
-};
 
 /**
  * Tailscale Funnel way in. Mirrors the tunnel states, plus an inline auth
@@ -261,14 +216,6 @@ function TailscaleWay({ tailscale, onConnect, onDisconnect, onInstall, onStop })
   );
 }
 
-TailscaleWay.propTypes = {
-  tailscale: tailscaleShape.isRequired,
-  onConnect: PropTypes.func.isRequired,
-  onDisconnect: PropTypes.func.isRequired,
-  onInstall: PropTypes.func.isRequired,
-  onStop: PropTypes.func.isRequired,
-};
-
 /**
  * Three ways into the endpoint: local, Cloudflare Tunnel, Tailscale Funnel.
  * All state arrives via props — no fetching here; the parent wires data and
@@ -327,19 +274,5 @@ export default function WaysInGrid({
     </div>
   );
 }
-
-WaysInGrid.propTypes = {
-  localUrl: PropTypes.string.isRequired,
-  tunnel: tunnelShape.isRequired,
-  tailscale: tailscaleShape.isRequired,
-  onEnableTunnel: PropTypes.func.isRequired,
-  onStopTunnel: PropTypes.func.isRequired,
-  onDisableTunnel: PropTypes.func.isRequired,
-  onConnectTailscale: PropTypes.func.isRequired,
-  onDisableTailscale: PropTypes.func.isRequired,
-  onInstallTailscale: PropTypes.func.isRequired,
-  onStopTailscale: PropTypes.func.isRequired,
-  showRemote: PropTypes.bool,
-};
 
 export { WaysInGrid };

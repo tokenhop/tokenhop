@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
@@ -31,8 +30,6 @@ function FieldError({ error }) {
     </p>
   );
 }
-
-FieldError.propTypes = { error: PropTypes.string };
 
 /**
  * Token saver section: the same store as the Token saver page. Top-level
@@ -368,9 +365,3 @@ export default function TokenSaverSection({
     </div>
   );
 }
-
-TokenSaverSection.propTypes = {
-  settings: PropTypes.object.isRequired,
-  onSettingsChange: PropTypes.func,
-  canManageInstance: PropTypes.bool,
-};

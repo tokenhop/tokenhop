@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import PropTypes from "prop-types";
 import {
   DndContext,
   closestCenter,
@@ -484,24 +483,3 @@ export default function ConnectionsSection({
     </>
   );
 }
-
-ConnectionsSection.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  auth: PropTypes.shape({
-    isOAuth: PropTypes.bool.isRequired,
-    hasDualAuthModes: PropTypes.bool.isRequired,
-    labels: PropTypes.object.isRequired,
-  }).isRequired,
-  strategy: PropTypes.object.isRequired,
-  conn: PropTypes.object.isRequired,
-  autoPing: PropTypes.shape({
-    enabled: PropTypes.bool.isRequired,
-    connections: PropTypes.object.isRequired,
-    toggle: PropTypes.func.isRequired,
-  }).isRequired,
-  actions: PropTypes.shape({
-    addButtons: PropTypes.node.isRequired,
-    edit: PropTypes.func.isRequired,
-    notifyError: PropTypes.func.isRequired,
-  }).isRequired,
-};

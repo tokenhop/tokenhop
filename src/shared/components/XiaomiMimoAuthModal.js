@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import PropTypes from "prop-types";
 import useRemoteMember, { REMOTE_IMPORT_NOTICE } from "@/shared/hooks/useRemoteMember";
 import { withOAuthWorkspace } from "@/shared/utils/oauthWorkspace";
 import Modal from "./Modal";
@@ -20,8 +19,6 @@ function BusyHero({ title, children }) {
     </div>
   );
 }
-
-BusyHero.propTypes = { title: PropTypes.string.isRequired, children: PropTypes.node };
 
 /**
  * Xiaomi MiMo: imports credentials from the local MiMo Desktop auth.json,
@@ -233,10 +230,3 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose, worksp
     </Modal>
   );
 }
-
-XiaomiMimoAuthModal.propTypes = {
-  workspaceId: PropTypes.string,
-  isOpen: PropTypes.bool.isRequired,
-  onSuccess: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { Button, Field, Input, Modal, StatusPill, Toggle } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -121,23 +120,6 @@ export function HeadroomControls({
     </>
   );
 }
-
-HeadroomControls.propTypes = {
-  headroom: PropTypes.object.isRequired,
-  available: PropTypes.arrayOf(PropTypes.string).isRequired,
-  pendingExtras: PropTypes.arrayOf(PropTypes.string).isRequired,
-  onTogglePending: PropTypes.func.isRequired,
-  onInstall: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  onToggleActive: PropTypes.func.isRequired,
-  codeExtraOn: PropTypes.bool.isRequired,
-  mlExtraOn: PropTypes.bool.isRequired,
-  extrasLoading: PropTypes.bool.isRequired,
-  extrasError: PropTypes.string.isRequired,
-  removingExtra: PropTypes.string,
-  installLog: PropTypes.string.isRequired,
-  restartingProxy: PropTypes.bool.isRequired,
-};
 
 /**
  * Headroom status pill props from the probe payload.
@@ -333,15 +315,6 @@ export function HeadroomModal({ open, onClose, headroom, running, label, onReche
   );
 }
 
-HeadroomModal.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  headroom: PropTypes.object.isRequired,
-  running: PropTypes.bool.isRequired,
-  label: PropTypes.string.isRequired,
-  onRecheck: PropTypes.func.isRequired,
-};
-
 /**
  * Headroom status pill element.
  * @param {{ variant: string, dot: boolean, label: string }} props
@@ -353,9 +326,3 @@ export function HeadroomPill({ variant, dot, label }) {
     </StatusPill>
   );
 }
-
-HeadroomPill.propTypes = {
-  variant: PropTypes.string.isRequired,
-  dot: PropTypes.bool,
-  label: PropTypes.string.isRequired,
-};

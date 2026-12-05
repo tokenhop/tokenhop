@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Input, Modal, Select } from "@/shared/components";
 
 /**
@@ -172,30 +171,3 @@ export default function KeyCreateDialog({
     </Modal>
   );
 }
-
-KeyCreateDialog.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onCreate: PropTypes.func.isRequired,
-  newName: PropTypes.string.isRequired,
-  onNewName: PropTypes.func.isRequired,
-  createError: PropTypes.string,
-  hashedMode: PropTypes.bool,
-  canCreateService: PropTypes.bool,
-  createType: PropTypes.string,
-  onSetCreateType: PropTypes.func,
-  createModels: PropTypes.string,
-  onSetCreateModels: PropTypes.func,
-  createCombos: PropTypes.string,
-  onSetCreateCombos: PropTypes.func,
-  budgetsAvailable: PropTypes.bool,
-  createBudgetUsd: PropTypes.string,
-  onSetCreateBudgetUsd: PropTypes.func,
-  createBudgetWindow: PropTypes.string,
-  onSetCreateBudgetWindow: PropTypes.func,
-  createExpiry: PropTypes.string,
-  onSetCreateExpiry: PropTypes.func,
-  customExpiryDate: PropTypes.string,
-  onSetCustomExpiryDate: PropTypes.func,
-  creating: PropTypes.bool,
-};
