@@ -1,6 +1,6 @@
 // YAN-369 / ADR-0006: every registry entry declares `sharing` in the enum.
 // Reads the registry directory directly with fs (not registry/index.js, whose
-// import list may lag or skip entries such as devin-cli/windsurf).
+// import list may lag or skip hidden entries).
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -37,13 +37,10 @@ const PERSONAL = [
   "meta-code",
   "codebuddy-cn",
   "codebuddy-intl",
-  "trae",
-  "windsurf",
   "gemini-cli",
   "kiro",
   "opencode",
   "mimo-free",
-  "devin-cli",
   "grok-web",
   "perplexity-web",
 ];

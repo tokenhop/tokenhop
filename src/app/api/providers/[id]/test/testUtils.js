@@ -142,10 +142,7 @@ const OAUTH_TEST_CONFIG = {
   },
   // Zed auth is "<userId> <token>"; probed via fetchZedAuthenticatedUser (branch below).
   zed: {},
-  // Runtime Trae refresher has no configured endpoint; expired tokens require re-login.
-  trae: { checkExpiry: true },
   // ponytail: gRPC-only API, token presence only; add a probe if one is exposed.
-  windsurf: { tokenExists: true },
   kimchi: {
     url: KIMCHI_CONFIG.validationUrl || "https://api.cast.ai/v1/llm/openai/supported-providers",
     method: "GET",

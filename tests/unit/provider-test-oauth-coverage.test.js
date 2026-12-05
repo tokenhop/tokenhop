@@ -75,15 +75,12 @@ describe("provider connection tests for OAuth and imported keys", () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("zed-user access-token");
   });
 
-  it.each(["codebuddy-intl", "windsurf"])(
-    "does not mark unprobeable %s tokens unsupported",
-    async (provider) => {
-      const { result, updates, fetchMock } = await testConnection(connection(provider));
-      expect(result.valid).toBe(true);
-      expect(updates[0].testStatus).toBe("active");
-      expect(fetchMock).not.toHaveBeenCalled();
-    },
-  );
+  it("does not mark unprobeable CodeBuddy Intl tokens unsupported", async () => {
+    const { result, updates, fetchMock } = await testConnection(connection("codebuddy-intl"));
+    expect(result.valid).toBe(true);
+    expect(updates[0].testStatus).toBe("active");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("sends the Zed probe through the connection's relay", async () => {
     const { result, fetchMock } = await testConnection(
@@ -94,15 +91,6 @@ describe("provider connection tests for OAuth and imported keys", () => {
     expect(result.valid).toBe(true);
     expect(fetchMock.mock.calls[0][0]).toBe("https://relay.example/");
     expect(fetchMock.mock.calls[0][1].headers["x-relay-path"]).toBe("/client/users/me");
-  });
-
-  it("reports expired Trae tokens without a refresh attempt", async () => {
-    const { result, fetchMock } = await testConnection({
-      ...connection("trae"),
-      expiresAt: new Date(Date.now() - 60_000).toISOString(),
-    });
-    expect(result).toMatchObject({ valid: false, error: "Token expired" });
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("explains that ClinePass OAuth tokens cannot be used", async () => {

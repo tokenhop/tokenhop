@@ -252,7 +252,6 @@ export const ROUTE_POLICY = {
   "/api/cli-tools/cowork-mcp-tools": LOCAL_HOST,
   "/api/cli-tools/cowork-settings": LOCAL_HOST,
   "/api/cli-tools/deepseek-tui-settings": LOCAL_HOST,
-  "/api/cli-tools/devin-settings": LOCAL_HOST,
   "/api/cli-tools/droid-settings": LOCAL_HOST,
   "/api/cli-tools/grok-build-settings": LOCAL_HOST,
   "/api/cli-tools/hermes-settings": LOCAL_HOST,

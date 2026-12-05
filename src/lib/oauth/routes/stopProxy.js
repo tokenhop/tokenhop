@@ -1,13 +1,9 @@
 import { NextResponse } from "next/server";
 import {
-  stopTraeProxy,
-  stopWindsurfProxy,
   stopZedProxy,
   stopXaiProxy,
   stopCodexProxy,
   stopXiaomiMimoProxy,
-  clearTraeSessionsFor,
-  clearWindsurfSessionsFor,
   clearZedSessionsFor,
   clearXaiSessionsFor,
   clearCodexSessionsFor,
@@ -19,9 +15,7 @@ import { oauthScope } from "@/lib/oauth/scope";
 // Resolved lazily so partial module mocks (xiaomi-mimo tests) stay valid.
 const clearOwn = (provider, userId) => {
   let cleared = [];
-  if (provider === "trae") cleared = clearTraeSessionsFor(userId);
-  else if (provider === "windsurf") cleared = clearWindsurfSessionsFor(userId);
-  else if (provider === "zed") cleared = clearZedSessionsFor(userId);
+  if (provider === "zed") cleared = clearZedSessionsFor(userId);
   else if (provider === "xai") cleared = clearXaiSessionsFor(userId);
   else if (provider === "codex") cleared = clearCodexSessionsFor(userId);
   // The cleared flows are dead: drop their pending bindings too.
@@ -30,10 +24,10 @@ const clearOwn = (provider, userId) => {
 
 // GET /api/oauth/[provider]/stop-proxy - stop the loopback callback server
 export default async function stopProxy(provider, request) {
-  const supported = ["trae", "windsurf", "zed", "xai", "codex", "xiaomi-mimo"].includes(provider);
+  const supported = ["zed", "xai", "codex", "xiaomi-mimo"].includes(provider);
   if (!supported) {
     return NextResponse.json(
-      { error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" },
+      { error: "Proxy only supported for codex/xai/zed/xiaomi-mimo" },
       { status: 400 },
     );
   }
@@ -50,9 +44,7 @@ export default async function stopProxy(provider, request) {
     }
   }
 
-  if (provider === "trae") stopTraeProxy();
-  else if (provider === "windsurf") stopWindsurfProxy();
-  else if (provider === "zed") stopZedProxy();
+  if (provider === "zed") stopZedProxy();
   else if (provider === "xai") stopXaiProxy();
   else if (provider === "codex") stopCodexProxy();
   else stopXiaomiMimoProxy();

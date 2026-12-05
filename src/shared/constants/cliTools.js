@@ -558,56 +558,6 @@ export const CLI_TOOLS = {
       },
     ],
   },
-  devin: {
-    id: "devin",
-    name: "Devin CLI",
-    image: "/providers/devin-cli.webp",
-    color: "#6366F1",
-    description:
-      "Cognition Devin CLI — local binary called by the Devin CLI provider via ACP/stdio",
-    configType: "guide",
-    installUrl: "https://cli.devin.ai",
-    notes: [
-      {
-        type: "info",
-        text: "This is a local dependency, not a routed CLI. The Devin CLI provider spawns `devin acp` (full agent, DEVIN_PERMISSION_MODE=bypass) and relays its output. Set CLI_DEVIN_AGENT_TYPE=summarizer for a tool-less, text-only agent.",
-      },
-      {
-        type: "warning",
-        text: `Install the Devin CLI and run \`devin auth login\` on the machine running the ${ACTIVE.name} gateway, not the one you browse from. Without it, the provider returns a spawn error on first request.`,
-      },
-      {
-        type: "info",
-        text: "Gateway env vars: CLI_DEVIN_BIN (binary path), CLI_DEVIN_AGENT_TYPE (agent type), DEVIN_MCP_SERVERS (JSON MCP servers for the agent).",
-      },
-    ],
-    guideSteps: [
-      {
-        step: 1,
-        title: "Install Devin CLI",
-        desc: "Install via the official installer at cli.devin.ai.",
-        docsUrl: "https://cli.devin.ai",
-      },
-      {
-        step: 2,
-        title: "Authenticate",
-        desc: "Log in once so the binary stores its own credentials.",
-      },
-      {
-        step: 3,
-        title: "Use the provider",
-        desc: "Pick any Devin CLI model under the Providers tab — no API key field needed.",
-      },
-    ],
-    codeBlock: {
-      language: "bash",
-      code: `# Install Devin CLI (see https://cli.devin.ai for options)
-devin auth login
-
-# Verify detection (optional)
-devin --version`,
-    },
-  },
   opendesign: {
     id: "opendesign",
     name: "OpenDesign",

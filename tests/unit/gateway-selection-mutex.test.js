@@ -37,6 +37,8 @@ vi.mock("@/shared/constants/providers.js", () => ({
 vi.mock("@/sse/utils/logger.js", () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn() }));
 
 const { getProviderCredentials } = await import("@/sse/services/auth.js");
+const { getProviderConnectionsUnscoped } = await import("@/lib/db/index.js");
+const { getGatewayConnections } = await import("@/lib/auth/gatewayResources.js");
 
 const principal = (workspaceId) => ({ workspaceId });
 
@@ -49,6 +51,18 @@ async function run(calls) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+it.each(["trae", "windsurf", "devin-cli"])(
+  "skips stored credentials for retired provider %s",
+  async (provider) => {
+    await expect(getProviderCredentials(provider)).resolves.toBeNull();
+    await expect(
+      getProviderCredentials(provider, null, null, { principal: principal("wsA") }),
+    ).resolves.toBeNull();
+    expect(getProviderConnectionsUnscoped).not.toHaveBeenCalled();
+    expect(getGatewayConnections).not.toHaveBeenCalled();
+  },
+);
 
 describe("per-workspace selection mutex", () => {
   it("two workspaces overlap and each gets its own connection", async () => {

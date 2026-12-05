@@ -17,9 +17,7 @@ import {
   refreshCopilotToken,
   refreshCodebuddyToken,
   refreshCodebuddyIntlToken,
-  refreshTraeToken,
   refreshZedToken,
-  refreshWindsurfToken,
   refreshMetaCodeToken,
   classifyOAuthRefreshError,
 } from "./tokenRefresh/providers.js";
@@ -40,9 +38,7 @@ export {
   refreshCopilotToken,
   refreshCodebuddyToken,
   refreshCodebuddyIntlToken,
-  refreshTraeToken,
   refreshZedToken,
-  refreshWindsurfToken,
   refreshMetaCodeToken,
   refreshCursorToken,
   classifyOAuthRefreshError,
@@ -225,13 +221,11 @@ const REFRESH_HANDLERS = {
     refreshCodebuddyToken(c.refreshToken, log, proxyOptions),
   "codebuddy-intl": (c, log, proxyOptions) =>
     refreshCodebuddyIntlToken(c.refreshToken, log, proxyOptions),
-  trae: (c, log, proxyOptions) => refreshTraeToken(c.refreshToken, c, log, proxyOptions),
   cline: (c, log, proxyOptions) => refreshClineToken(c.refreshToken, log, proxyOptions),
   // ClinePass shares Cline's WorkOS auth endpoints, so the same refresh works.
   clinepass: (c, log, proxyOptions) => refreshClineToken(c.refreshToken, log, proxyOptions),
   zed: () => refreshZedToken(),
   cursor: (c, log, proxyOptions) => refreshCursorToken(cursorRefreshSource(c), log, proxyOptions),
-  windsurf: (c, log) => refreshWindsurfToken(c, log),
   // Kimi Code OAuth (merged into id `kimi`); legacy id still routes here
   kimi: (c, log, proxyOptions) => refreshKimiToken(c.refreshToken, c, log, proxyOptions),
   "kimi-coding": (c, log, proxyOptions) => refreshKimiToken(c.refreshToken, c, log, proxyOptions),

@@ -4,10 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import useOAuthCallbackListener from "@/shared/hooks/useOAuthCallbackListener";
 import useOAuthProxyStatus from "@/shared/hooks/useOAuthProxyStatus";
-import { PASTE_TOKEN_PROVIDERS } from "@/shared/components/ProxyOAuthPanel";
 import {
   DEVICE_CODE_PROVIDERS,
-  PROXY_OAUTH_PROVIDERS,
   buildDeviceExtraData,
   buildProxyRegisterBody,
   buildRedirectUri,
@@ -54,7 +52,7 @@ async function startFixedPortProxy(provider, appPort, data, redirectUri, workspa
 
 /**
  * OAuth modal state machine: device code, auth code popup/manual paste,
- * codex/xai fixed-port proxy, trae/windsurf/zed dynamic proxy, paste-token.
+ * Codex/xAI fixed-port proxies and Zed's dynamic-port proxy.
  * Steps: waiting | input | success | error.
  */
 export default function useOAuthFlow({
@@ -81,9 +79,6 @@ export default function useOAuthFlow({
   const [isDeviceCode, setIsDeviceCode] = useState(false);
   const [deviceData, setDeviceData] = useState(null);
   const [polling, setPolling] = useState(false);
-  const [authMode, setAuthMode] = useState("browser"); // browser | paste-token
-  const [pasteToken, setPasteToken] = useState("");
-  const [ideStatus, setIdeStatus] = useState(null);
   const [isLocalhost, setIsLocalhost] = useState(false);
   const [placeholderUrl, setPlaceholderUrl] = useState("/callback?code=...");
   const popupRef = useRef(null);
@@ -96,7 +91,6 @@ export default function useOAuthFlow({
   const onSuccessRef = useRef(onSuccess);
   const onCloseRef = useRef(onClose);
   const isOpenRef = useRef(isOpen);
-  const authModeRef = useRef(authMode);
   const startOAuthFlowRef = useRef(null);
   const { copied, error: copyError, copy } = useCopyToClipboard();
 
@@ -220,7 +214,7 @@ export default function useOAuthFlow({
     if (!popupRef.current) setStep("input"); // popup blocked: manual paste
   }, []);
 
-  // Trae/Windsurf/Zed: dynamic-port local callback then auto exchange.
+  // Zed: dynamic-port local callback then auto exchange.
   const startProxyFlow = useCallback(
     async (providerId) => {
       const startRes = await fetch(ws(`/api/oauth/${providerId}/start-proxy`));
@@ -377,10 +371,9 @@ export default function useOAuthFlow({
   };
 
   // Plain function on purpose: memoizing would re-trigger effects on every parent render.
-  // `mode` beats state: open/reset and the browser tab set the mode before React re-renders.
-  const startOAuthFlow = async (mode = authModeRef.current) => {
+  const startOAuthFlow = async () => {
     if (!provider) return;
-    if (hostOnly && mode === "browser" && !DEVICE_CODE_PROVIDERS.has(provider)) {
+    if (hostOnly && !DEVICE_CODE_PROVIDERS.has(provider)) {
       fail(
         "Browser callback sign-in must start on the gateway host. Use a device-code flow or paste credentials where supported, or ask the workspace owner to connect this account.",
       );
@@ -390,7 +383,7 @@ export default function useOAuthFlow({
       // Re-arm the poll: it runs before the callback listener that also clears this.
       callbackProcessedRef.current = false;
       setError(null);
-      if (PROXY_OAUTH_PROVIDERS.has(provider) && mode === "browser") {
+      if (provider === "zed") {
         await startProxyFlow(provider);
       } else if (DEVICE_CODE_PROVIDERS.has(provider)) {
         await startDeviceFlow();
@@ -407,7 +400,6 @@ export default function useOAuthFlow({
     onSuccessRef.current = onSuccess;
     onCloseRef.current = onClose;
     isOpenRef.current = isOpen;
-    authModeRef.current = authMode;
     startOAuthFlowRef.current = startOAuthFlow;
   });
 
@@ -423,21 +415,10 @@ export default function useOAuthFlow({
     setDeviceData(null);
     setPolling(false);
     callbackProcessedRef.current = false;
-    // Ref first: start runs in this effect, before the browser-mode setState commits.
-    authModeRef.current = "browser";
-    setAuthMode("browser");
-    setPasteToken("");
-    setIdeStatus(null);
     pollingAbortRef.current = false;
     flowRef.current = emptyLedger();
-    if (PASTE_TOKEN_PROVIDERS[provider] && !hostOnly) {
-      fetch(ws(`/api/oauth/${provider}/ide-status`))
-        .then((r) => r.json())
-        .then((data) => setIdeStatus(data))
-        .catch(() => setIdeStatus({ installed: false, path: null }));
-    }
-    startOAuthFlowRef.current("browser");
-  }, [isOpen, provider, ws, remoteReady, hostOnly]);
+    startOAuthFlowRef.current();
+  }, [isOpen, provider, remoteReady]);
 
   // On close: abort polling and stop the owned proxy exactly once. Mark the
   // callback consumed and drop authData so the proxy-status and callback
@@ -477,13 +458,6 @@ export default function useOAuthFlow({
   const handleManualSubmit = async () => {
     try {
       setError(null);
-      if (authMode === "paste-token" && PASTE_TOKEN_PROVIDERS[provider]) {
-        const token = pasteToken.trim();
-        if (!token) throw new Error("Missing token");
-        await postJson(ws(`/api/oauth/${provider}/exchange`), { code: token });
-        succeed();
-        return;
-      }
       const parsed = parseManualCallback(provider, callbackUrl.trim());
       if (parsed.kind === "error") throw new Error(parsed.message);
       if (parsed.kind === "proxy-manual") {
@@ -518,21 +492,6 @@ export default function useOAuthFlow({
     onCloseRef.current();
   }, [stopOwnedProxy]);
 
-  const selectBrowserMode = () => {
-    authModeRef.current = "browser";
-    setAuthMode("browser");
-    setError(null);
-    setStep("waiting");
-    startOAuthFlow("browser");
-  };
-
-  const selectPasteTokenMode = () => {
-    authModeRef.current = "paste-token";
-    setAuthMode("paste-token");
-    setError(null);
-    setStep("input");
-  };
-
   return {
     step,
     authData,
@@ -542,10 +501,6 @@ export default function useOAuthFlow({
     isDeviceCode,
     deviceData,
     polling,
-    authMode,
-    pasteToken,
-    setPasteToken,
-    ideStatus,
     placeholderUrl,
     copied,
     copyError,
@@ -553,7 +508,5 @@ export default function useOAuthFlow({
     startOAuthFlow,
     handleManualSubmit,
     handleClose,
-    selectBrowserMode,
-    selectPasteTokenMode,
   };
 }

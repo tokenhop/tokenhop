@@ -19,7 +19,7 @@ const NOTE_VARIANT = { warning: "warn", externalUrlCheck: "err", error: "err", i
 
 /**
  * Guide-style setup panel for tools without a config-file writer
- * (Cursor, Roo, Continue, Amp, Qwen, Devin, OpenDesign, ...).
+ * (Cursor, Roo, Continue, Amp, Qwen, OpenDesign, ...).
  * Renders the tool's guideSteps with the Signal primitives; var templates
  * ({{baseUrl}}, {{apiKey}}, {{model}}) resolve exactly as before. Model,
  * endpoint and API key persist via useSetupSettings (no disk).

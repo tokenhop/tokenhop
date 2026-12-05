@@ -3,8 +3,6 @@
  * the hook; this module only classifies inputs and picks the next step.
  */
 
-export const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed"]);
-
 export const DEVICE_CODE_PROVIDERS = new Set([
   "github",
   "kiro",
@@ -140,13 +138,13 @@ export function flowCancelled(isOpenRef) {
 }
 
 /**
- * Classify a pasted callback / code / token. Caller already handled paste-token mode.
+ * Classify a pasted callback URL, code, or token.
  * @param {string} provider
  * @param {string} input trimmed
  * @returns {{kind:"exchange",code:string,state:string|null}|{kind:"xai-manual",code:string}|{kind:"proxy-manual",code:string}|{kind:"error",message:string}}
  */
 export function parseManualCallback(provider, input) {
-  if (PROXY_OAUTH_PROVIDERS.has(provider) && input) {
+  if (provider === "zed" && input) {
     return { kind: "proxy-manual", code: input };
   }
   if (input.startsWith("eyJ") && input.includes(".")) {

@@ -25,8 +25,6 @@ import gitlab from "./gitlab.js";
 import codebuddyCn from "./codebuddy-cn.js";
 import codebuddyIntl from "./codebuddy-intl.js";
 import kimchi from "./kimchi.js";
-import trae from "./trae.js";
-import windsurf from "./windsurf.js";
 import zed from "./zed.js";
 
 // Provider configurations
@@ -51,8 +49,6 @@ const PROVIDERS = {
   "codebuddy-cn": codebuddyCn,
   "codebuddy-intl": codebuddyIntl,
   kimchi,
-  trae,
-  windsurf,
   zed,
 };
 
@@ -67,11 +63,10 @@ export { extractCodexAccountInfo, fetchKiroProfileArn };
 export function getProvider(name) {
   // Legacy kimi-coding → kimi (dual-auth merge)
   const key = name === "kimi-coding" ? "kimi" : name;
-  const provider = PROVIDERS[key];
-  if (!provider) {
+  if (!Object.hasOwn(PROVIDERS, key)) {
     throw new Error(`Unknown provider: ${name}`);
   }
-  return provider;
+  return PROVIDERS[key];
 }
 
 /**
@@ -86,10 +81,8 @@ export async function generateAuthData(providerName, redirectUri, meta) {
   const {
     codeVerifier: pkceVerifier,
     codeChallenge,
-    state: pkceState,
+    state,
   } = generatePKCE(provider.pkceVerifierBytes);
-  // Trae uses loginTraceID (set by prepareConfig) as the callback matcher, not PKCE state.
-  const state = config.loginTraceID || pkceState;
   // Zed: codeVerifier carries the encoded RSA private key (from prepareConfig), not a PKCE verifier.
   const codeVerifier = config.privateKeyVerifier || pkceVerifier;
 

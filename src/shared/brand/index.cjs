@@ -130,7 +130,6 @@ const UPSTREAM_CLIENT_IDS = Object.freeze({
   kimiPlatform: "9router", // Kimi X-Msh-Platform
   clineUserAgentProduct: "9Router", // Cline User-Agent "<product>/<version>"
   clineClientType: "9router", // Cline X-CLIENT-TYPE
-  devinMcpClientName: "9router", // devin acp initialize clientInfo.name
   coworkMcpClientName: "9router", // Cowork MCP probe initialize clientInfo.name
   cursorMcpProvider: "9router", // Cursor MCP server_name/identifier/provider_identifier
   glmMcpClientName: "9router", // GLM/Z.ai search MCP initialize clientInfo.name

@@ -1,8 +1,6 @@
 import { LIVE_FLOW_MAX_AGE_MS, isLiveSession } from "./server/shared.js";
 import { codexLiveSessions } from "./server/codex.js";
 import { xaiLiveSessions } from "./server/xai.js";
-import { traeLiveSessions } from "./server/trae.js";
-import { windsurfLiveSessions } from "./server/windsurf.js";
 import { zedLiveSessions } from "./server/zed.js";
 import { xiaomiMimoLiveSessions } from "./server/xiaomi-mimo.js";
 
@@ -28,24 +26,6 @@ export {
   handleXaiCallback,
 } from "./server/xai.js";
 export {
-  registerTraeSession,
-  getTraeSessionStatus,
-  clearTraeSession,
-  startTraeProxy,
-  stopTraeProxy,
-  releaseTraeListener,
-  clearTraeSessionsFor,
-} from "./server/trae.js";
-export {
-  registerWindsurfSession,
-  getWindsurfSessionStatus,
-  clearWindsurfSession,
-  startWindsurfProxy,
-  stopWindsurfProxy,
-  releaseWindsurfListener,
-  clearWindsurfSessionsFor,
-} from "./server/windsurf.js";
-export {
   registerZedSession,
   getZedSessionStatus,
   clearZedSession,
@@ -67,8 +47,6 @@ export function otherOwnerActive(provider, userId) {
   let entries = [];
   if (provider === "codex") entries = codexLiveSessions();
   else if (provider === "xai") entries = xaiLiveSessions();
-  else if (provider === "trae") entries = traeLiveSessions();
-  else if (provider === "windsurf") entries = windsurfLiveSessions();
   else if (provider === "zed") entries = zedLiveSessions();
   else if (provider === "xiaomi-mimo") entries = xiaomiMimoLiveSessions();
   // Only in-flight (pending/exchanging) flows younger than the binding TTL count:

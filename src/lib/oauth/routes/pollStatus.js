@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import {
   stopXiaomiMimoProxy,
-  getTraeSessionStatus,
-  clearTraeSession,
-  getWindsurfSessionStatus,
-  clearWindsurfSession,
   getZedSessionStatus,
   clearZedSession,
   getXaiSessionStatus,
@@ -24,15 +20,13 @@ export default async function pollStatus(provider, request, { searchParams }) {
     return NextResponse.json({ error: "Missing state" }, { status: 400 });
   }
   let session;
-  if (provider === "trae") session = getTraeSessionStatus(state);
-  else if (provider === "windsurf") session = getWindsurfSessionStatus(state);
-  else if (provider === "zed") session = getZedSessionStatus(state);
+  if (provider === "zed") session = getZedSessionStatus(state);
   else if (provider === "xai") session = getXaiSessionStatus(state);
   else if (provider === "codex") session = getCodexSessionStatus(state);
   else if (provider === "xiaomi-mimo") session = getXiaomiMimoSessionStatus(state);
   else
     return NextResponse.json(
-      { error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" },
+      { error: "Poll only supported for codex/xai/zed/xiaomi-mimo" },
       { status: 400 },
     );
   if (!session) return NextResponse.json({ status: "unknown" });
@@ -62,9 +56,7 @@ export default async function pollStatus(provider, request, { searchParams }) {
       }
       return NextResponse.json(payload);
     }
-    if (provider === "trae") clearTraeSession(state);
-    else if (provider === "windsurf") clearWindsurfSession(state);
-    else if (provider === "zed") clearZedSession(state);
+    if (provider === "zed") clearZedSession(state);
     else if (provider === "xai") clearXaiSession(state);
     else clearCodexSession(state);
     forgetBinding(state);

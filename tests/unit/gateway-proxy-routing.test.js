@@ -452,7 +452,7 @@ describe("proxy error diagnostics", () => {
   });
 });
 
-describe("Zed and Trae executors", () => {
+describe("Zed executor", () => {
   it("Zed routes the catalog, LLM-token mint and /completions through execute() proxyOptions", async () => {
     mocks.proxyAwareFetch.mockImplementation(async (url) => {
       const target = String(url);
@@ -480,34 +480,6 @@ describe("Zed and Trae executors", () => {
     expect(urls.some((u) => u.includes("/client/llm_tokens"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/models"))).toBe(true);
     expect(urls.some((u) => u.endsWith("/completions"))).toBe(true);
-    for (const call of mocks.proxyAwareFetch.mock.calls) expect(call[2]).toEqual(EXPECTED_PROXY);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it("Trae routes session creation and the event stream through execute() proxyOptions", async () => {
-    mocks.proxyAwareFetch.mockImplementation(async (url) =>
-      String(url).endsWith("/chat_sessions")
-        ? json({ code: 0, data: { chat_session_id: "s1", message_id: "m1" } })
-        : new Response("event: done\ndata: {}\n\n", {
-            status: 200,
-            headers: { "Content-Type": "text/event-stream" },
-          }),
-    );
-
-    const { default: TraeExecutor } = await import("../../open-sse/executors/trae.js");
-    const executor = new TraeExecutor();
-    executor.config = {};
-    await executor.execute({
-      model: "trae-model",
-      body: { messages: [{ role: "user", content: "hi" }] },
-      stream: false,
-      credentials: { accessToken: "jwt" },
-      proxyOptions: { ...PROXY_PSD },
-    });
-
-    const urls = mocks.proxyAwareFetch.mock.calls.map(([url]) => String(url));
-    expect(urls.some((u) => u.endsWith("/chat_sessions"))).toBe(true);
-    expect(urls.some((u) => u.includes("/chat_sessions/s1/events"))).toBe(true);
     for (const call of mocks.proxyAwareFetch.mock.calls) expect(call[2]).toEqual(EXPECTED_PROXY);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });

@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  registerTraeSession,
-  registerWindsurfSession,
   registerZedSession,
-  getTraeSessionStatus,
-  getWindsurfSessionStatus,
   getZedSessionStatus,
   getXaiSessionStatus,
   getCodexSessionStatus,
@@ -15,8 +11,6 @@ import { hostOnlyRefusal, oauthScope } from "@/lib/oauth/scope";
 /** True when `state` is already bound (pending binding or live session) to a different user. */
 export function stateOwnedByOther(provider, state, userId) {
   const get = {
-    trae: getTraeSessionStatus,
-    windsurf: getWindsurfSessionStatus,
     zed: getZedSessionStatus,
     xai: getXaiSessionStatus,
     codex: getCodexSessionStatus,
@@ -47,21 +41,15 @@ export default async function registerSession(provider, request, { searchParams,
     return NextResponse.json({ error: "State already in use" }, { status: 409 });
   }
 
-  let ok = false;
-  if (provider === "trae") ok = registerTraeSession({ state, binding });
-  else if (provider === "windsurf") ok = registerWindsurfSession({ state, binding });
-  else if (provider === "zed")
-    ok = registerZedSession({
-      state,
-      codeVerifier: body?.codeVerifier,
-      systemId: body?.systemId,
-      binding,
-    });
-  else
-    return NextResponse.json(
-      { error: "register-session only supported for trae/windsurf/zed" },
-      { status: 400 },
-    );
+  if (provider !== "zed") {
+    return NextResponse.json({ error: "register-session only supported for zed" }, { status: 400 });
+  }
+  const ok = registerZedSession({
+    state,
+    codeVerifier: body?.codeVerifier,
+    systemId: body?.systemId,
+    binding,
+  });
   if (binding && ok) rememberBinding(state, { provider, ...binding });
   return NextResponse.json({ success: ok });
 }

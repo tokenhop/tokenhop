@@ -878,91 +878,6 @@ export async function refreshCodebuddyIntlToken(refreshToken, log, proxyOptions 
   );
 }
 
-// Trae refresh — POST ExchangeToken with JSON body {ClientID, RefreshToken, ClientSecret, UserID}.
-// Response: {Result: {AccessToken, RefreshToken, TokenType, ExpiresAt}}.
-export async function refreshTraeToken(refreshToken, credentials, log, proxyOptions = null) {
-  if (!refreshToken) return null;
-  const oauth = PROVIDER_OAUTH.trae || {};
-  const url = oauth.exchangeTokenUrl || oauth.tokenUrl;
-  if (!url) {
-    log?.warn?.("TOKEN_REFRESH", "No Trae exchangeTokenUrl configured");
-    return null;
-  }
-
-  return dedupRefresh(
-    "trae",
-    refreshToken,
-    async () => {
-      try {
-        const response = await proxyAwareFetch(
-          url,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-              "User-Agent": "Trae/1.0.0 antigravity-cockpit-tools",
-            },
-            body: JSON.stringify({
-              ClientID: oauth.clientId || "ono9krqynydwx5",
-              RefreshToken: refreshToken,
-              ClientSecret: oauth.clientSecret || "-",
-              UserID: "",
-            }),
-          },
-          proxyOptions,
-        );
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          log?.error?.("TOKEN_REFRESH", "Failed to refresh Trae token", {
-            status: response.status,
-            error: errorText,
-          });
-          return null;
-        }
-
-        const payload = await response.json();
-        const result = payload?.Result || payload?.result || payload;
-        const accessToken = result?.AccessToken || result?.accessToken;
-        if (!accessToken) {
-          log?.error?.("TOKEN_REFRESH", "Trae refresh returned no AccessToken", { payload });
-          return null;
-        }
-
-        const newRefresh = result?.RefreshToken || result?.refreshToken || refreshToken;
-        const expiresAt = result?.ExpiresAt || result?.expiresAt;
-        let expiresIn;
-        if (typeof expiresAt === "number") {
-          expiresIn = Math.max(1, expiresAt - Math.floor(Date.now() / 1000));
-        } else if (typeof expiresAt === "string") {
-          const ms = new Date(expiresAt).getTime() - Date.now();
-          expiresIn = ms > 0 ? Math.floor(ms / 1000) : undefined;
-        }
-
-        log?.info?.("TOKEN_REFRESH", "Successfully refreshed Trae token", {
-          hasNewAccessToken: !!accessToken,
-          hasNewRefreshToken: newRefresh !== refreshToken,
-          expiresIn,
-        });
-
-        return {
-          accessToken,
-          refreshToken: newRefresh,
-          expiresIn,
-        };
-      } catch (error) {
-        log?.error?.("TOKEN_REFRESH", `Error refreshing Trae token: ${error.message}`);
-        return null;
-      }
-    },
-    log,
-  );
-}
-
-// Meta Code: re-mint the subscription key from the stored `dca:` device-code token.
-// The dca token never rotates and the minted key never expires, so refresh only fires
-// from the reactive 401/403 path; 401/403 on the mint itself means the dca is dead.
 export async function refreshMetaCodeToken(dcaToken, log, proxyOptions = null) {
   if (!dcaToken) return null;
   return dedupRefresh(
@@ -988,14 +903,5 @@ export async function refreshMetaCodeToken(dcaToken, log, proxyOptions = null) {
 // Zed access_token is long-lived; auth flow returns no refresh_token.
 // No refresh possible — re-login required when token expires/revoked.
 export function refreshZedToken() {
-  return null;
-}
-
-// Windsurf apiKey is the long-lived terminal credential (no OAuth2 refresh_token
-// grant yields a fresh apiKey). Refresh handled out-of-band by the caller.
-// TODO(firebase): if short-lived Firebase JWT credentials must be refreshed,
-// re-run RegisterUser with the refreshed Firebase JWT (separate code path).
-export async function refreshWindsurfToken(credentials, log) {
-  log?.info?.("TOKEN_REFRESH", "windsurf: apiKey is long-lived (no refresh_token flow) — skipping");
   return null;
 }
