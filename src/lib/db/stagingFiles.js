@@ -63,59 +63,6 @@ export function openPrivateFileSync(file) {
   return fd;
 }
 
-/** fsync a directory so a rename inside it is durable. No-op on Windows. */
-export function fsyncDirSync(dir) {
-  if (IS_WIN) return;
-  const dirFd = fs.openSync(dir, "r");
-  try {
-    fs.fsyncSync(dirFd);
-  } finally {
-    fs.closeSync(dirFd);
-  }
-}
-
-function writeAll(fd, bytes) {
-  let off = 0;
-  while (off < bytes.length) {
-    off += fs.writeSync(fd, bytes, off, bytes.length - off, null);
-  }
-}
-
-/**
- * Atomically publish `bytes` at `dest`: sibling temp (wx, 0600) → write → fsync → rename → fsync dir.
- * The temp file is removed on any failure.
- * @param {string} dest
- * @param {Uint8Array | string} bytes
- * @param {{ mode?: number }} [opts]
- */
-export function publishDurableSync(dest, bytes, { mode = FILE_MODE } = {}) {
-  const buf = typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
-  const dir = path.dirname(dest);
-  const rand = Math.random().toString(36).slice(2, 10);
-  const tmp = path.join(dir, `.${path.basename(dest)}.${process.pid}.${rand}.tmp`);
-  let fd = null;
-  try {
-    fd = fs.openSync(tmp, "wx", mode);
-    if (!IS_WIN) fs.fchmodSync(fd, mode);
-    writeAll(fd, buf);
-    fs.fsyncSync(fd);
-    fs.closeSync(fd);
-    fd = null;
-    fs.renameSync(tmp, dest);
-    fsyncDirSync(dir);
-  } catch (e) {
-    if (fd !== null) {
-      try {
-        fs.closeSync(fd);
-      } catch {}
-    }
-    try {
-      fs.rmSync(tmp, { force: true });
-    } catch {}
-    throw e;
-  }
-}
-
 /**
  * Best-effort recursive removal of a staging directory. Refuses (returns false)
  * any path that is not strictly inside STAGING_DIR. Does not follow symlinks.

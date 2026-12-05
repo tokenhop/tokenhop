@@ -15,11 +15,7 @@ import crypto from "crypto";
 import { qoderEncodeBody } from "../../open-sse/shared/qoder/encoding.js";
 import { buildCosyHeaders } from "../../open-sse/shared/qoder/cosy.js";
 import { QoderService } from "../../src/lib/oauth/services/qoder.js";
-import {
-  QODER_CHAT_URL_ENCODED,
-  QODER_MODEL_LIST_URL,
-  QODER_MODEL_MAP,
-} from "../../src/lib/qoder/constants.js";
+import { QODER_MODEL_LIST_URL, QODER_MODEL_MAP } from "../../src/lib/qoder/constants.js";
 import { PROVIDER_MODELS } from "../../open-sse/config/providerModels.js";
 import { __test__ as qoderExecutorInternals } from "../../open-sse/executors/qoder.js";
 import { canonicalizeQoderUsage } from "../../open-sse/shared/qoder/sse.js";
@@ -148,6 +144,8 @@ describe("initiateDeviceFlow", () => {
 });
 
 describe("buildCosyHeaders", () => {
+  const encodedChatUrl =
+    "https://qoder.example.test/algo/api/v2/service/pro/sse/agent_chat_generation?Encode=1";
   const creds = {
     userId: "test-user-id",
     authToken: "dt-test-token",
@@ -193,7 +191,7 @@ describe("buildCosyHeaders", () => {
   });
 
   it("Cosy-Sigpath also handles the encoded chat URL", () => {
-    const headers = buildCosyHeaders(Buffer.from("body", "utf8"), QODER_CHAT_URL_ENCODED, creds);
+    const headers = buildCosyHeaders(Buffer.from("body", "utf8"), encodedChatUrl, creds);
     expect(headers["Cosy-Sigpath"]).toBe("/api/v2/service/pro/sse/agent_chat_generation");
   });
 
@@ -249,8 +247,8 @@ describe("buildCosyHeaders", () => {
     // signature, Cosy-Key, X-Request-Id, and Cosy-Date (1s resolution)
     // can differ — but Cosy-User, Cosy-Bodyhash, Cosy-Bodylength,
     // Cosy-Sigpath, and the machineId-derived headers must be stable.
-    const a = buildCosyHeaders(Buffer.from("payload", "utf8"), QODER_CHAT_URL_ENCODED, creds);
-    const b = buildCosyHeaders(Buffer.from("payload", "utf8"), QODER_CHAT_URL_ENCODED, creds);
+    const a = buildCosyHeaders(Buffer.from("payload", "utf8"), encodedChatUrl, creds);
+    const b = buildCosyHeaders(Buffer.from("payload", "utf8"), encodedChatUrl, creds);
     expect(a["Cosy-User"]).toBe(b["Cosy-User"]);
     expect(a["Cosy-Bodyhash"]).toBe(b["Cosy-Bodyhash"]);
     expect(a["Cosy-Bodylength"]).toBe(b["Cosy-Bodylength"]);

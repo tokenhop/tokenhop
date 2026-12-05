@@ -17,15 +17,13 @@ const STATE_ERROR_CODES = new Set([
 // YAN-364: with a principal only that workspace's disabled map is read (never
 // the global one). A plain DB read error is still fail-open, exactly as before;
 // credential/key-state errors propagate (fail closed, see STATE_ERROR_CODES).
-// This is a kill switch, so it reads storage LIVE by default; `cached: true`
-// opts into the per-request memo and is only for a pass that tolerates a
-// request-old answer (a listing), never a dispatch or re-entry check.
+// This is a kill switch, so dispatch and re-entry read storage live.
 // Shared by the chat path and the native Gemini forward (YAN-1062).
-export async function isModelDisabled(provider, model, principal = null, { cached = false } = {}) {
+export async function isModelDisabled(provider, model, principal = null) {
   let disabled;
   try {
     disabled = principal
-      ? await getGatewayDisabled(principal, { live: !cached })
+      ? await getGatewayDisabled(principal, { live: true })
       : await getDisabledModelsUnscoped();
   } catch (error) {
     if (STATE_ERROR_CODES.has(error?.code)) throw error;
@@ -37,10 +35,6 @@ export async function isModelDisabled(provider, model, principal = null, { cache
   }
   return false;
 }
-
-// Explicit per-request-memoized variant (see isModelDisabled).
-export const isModelDisabledCached = (provider, model, principal = null) =>
-  isModelDisabled(provider, model, principal, { cached: true });
 
 // Dispatch gate for a handler: null to proceed, else the Response to return.
 // A disabled model is `onDisabled()` (404); a credential/key-state error fails

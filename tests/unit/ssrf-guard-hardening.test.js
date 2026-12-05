@@ -18,7 +18,7 @@ vi.mock("node:dns", () => ({
   promises: { lookup: lookupMock },
 }));
 
-const { assertPublicUrl, assertPublicUrlResolved, fetchPublic, fetchTrusted } = await import(
+const { assertPublicUrl, assertPublicUrlResolved, fetchTrusted } = await import(
   "../../open-sse/shared/ssrfGuard.js"
 );
 
@@ -111,73 +111,6 @@ describe("assertPublicUrlResolved: DNS-resolving hostname bypass from #3714", ()
   it("skips DNS lookup entirely for literal IP hosts (already covered by the sync check)", async () => {
     await expect(assertPublicUrlResolved("http://127.0.0.1/")).rejects.toThrow();
     expect(lookupMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("fetchPublic: redirect-target re-validation from #3714", () => {
-  const originalFetch = global.fetch;
-  afterEach(() => {
-    global.fetch = originalFetch;
-  });
-  beforeEach(() => {
-    lookupMock.mockReset();
-    // These tests exercise redirect-chasing, not DNS behavior — give every
-    // synthetic *.example.test hostname a default public resolution so it
-    // doesn't get blocked (or throw on an unmocked undefined return) before
-    // reaching the redirect logic under test.
-    lookupMock.mockResolvedValue([{ address: "203.0.113.10", family: 4 }]);
-  });
-
-  it("blocks a redirect from a validated public URL to an internal target", async () => {
-    global.fetch = vi.fn(
-      async () =>
-        new Response(null, {
-          status: 302,
-          headers: { Location: "http://127.0.0.1:9999/admin" },
-        }),
-    );
-
-    await expect(fetchPublic("https://public.example.test/redirect")).rejects.toThrow();
-    expect(global.fetch).toHaveBeenCalledTimes(1); // never followed the redirect
-  });
-
-  it("follows a redirect chain of public URLs, re-validating each hop", async () => {
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(null, { status: 302, headers: { Location: "https://hop2.example.test/" } }),
-      )
-      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
-
-    const res = await fetchPublic("https://hop1.example.test/");
-    expect(await res.text()).toBe("ok");
-    expect(global.fetch).toHaveBeenCalledTimes(2);
-    expect(global.fetch.mock.calls[1][0]).toBe("https://hop2.example.test/");
-  });
-
-  it("bounds the redirect chain instead of looping forever", async () => {
-    global.fetch = vi.fn(
-      async (url) =>
-        new Response(null, {
-          status: 302,
-          headers: {
-            Location:
-              url === "https://loop.example.test/a"
-                ? "https://loop.example.test/b"
-                : "https://loop.example.test/a",
-          },
-        }),
-    );
-
-    await expect(
-      fetchPublic("https://loop.example.test/a", {}, { maxRedirects: 3 }),
-    ).rejects.toThrow(/too many redirects/i);
-  });
-
-  it("rejects the initial URL before ever calling fetch", async () => {
-    global.fetch = vi.fn();
-    await expect(fetchPublic("http://127.0.0.1/steal")).rejects.toThrow();
-    expect(global.fetch).not.toHaveBeenCalled();
   });
 });
 
