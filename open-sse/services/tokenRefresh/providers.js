@@ -878,6 +878,9 @@ export async function refreshCodebuddyIntlToken(refreshToken, log, proxyOptions 
   );
 }
 
+// Meta Code: re-mint the subscription key from the stored `dca:` device-code token.
+// The dca token never rotates and the minted key never expires, so refresh only fires
+// from the reactive 401/403 path; 401/403 on the mint itself means the dca is dead.
 export async function refreshMetaCodeToken(dcaToken, log, proxyOptions = null) {
   if (!dcaToken) return null;
   return dedupRefresh(
