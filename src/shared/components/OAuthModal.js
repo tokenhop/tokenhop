@@ -6,11 +6,9 @@ import OAuthManualSteps from "./oauth/OAuthManualSteps";
 import OAuthResultStep from "./oauth/OAuthResultStep";
 import ProxyOAuthPanel from "./ProxyOAuthPanel";
 import useOAuthFlow from "@/shared/hooks/useOAuthFlow";
-import { PROXY_OAUTH_PROVIDERS } from "./oauth/authFlowHelpers";
 
 /**
- * Generic OAuth modal (auth code + popup, device code, fixed/dynamic proxies,
- * paste-token). Flow logic lives in useOAuthFlow; this file only renders steps.
+ * Renders the auth-code, device-code, and loopback proxy steps from useOAuthFlow.
  */
 export default function OAuthModal({
   isOpen,
@@ -40,10 +38,6 @@ export default function OAuthModal({
     isDeviceCode,
     deviceData,
     polling,
-    authMode,
-    pasteToken,
-    setPasteToken,
-    ideStatus,
     placeholderUrl,
     copied,
     copyError,
@@ -51,12 +45,10 @@ export default function OAuthModal({
     startOAuthFlow,
     handleManualSubmit,
     handleClose,
-    selectBrowserMode,
-    selectPasteTokenMode,
   } = flow;
 
   if (!provider || !providerInfo) return null;
-  const proxyProvider = PROXY_OAUTH_PROVIDERS.has(provider);
+  const proxyProvider = provider === "zed";
   const xai = provider === "xai";
   const kimchi = provider === "kimchi";
   const title = xai ? "Connect Grok Build OAuth" : `Connect ${providerInfo.name}`;
@@ -69,19 +61,12 @@ export default function OAuthModal({
   return (
     <Modal isOpen={isOpen} title={title} onClose={handleClose} size="lg">
       <div className="flex flex-col gap-4">
-        {proxyProvider && (step === "waiting" || step === "input" || step === "error") && (
+        {proxyProvider && (step === "waiting" || step === "input") && (
           <ProxyOAuthPanel
-            provider={provider}
             step={step}
-            authMode={authMode}
             authUrl={authData?.authUrl}
             callbackUrl={callbackUrl}
             onCallbackUrlChange={setCallbackUrl}
-            pasteToken={pasteToken}
-            onPasteTokenChange={setPasteToken}
-            ideStatus={ideStatus}
-            onSelectBrowser={selectBrowserMode}
-            onSelectPasteToken={selectPasteTokenMode}
             onSubmit={handleManualSubmit}
             onCancel={handleClose}
           />

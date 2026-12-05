@@ -113,9 +113,6 @@
     "qianfan": "baidu",
     "baidu": "baidu",
     "ernie": "baidu",
-    "dv": "dv",
-    "devin": "devin",
-    "devin-cli": "devin-cli",
     "morph": "morph",
     "morphllm": "morph"
   },

@@ -200,6 +200,10 @@ export async function getProviderCredentials(
     // Resolve alias to provider ID (e.g., "kc" -> "kilocode")
     const providerId = resolveProviderId(provider);
 
+    // Old connections can still exist. Never pass their credentials to the
+    // default OpenAI executor now that these providers have no transport.
+    if (["trae", "windsurf", "devin-cli"].includes(providerId)) return null;
+
     // Inject a virtual connection for no-auth free providers (with optional proxy pool from settings)
     if (FREE_PROVIDERS[providerId]?.noAuth) {
       const settings =

@@ -3,7 +3,6 @@ import authorize from "@/lib/oauth/routes/authorize";
 import startProxy from "@/lib/oauth/routes/startProxy";
 import pollStatus from "@/lib/oauth/routes/pollStatus";
 import stopProxy from "@/lib/oauth/routes/stopProxy";
-import ideStatus from "@/lib/oauth/routes/ideStatus";
 import deviceCode from "@/lib/oauth/routes/deviceCode";
 import registerSession from "@/lib/oauth/routes/registerSession";
 import exchange from "@/lib/oauth/routes/exchange";
@@ -23,8 +22,6 @@ export async function GET(request, { params }) {
       return await pollStatus(provider, request, { searchParams, params: resolvedParams });
     if (action === "stop-proxy")
       return await stopProxy(provider, request, { searchParams, params: resolvedParams });
-    if (action === "ide-status")
-      return await ideStatus(provider, request, { searchParams, params: resolvedParams });
     if (action === "device-code")
       return await deviceCode(provider, request, { searchParams, params: resolvedParams });
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

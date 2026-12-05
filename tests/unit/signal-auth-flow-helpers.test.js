@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DEVICE_CODE_PROVIDERS,
-  PROXY_OAUTH_PROVIDERS,
   buildDeviceExtraData,
   buildProxyRegisterBody,
   buildRedirectUri,
@@ -123,13 +122,6 @@ describe("proxy poll provider resolution", () => {
     expect(resolveProxyPollProvider({ state: "s" })).toBe(null);
     expect(resolveProxyPollProvider({ proxyProvider: "zed" })).toBe(null);
     expect(resolveProxyPollProvider(null)).toBe(null);
-  });
-
-  it("knows the dynamic-port proxy providers", () => {
-    expect(PROXY_OAUTH_PROVIDERS.has("trae")).toBe(true);
-    expect(PROXY_OAUTH_PROVIDERS.has("windsurf")).toBe(true);
-    expect(PROXY_OAUTH_PROVIDERS.has("zed")).toBe(true);
-    expect(PROXY_OAUTH_PROVIDERS.has("codex")).toBe(false);
   });
 
   it("threads attempt material into register-session", () => {

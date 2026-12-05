@@ -24,8 +24,8 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(jar.cookie ? { cookie: jar.cookie } : {}),
 }));
 
-vi.mock("@/lib/oauth/providers", () => ({
-  getProvider: (p) => ({ flowType: p === "github" ? "device_code" : "authorization_code" }),
+vi.mock("@/lib/oauth/providers", async (original) => ({
+  getProvider: (await original()).getProvider,
   generateAuthData: vi.fn(async (_p, _redirect) => ({
     authUrl: "https://idp.test/auth",
     state: `st-${Math.random().toString(36).slice(2)}`,
@@ -50,18 +50,15 @@ vi.mock("@/lib/oauth/providers", () => ({
   })),
 }));
 
-// Real session/binding helpers; only the listeners and host probes are stubbed.
+// Real session and binding helpers with stubbed listeners.
 vi.mock("@/lib/oauth/utils/server", async (orig) => ({
   ...(await orig()),
   startCodexProxy: vi.fn(async () => ({ success: true })),
   startXaiProxy: vi.fn(async () => ({ success: true })),
-  startTraeProxy: vi.fn(async () => ({ success: true })),
-  startWindsurfProxy: vi.fn(async () => ({ success: true })),
   startZedProxy: vi.fn(async () => ({ success: true })),
   startXiaomiMimoProxy: vi.fn(async () => ({ success: true })),
   stopCodexProxy: vi.fn(),
 }));
-vi.mock("@/lib/oauth/utils/ideDetect", () => ({ detectIdeInstalled: vi.fn(async () => ({})) }));
 
 let t;
 let adapter;
@@ -122,6 +119,7 @@ async function call(who, action, provider, { qs = "", body, headers = LOCAL } = 
 }
 
 const row = (id) => adapter.get("SELECT * FROM providerConnections WHERE id = ?", [id]);
+const count = () => adapter.get("SELECT COUNT(*) AS c FROM providerConnections").c;
 
 afterAll(() => {
   if (savedEnv === undefined) delete process.env[ENV];
@@ -236,10 +234,10 @@ describe("oauth user binding, switch on", () => {
   it("register-session: B can't take over a state A already holds (409); A can re-register", async () => {
     await load("on");
     const reg = (who) =>
-      call(who, "register-session", "trae", { qs: "?state=held-st", body: { state: "held-st" } });
+      call(who, "register-session", "zed", { body: { state: "held-st", codeVerifier: "cv" } });
     expect((await reg(t.a)).status).toBe(200);
     expect((await reg(t.b)).status).toBe(409);
-    expect(server.getTraeSessionStatus("held-st").binding.userId).toBe(t.a.user.id);
+    expect(server.getZedSessionStatus("held-st").binding.userId).toBe(t.a.user.id);
     expect((await reg(t.a)).status).toBe(200);
   });
 
@@ -377,7 +375,6 @@ describe("oauth user binding, switch on", () => {
     await load("on");
     const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig";
     const body = (code, state) => ({ code, redirectUri: "http://localhost:8080/callback", state });
-    const count = () => adapter.get("SELECT COUNT(*) AS c FROM providerConnections").c;
     const { exchangeTokens } = await import("@/lib/oauth/providers");
     const { bindingFor } = await import("@/lib/oauth/pendingBinding");
     exchangeTokens.mockClear();
@@ -407,22 +404,29 @@ describe("oauth user binding, switch on", () => {
     expect(bindingFor(auth.state)).toBeNull(); // no replay within TTL
   });
 
-  it("host-only: start-proxy and ide-status refuse remote; device-code stays allowed", async () => {
+  it("host-only: start-proxy refuses remote; device-code stays allowed", async () => {
     await load("on");
-    for (const [action, provider] of [
-      ["start-proxy", "zed"],
-      ["ide-status", "trae"],
-    ]) {
-      const res = await call(t.a, action, provider, { headers: REMOTE });
-      expect(res.status).toBe(403);
-      expect(await res.json()).toMatchObject({ hostOnly: true });
-    }
-    expect((await call(t.a, "ide-status", "trae", { headers: LOCAL })).status).toBe(200);
+    const res = await call(t.a, "start-proxy", "zed", { headers: REMOTE });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ hostOnly: true });
     expect((await call(t.a, "device-code", "github", { headers: REMOTE })).status).toBe(200);
   });
 });
 
 describe("oauth user binding, switch off", () => {
+  it.each(["trae", "windsurf", "devin-cli"])(
+    "refuses to create an OAuth connection for retired provider %s",
+    async (provider) => {
+      await load("off");
+      const res = await call(null, "exchange", provider, {
+        body: { code: "eyJhbGciOiJub25lIn0.e30." },
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Unknown OAuth provider" });
+      expect(count()).toBe(0);
+    },
+  );
+
   it("flows work unscoped: Default workspace, no params, verifier still returned", async () => {
     await load("off");
     const landed = (id) => row(id).workspaceId ?? null;
@@ -464,7 +468,7 @@ describe("oauth user binding, switch off", () => {
     });
 
     // host-only gate is inert, even for a remote request.
-    expect((await call(t.a, "ide-status", "trae", { headers: REMOTE })).status).toBe(200);
+    expect((await call(t.a, "start-proxy", "zed", { headers: REMOTE })).status).toBe(200);
 
     // Kimchi stays unscoped: bare token with no state still connects.
     const kim = await call(t.b, "exchange", "kimchi", {

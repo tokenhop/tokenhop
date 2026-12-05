@@ -190,10 +190,6 @@ tokenhop funciona perfeitamente com todas as principais ferramentas de codifica√
         <b>Grok Build</b>
       </td>
       <td align="center" width="120">
-        <img src="../assets/providers/devin-cli.png" width="60" alt="Devin CLI"/><br/>
-        <b>Devin CLI</b>
-      </td>
-      <td align="center" width="120">
         <img src="../assets/providers/deepseek-tui.png" width="60" alt="DeepSeek TUI"/><br/>
         <b>DeepSeek TUI</b>
 </td>

@@ -123,9 +123,6 @@ const ALIAS_TOKENS = [
   "qianfan",
   "baidu",
   "ernie",
-  "dv",
-  "devin",
-  "devin-cli",
   "morph",
   "morphllm",
 ];

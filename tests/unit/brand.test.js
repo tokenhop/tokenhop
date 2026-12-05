@@ -151,7 +151,6 @@ describe("brand constants", () => {
       kimiPlatform: slug,
       clineUserAgentProduct: names[0],
       clineClientType: slug,
-      devinMcpClientName: slug,
       coworkMcpClientName: slug,
       cursorMcpProvider: slug,
       glmMcpClientName: slug,

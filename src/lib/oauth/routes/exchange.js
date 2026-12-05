@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { exchangeTokens } from "@/lib/oauth/providers";
+import { exchangeTokens, extractCodexAccountInfo, getProvider } from "@/lib/oauth/providers";
 import { readDesktopPassToken } from "open-sse/shared/mimoAccount.js";
 import {
   stopXiaomiMimoProxy,
@@ -90,43 +90,13 @@ export default async function exchange(provider, request, { body }) {
     }
   }
 
-  // Trae/Windsurf: code is either a raw callback URL or a pasted token.
-  // exchangeTokens() handles both paths; no PKCE, skip codex JWT extraction.
-  if (provider === "trae" || provider === "windsurf") {
-    const token = typeof code === "string" ? code.trim() : "";
-    if (!token) {
-      return NextResponse.json({ error: "Missing token or callback URL" }, { status: 400 });
-    }
-    try {
-      const tokenData = await exchangeTokens(provider, token, null, null, state);
-      const connection = await createIn(scope, {
-        provider,
-        authType: provider === "windsurf" ? "api_key" : "oauth",
-        ...tokenData,
-        expiresAt: tokenData.expiresIn
-          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
-          : null,
-        testStatus: "active",
-      });
-      if (state) forgetBinding(state);
-      return NextResponse.json({
-        success: true,
-        connection: {
-          id: connection.id,
-          provider: connection.provider,
-          email: connection.email,
-          displayName: connection.displayName,
-        },
-      });
-    } catch (err) {
-      if (state) forgetBinding(state);
-      return NextResponse.json({ error: err.message }, { status: 500 });
-    }
-  }
-
   // Detect if "code" is actually a raw JWT access token (starts with eyJ)
   if (code?.startsWith("eyJ") && code.includes(".")) {
-    const { extractCodexAccountInfo } = await import("@/lib/oauth/providers");
+    try {
+      getProvider(provider);
+    } catch {
+      return NextResponse.json({ error: "Unknown OAuth provider" }, { status: 400 });
+    }
     const info = extractCodexAccountInfo(code);
 
     // Also decode JWT directly for ChatGPT website tokens which use

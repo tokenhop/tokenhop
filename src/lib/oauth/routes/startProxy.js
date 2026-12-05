@@ -4,8 +4,6 @@ import {
   registerCodexSession,
   startXaiProxy,
   registerXaiSession,
-  startTraeProxy,
-  startWindsurfProxy,
   startZedProxy,
   startXiaomiMimoProxy,
 } from "@/lib/oauth/utils/server";
@@ -23,16 +21,6 @@ export default async function startProxy(provider, request, { searchParams }) {
     ? { userId: scope.ctx.userId, workspaceId: scope.workspaceId, ctx: scope.ctx }
     : undefined;
 
-  // Trae/Windsurf/Zed use a dynamic-port local callback server (singleton session,
-  // state is registered separately via /register-session after /authorize).
-  if (provider === "trae") {
-    const result = await startTraeProxy();
-    return NextResponse.json(result);
-  }
-  if (provider === "windsurf") {
-    const result = await startWindsurfProxy();
-    return NextResponse.json(result);
-  }
   if (provider === "zed") {
     // Prefer ZED_HOSTED_CONFIG.defaultNativeAppPort (58443) so the browser redirect
     // matches what Zed expects; falls back to a random port if it's busy.
@@ -47,7 +35,7 @@ export default async function startProxy(provider, request, { searchParams }) {
   }
   if (!["codex", "xai"].includes(provider)) {
     return NextResponse.json(
-      { error: "Proxy only supported for codex/xai/trae/windsurf/zed" },
+      { error: "Proxy only supported for codex/xai/zed/xiaomi-mimo" },
       { status: 400 },
     );
   }

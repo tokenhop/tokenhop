@@ -35,8 +35,6 @@ vi.mock("open-sse/shared/mimoAccount.js", () => ({
   readDesktopPassToken: vi.fn(async () => ({ passToken: "pt-abc", userId: "u1", cUserId: "c1" })),
 }));
 
-vi.mock("@/lib/oauth/utils/ideDetect", () => ({ detectIdeInstalled: vi.fn() }));
-
 // Session store backing the mocked OAuth server helpers, so the test can assert
 // on real lifecycle transitions rather than on call counts alone.
 const sessions = new Map();
@@ -58,16 +56,6 @@ vi.mock("@/lib/oauth/utils/server", () => {
     registerXaiSession: noop,
     getXaiSessionStatus: () => null,
     clearXaiSession: noop,
-    startTraeProxy: notUsed,
-    stopTraeProxy: noop,
-    registerTraeSession: noop,
-    getTraeSessionStatus: () => null,
-    clearTraeSession: noop,
-    startWindsurfProxy: notUsed,
-    stopWindsurfProxy: noop,
-    registerWindsurfSession: noop,
-    getWindsurfSessionStatus: () => null,
-    clearWindsurfSession: noop,
     startZedProxy: notUsed,
     stopZedProxy: noop,
     registerZedSession: noop,

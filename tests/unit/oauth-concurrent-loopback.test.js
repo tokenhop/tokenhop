@@ -1,4 +1,4 @@
-// YAN-739: concurrent per-user loopback logins (codex/xAI/trae/windsurf/zed) share
+// YAN-739: concurrent per-user loopback logins (Codex/xAI/Zed) share
 // one listener per provider. Sessions are keyed by state, the listener stays up
 // while another bound login is pending, and the switch-off path is unchanged.
 // Callback handlers are exercised directly: no sockets.
@@ -32,21 +32,15 @@ const codexReg = (state, userId) => ({
 
 let codex;
 let xai;
-let trae;
-let windsurf;
 let zed;
 beforeEach(async () => {
   created.length = 0;
   codex = await import("@/lib/oauth/utils/server/codex.js");
   xai = await import("@/lib/oauth/utils/server/xai.js");
-  trae = await import("@/lib/oauth/utils/server/trae.js");
-  windsurf = await import("@/lib/oauth/utils/server/windsurf.js");
   zed = await import("@/lib/oauth/utils/server/zed.js");
   for (const [mod, name] of [
     [codex, "Codex"],
     [xai, "Xai"],
-    [trae, "Trae"],
-    [windsurf, "Windsurf"],
     [zed, "Zed"],
   ]) {
     for (const s of mod[`${name.toLowerCase()}LiveSessions`]()) mod[`clear${name}Session`](s.state);
@@ -94,41 +88,36 @@ describe.each([
   });
 });
 
-describe("trae/windsurf/zed per-user sessions", () => {
-  it.each([
-    ["Trae", () => trae],
-    ["Windsurf", () => windsurf],
-    ["Zed", () => zed],
-  ])("%s: A's register does not supersede B's; same user's re-register does", (name, mod) => {
-    const m = mod();
+describe("Zed per-user sessions", () => {
+  it("supersedes only the same user’s previous registration", () => {
     const register = (state, userId) =>
-      m[`register${name}Session`]({ state, codeVerifier: "cv", binding: bind(userId) });
+      zed.registerZedSession({ state, codeVerifier: "cv", binding: bind(userId) });
     register("a1", "ua");
     register("b1", "ub");
-    expect(m[`get${name}SessionStatus`]("a1")).not.toBeNull();
-    expect(m[`get${name}SessionStatus`]("b1")).not.toBeNull();
-    expect(m[`${name.toLowerCase()}LiveSessions`]()).toHaveLength(2);
+    expect(zed.getZedSessionStatus("a1")).not.toBeNull();
+    expect(zed.getZedSessionStatus("b1")).not.toBeNull();
+    expect(zed.zedLiveSessions()).toHaveLength(2);
 
     register("a2", "ua");
-    expect(m[`get${name}SessionStatus`]("a1")).toBeNull();
-    expect(m[`get${name}SessionStatus`]("a2")).not.toBeNull();
-    expect(m[`get${name}SessionStatus`]("b1")).not.toBeNull();
+    expect(zed.getZedSessionStatus("a1")).toBeNull();
+    expect(zed.getZedSessionStatus("a2")).not.toBeNull();
+    expect(zed.getZedSessionStatus("b1")).not.toBeNull();
 
     // Stop-proxy semantics: dropping A's flows leaves B's pending and the listener needed.
-    m[`clear${name}SessionsFor`]("ua");
-    expect(m[`get${name}SessionStatus`]("a2")).toBeNull();
-    expect(m[`get${name}SessionStatus`]("b1")?.status).toBe("pending");
-    expect(m[`release${name}Listener`]()).toBe(false);
-    m[`clear${name}SessionsFor`]("ub");
-    expect(m[`release${name}Listener`]()).toBe(true);
+    zed.clearZedSessionsFor("ua");
+    expect(zed.getZedSessionStatus("a2")).toBeNull();
+    expect(zed.getZedSessionStatus("b1")?.status).toBe("pending");
+    expect(zed.releaseZedListener()).toBe(false);
+    zed.clearZedSessionsFor("ub");
+    expect(zed.releaseZedListener()).toBe(true);
   });
 
   it("unbound sessions keep today's single-session semantics", () => {
-    trae.registerTraeSession({ state: "u1" });
-    trae.registerTraeSession({ state: "u2" });
-    expect(trae.getTraeSessionStatus("u1")).toBeNull();
-    expect(trae.getTraeSessionStatus("u2")).not.toBeNull();
-    expect(trae.releaseTraeListener()).toBe(true);
+    zed.registerZedSession({ state: "u1", codeVerifier: "cv" });
+    zed.registerZedSession({ state: "u2", codeVerifier: "cv" });
+    expect(zed.getZedSessionStatus("u1")).toBeNull();
+    expect(zed.getZedSessionStatus("u2")).not.toBeNull();
+    expect(zed.releaseZedListener()).toBe(true);
   });
 });
 
@@ -157,30 +146,6 @@ describe("review fixes", () => {
     expect(codex.releaseCodexListener("other-finisher")).toBe(false);
     codex.clearCodexSessionsFor("ua");
     expect(codex.getCodexSessionStatus("ex")).not.toBeNull();
-  });
-
-  it("#2 trae without state: only the sole PENDING session qualifies, else 400 and untouched", async () => {
-    const started = await trae.startTraeProxy();
-    try {
-      const hit = () =>
-        fetch(`http://127.0.0.1:${started.port}/callback?refreshToken=r&loginHost=h`);
-      trae.registerTraeSession({ state: "ta", binding: bind("ua") });
-      trae.registerTraeSession({ state: "tb", binding: bind("ub") });
-      trae.getTraeSessionStatus("ta").status = "done";
-      trae.registerTraeSession({ state: "tc", binding: bind("uc") });
-      // done + two pending: ambiguous -> fail closed, nobody mutated.
-      expect((await hit()).status).toBe(400);
-      expect(trae.getTraeSessionStatus("tb").status).toBe("pending");
-      expect(trae.getTraeSessionStatus("tc").status).toBe("pending");
-      expect(trae.getTraeSessionStatus("ta").status).toBe("done");
-      // done + one pending: the pending one is used, the done one is left alone.
-      trae.clearTraeSession("tc");
-      expect((await hit()).status).toBe(200);
-      expect(trae.getTraeSessionStatus("tb").status).toBe("done");
-      expect(created.map((c) => c.binding.userId)).toEqual(["ub"]);
-    } finally {
-      trae.stopTraeProxy();
-    }
   });
 
   it("#3 zed: a lone BOUND session is key-matched, not blindly used or poisoned", async () => {
@@ -219,13 +184,13 @@ describe("review fixes", () => {
   });
 
   it("#4 single->multi flip: unbound pending + bound finishing keeps the listener; pure unbound stops", () => {
-    trae.registerTraeSession({ state: "legacy" });
-    trae.registerTraeSession({ state: "newbound", binding: bind("ua") });
-    expect(trae.getTraeSessionStatus("legacy")).not.toBeNull(); // different owner key
-    expect(trae.releaseTraeListener("newbound")).toBe(false);
-    expect(trae.releaseTraeListener("legacy")).toBe(false); // bound one still pending
-    trae.clearTraeSession("newbound");
-    expect(trae.releaseTraeListener("legacy")).toBe(true); // nothing bound left
+    zed.registerZedSession({ state: "legacy", codeVerifier: "cv" });
+    zed.registerZedSession({ state: "newbound", codeVerifier: "cv", binding: bind("ua") });
+    expect(zed.getZedSessionStatus("legacy")).not.toBeNull(); // different owner key
+    expect(zed.releaseZedListener("newbound")).toBe(false);
+    expect(zed.releaseZedListener("legacy")).toBe(false); // bound one still pending
+    zed.clearZedSession("newbound");
+    expect(zed.releaseZedListener("legacy")).toBe(true); // nothing bound left
   });
 
   it("#5/#6 a state held by another user is refused; expired sessions are swept on register", () => {
@@ -243,18 +208,6 @@ describe("review fixes", () => {
     for (const [mod, reg, get, args] of [
       [codex, "registerCodexSession", "getCodexSessionStatus", codexReg("inflight", "ua")],
       [xai, "registerXaiSession", "getXaiSessionStatus", codexReg("inflight", "ua")],
-      [
-        trae,
-        "registerTraeSession",
-        "getTraeSessionStatus",
-        { state: "inflight", binding: bind("ua") },
-      ],
-      [
-        windsurf,
-        "registerWindsurfSession",
-        "getWindsurfSessionStatus",
-        { state: "inflight", binding: bind("ua") },
-      ],
       [
         zed,
         "registerZedSession",

@@ -88,7 +88,7 @@ const GROUPS = {
     cli-tools/antigravity-mitm/alias cli-tools/claude-settings cli-tools/cline-settings
     cli-tools/codex-settings cli-tools/copilot-settings cli-tools/cowork-mcp-registry
     cli-tools/cowork-mcp-tools cli-tools/cowork-settings cli-tools/deepseek-tui-settings
-    cli-tools/devin-settings cli-tools/droid-settings cli-tools/grok-build-settings
+    cli-tools/droid-settings cli-tools/grok-build-settings
     cli-tools/hermes-settings cli-tools/jcode-settings cli-tools/kilo-settings
     cli-tools/openclaw-settings cli-tools/opencode-settings mcp/[plugin]/message mcp/[plugin]/sse
     headroom/start headroom/stop headroom/proxy/[...path] tunnel/enable tunnel/disable
