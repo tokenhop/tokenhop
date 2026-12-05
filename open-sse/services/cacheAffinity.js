@@ -331,9 +331,3 @@ export function clearComboPins(comboName, { workspaceId } = {}) {
 export function clearAccountPins(providerId, { workspaceId } = {}) {
   clearPins([accountPins, pendingAccountPins], providerId, workspaceId);
 }
-
-/** New array: `pin` moved to index 0 when present in `order`, else a copy of `order`. */
-export function orderAroundPin(order, pin) {
-  if (!order.includes(pin)) return [...order];
-  return [pin, ...order.filter((item) => item !== pin)];
-}

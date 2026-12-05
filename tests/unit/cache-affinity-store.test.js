@@ -1,4 +1,4 @@
-// YAN-1211/1213: pin store (sliding TTL + LRU), key builders, clear helpers, orderAroundPin.
+// YAN-1211/1213: pin store (sliding TTL + LRU), key builders, clear helpers.
 import { describe, it, expect } from "vitest";
 import {
   accountPinKey,
@@ -8,7 +8,6 @@ import {
   comboPins,
   accountPins,
   createPinStore,
-  orderAroundPin,
 } from "../../open-sse/services/cacheAffinity.js";
 
 function makeStore(opts = {}) {
@@ -232,21 +231,5 @@ describe("clear helpers", () => {
     expect(accountPins.get(accountPinKey("ws", "claude", "s:1"))).toBe("c3");
     clearAccountPins();
     expect(accountPins.size).toBe(0);
-  });
-});
-
-describe("orderAroundPin", () => {
-  it("moves a present pin first without mutating the input", () => {
-    const order = ["a", "b", "c"];
-    expect(orderAroundPin(order, "c")).toEqual(["c", "a", "b"]);
-    expect(order).toEqual(["a", "b", "c"]);
-  });
-
-  it("returns a copy when the pin is absent or already first", () => {
-    const order = ["a", "b"];
-    const absent = orderAroundPin(order, "z");
-    expect(absent).toEqual(["a", "b"]);
-    expect(absent).not.toBe(order);
-    expect(orderAroundPin(order, "a")).toEqual(["a", "b"]);
   });
 });

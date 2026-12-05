@@ -3,24 +3,6 @@
 // No React, no I/O — unit-tested in tests/unit/cli-tools-status.test.js.
 
 /**
- * Status keys shown as pills on the tool grid.
- * connected: tool installed + points at tokenhop.
- * notConfigured: installed but no tokenhop config.
- * notInstalled: CLI not detected on this machine.
- * error: detection request failed, so install state is unknown.
- * guide: configType "guide" tools are docs, not detection.
- * manual: remote dashboard, where install detection never runs.
- */
-export const TOOL_STATUS_KEYS = [
-  "connected",
-  "notConfigured",
-  "notInstalled",
-  "error",
-  "guide",
-  "manual",
-];
-
-/**
  * Derive a grid status from a tool def and its detection payload.
  * A failed detection always reports "error", even for guide tools that own a
  * writer card (Copilot), so a real failure is never masked. Otherwise guide

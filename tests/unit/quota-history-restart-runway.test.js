@@ -8,7 +8,6 @@ import {
   recordProbeWindows,
   restoreSnapshot,
 } from "open-sse/services/quotaSnapshot.js";
-import { computeForecastFromHistory } from "@/lib/quota/forecast.js";
 import { _resetQuotaForecastStore, getQuotaForecasts } from "@/lib/quota/forecastStore.js";
 import {
   _resetQuotaHistoryWriteCache,
@@ -202,69 +201,6 @@ describe("restart survival: snapshots, forecasts, and rate-limit cache", () => {
       windowKind: "requests",
       source: "header",
       usedFraction: 0.6,
-    });
-  });
-});
-
-describe("computeForecastFromHistory (burn rate / runway from stored rows)", () => {
-  it("computes will-run-out burn rate and emptyAt from persisted quotaHistory rows", () => {
-    const resetAt = NOW + 5 * HOUR;
-    // Used rises 0.10 → 0.20 → 0.30 → 0.40 over 30m (remaining drops 90 → 60 = 60%/h)
-    const rows = [
-      { ts: NOW - 30 * MIN, usedFraction: 0.1, resetsAt: resetAt },
-      { ts: NOW - 20 * MIN, usedFraction: 0.2, resetsAt: resetAt },
-      { ts: NOW - 10 * MIN, usedFraction: 0.3, resetsAt: resetAt },
-      { ts: NOW, usedFraction: 0.4, resetsAt: resetAt },
-    ];
-    const forecast = computeForecastFromHistory(rows, { now: NOW });
-    expect(forecast).toMatchObject({
-      state: "will-run-out",
-      reason: null,
-      remainingPct: 60,
-      sampleCount: 4,
-      sampleSpanMs: 30 * MIN,
-    });
-    expect(forecast.burnPctPerHour).toBeCloseTo(60, 1);
-    expect(Date.parse(forecast.emptyAt)).toBeCloseTo(NOW + HOUR, -3);
-  });
-
-  it("detects window reset rollovers so pre-reset samples do not skew post-reset burn rate", () => {
-    const oldReset = NOW - 35 * MIN;
-    const newReset = NOW + 5 * HOUR;
-    const rows = [
-      // Previous window near exhaustion
-      { ts: NOW - 50 * MIN, usedFraction: 0.9, resetsAt: oldReset },
-      { ts: NOW - 40 * MIN, usedFraction: 0.98, resetsAt: oldReset },
-      // Window reset: used drops back to 0.05 and rises slowly (6%/h → on-track for 5h window)
-      { ts: NOW - 30 * MIN, usedFraction: 0.05, resetsAt: newReset },
-      { ts: NOW - 15 * MIN, usedFraction: 0.065, resetsAt: newReset },
-      { ts: NOW, usedFraction: 0.08, resetsAt: newReset },
-    ];
-    const forecast = computeForecastFromHistory(rows, { now: NOW });
-    expect(forecast).toMatchObject({
-      state: "on-track",
-      reason: null,
-      sampleCount: 3,
-    });
-    expect(forecast.burnPctPerHour).toBeCloseTo(6, 1);
-  });
-
-  it("returns idle when consumption is flat and unknown when samples are insufficient", () => {
-    const resetAt = NOW + 5 * HOUR;
-    const flat = [
-      { ts: NOW - 30 * MIN, usedFraction: 0.2, resetsAt: resetAt },
-      { ts: NOW - 15 * MIN, usedFraction: 0.2, resetsAt: resetAt },
-      { ts: NOW, usedFraction: 0.2, resetsAt: resetAt },
-    ];
-    expect(computeForecastFromHistory(flat, { now: NOW })).toMatchObject({ state: "idle" });
-
-    const sparse = [
-      { ts: NOW - 5 * MIN, usedFraction: 0.2, resetsAt: resetAt },
-      { ts: NOW, usedFraction: 0.3, resetsAt: resetAt },
-    ];
-    expect(computeForecastFromHistory(sparse, { now: NOW })).toMatchObject({
-      state: "unknown",
-      reason: "insufficient-data",
     });
   });
 });

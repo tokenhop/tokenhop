@@ -5,7 +5,6 @@ import {
   buildEndpointOptions,
   resolveSavedEndpoint,
   getToolBrand,
-  TOOL_STATUS_KEYS,
 } from "@/app/(dashboard)/dashboard/cli-tools/lib/toolStatus.js";
 import { describe, it, expect } from "vitest";
 
@@ -122,8 +121,6 @@ describe("countToolsByFilter + filterToolEntries", () => {
 
 describe("status buckets stay consistent (YAN-388 merge gate)", () => {
   // One tool per status key, so every key is exercised by count and filter.
-  // Fixtures are fixed here (not derived from TOOL_STATUS_KEYS) so a key
-  // missing from that list can't silently drop out of the check.
   const PAYLOAD_FOR_KEY = {
     connected: { installed: true, hasTokenhop: true },
     notConfigured: { installed: true, hasTokenhop: false },
@@ -137,12 +134,6 @@ describe("status buckets stay consistent (YAN-388 merge gate)", () => {
     key === "guide" ? { name: "Guide tool", configType: "guide" } : { name: `Tool ${key}` },
   ]);
   const statuses = { ...PAYLOAD_FOR_KEY };
-
-  it("TOOL_STATUS_KEYS lists every key deriveToolStatus can return", () => {
-    const derived = entries.map(([id, tool]) => deriveToolStatus(tool, statuses[id]).key);
-    expect(derived).toEqual(KEYS);
-    expect([...TOOL_STATUS_KEYS].sort()).toEqual([...KEYS, "manual"].sort());
-  });
 
   it("each filter's count equals its filtered list length for every status", () => {
     const counts = countToolsByFilter(entries, statuses);
