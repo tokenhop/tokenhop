@@ -222,26 +222,3 @@ describe("bulk import route", () => {
     vi.doUnmock("@/lib/oauth/providers");
   });
 });
-
-describe("access-token import route", () => {
-  it("also writes expiresAt from the JWT exp", async () => {
-    const createIn = vi.fn(async (_scope, data) => ({ id: "id-1", ...data }));
-    vi.doMock("@/lib/oauth/scope", () => ({ oauthScope: async () => null, createIn }));
-    vi.doMock("@/lib/oauth/providers", () => ({ extractCodexAccountInfo: () => ({}) }));
-    const { POST } = await import("../../src/app/api/oauth/codex/import-token/route.js");
-    const res = await POST(
-      new Request("http://x/api/oauth/codex/import-token", {
-        method: "POST",
-        body: JSON.stringify({ accessToken: jwtExpiringIn(6 * HOUR) }),
-      }),
-    );
-    expect((await res.json()).success).toBe(true);
-    const data = createIn.mock.calls[0][1];
-    expect(data.providerSpecificData.jwtExp).toBe(Math.floor((NOW + 6 * HOUR) / 1000));
-    expect(data.expiresAt).toBe(new Date(NOW + 6 * HOUR).toISOString());
-    // YAN-1287: no body name → no name sent, so a flagged-row merge keeps its own.
-    expect(data.name).toBeUndefined();
-    vi.doUnmock("@/lib/oauth/scope");
-    vi.doUnmock("@/lib/oauth/providers");
-  });
-});

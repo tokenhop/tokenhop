@@ -303,19 +303,16 @@ export const ROUTE_POLICY = {
   "/api/proxy-pools/cloudflare-deploy": { cap: SETTINGS },
   "/api/proxy-pools/deno-deploy": { cap: SETTINGS },
   "/api/proxy-pools/vercel-deploy": { cap: SETTINGS },
-  "/api/models/catalog-sync": read(META, SETTINGS),
 
   // Connections, nodes and OAuth connect flows.
   "/api/providers": scoped(read(META, CONN)),
   "/api/providers/[id]": scoped(read(META, CONN)),
   "/api/providers/[id]/models": scoped({ cap: META }),
   "/api/providers/[id]/test": scoped({ cap: USE }),
-  "/api/providers/[id]/test-models": scoped({ cap: USE }),
   "/api/providers/[id]/billing-probe": scoped({ cap: CONN }),
   "/api/providers/test-batch": scoped({ cap: USE }),
   "/api/providers/validate": scoped({ cap: CONN }),
   "/api/providers/client": scoped({ cap: META }),
-  "/api/providers/kilo/free-models": { cap: META },
   "/api/providers/suggested-models": { cap: META },
   // YAN-369: connection grants — the handler re-checks the row's owning
   // workspace live (source workspace manager, or instance owner/admin via
@@ -338,7 +335,6 @@ export const ROUTE_POLICY = {
   // manage their personal workspace); the handler enforces the target workspace.
   "/api/oauth/[provider]/[action]": scoped({ cap: CONN }),
   "/api/oauth/codex/bulk-import": scoped({ cap: CONN }),
-  "/api/oauth/codex/import-token": scoped({ cap: CONN }),
   "/api/oauth/cursor/import": scoped({ cap: CONN }),
   "/api/oauth/gitlab/pat": scoped({ cap: CONN }),
   "/api/oauth/grok-cli/bulk-import": scoped({ cap: CONN }),
