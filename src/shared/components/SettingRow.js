@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 /**
  * Settings row: label, description + optional mono setting key on one side,
  * control on the other. Stacks vertically on narrow containers via flex-wrap.
@@ -22,11 +20,3 @@ export default function SettingRow({ label, description, settingKey, control, cl
     </div>
   );
 }
-
-SettingRow.propTypes = {
-  label: PropTypes.node.isRequired,
-  description: PropTypes.node,
-  settingKey: PropTypes.string,
-  control: PropTypes.node.isRequired,
-  className: PropTypes.string,
-};

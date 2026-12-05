@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import ProviderTile from "@/shared/components/ProviderTile";
 import { getToolBrand } from "../lib/toolStatus";
 
@@ -33,12 +32,3 @@ export default function ToolTile({ tool, size = "md" }) {
     />
   );
 }
-
-ToolTile.propTypes = {
-  tool: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    color: PropTypes.string,
-    image: PropTypes.string,
-  }).isRequired,
-  size: PropTypes.oneOf(["sm", "md", "lg"]),
-};

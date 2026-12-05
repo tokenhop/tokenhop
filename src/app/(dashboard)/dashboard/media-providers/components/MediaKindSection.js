@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import PropTypes from "prop-types";
 import { useRouter } from "next/navigation";
 import { Button, AddCustomEmbeddingModal } from "@/shared/components";
 import { getProvidersByKind, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
@@ -218,12 +217,3 @@ export function MediaKindSection({
     </div>
   );
 }
-
-MediaKindSection.propTypes = {
-  kind: PropTypes.string.isRequired,
-  supportsCombo: PropTypes.bool,
-  comboBaseName: PropTypes.string,
-  showCustomEmbedding: PropTypes.bool,
-  extraProviders: PropTypes.array,
-  onOpenPlayground: PropTypes.func,
-};

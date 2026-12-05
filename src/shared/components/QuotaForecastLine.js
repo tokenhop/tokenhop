@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { describeForecast } from "@/shared/utils/quotaForecast";
 import Tooltip from "@/shared/components/Tooltip";
@@ -82,15 +81,3 @@ export default function QuotaForecastLine({ forecast, showReset = false, classNa
     </Tooltip>
   );
 }
-
-QuotaForecastLine.propTypes = {
-  forecast: PropTypes.shape({
-    state: PropTypes.string,
-    emptyAt: PropTypes.string,
-    resetAt: PropTypes.string,
-    burnPctPerHour: PropTypes.number,
-    sampleSpanMs: PropTypes.number,
-  }),
-  showReset: PropTypes.bool,
-  className: PropTypes.string,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { LOCALES, RTL_LOCALES } from "@/i18n/config";
 import { reloadTranslations, getCurrentLocale, getLocaleFromCookie } from "@/i18n/runtime";
 import Modal from "./Modal";
@@ -164,10 +163,3 @@ export default function LanguageSwitcher({
     </div>
   );
 }
-
-LanguageSwitcher.propTypes = {
-  className: PropTypes.string,
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  hideTrigger: PropTypes.bool,
-};

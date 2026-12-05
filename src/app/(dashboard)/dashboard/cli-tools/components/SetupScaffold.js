@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ACTIVE } from "@/shared/brand";
 import { useState } from "react";
 import Button from "@/shared/components/Button";
@@ -262,52 +261,6 @@ export default function SetupScaffold({
   );
 }
 
-SetupScaffold.propTypes = {
-  tool: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    color: PropTypes.string,
-  }).isRequired,
-  status: PropTypes.shape({
-    label: PropTypes.string.isRequired,
-    variant: PropTypes.string.isRequired,
-  }),
-  version: PropTypes.string,
-  checking: PropTypes.bool,
-  checkingLabel: PropTypes.string,
-  notInstalled: PropTypes.node,
-  message: PropTypes.shape({
-    type: PropTypes.string.isRequired,
-    text: PropTypes.string.isRequired,
-  }),
-  onApply: PropTypes.func.isRequired,
-  applyDisabled: PropTypes.bool,
-  applying: PropTypes.bool,
-  applyLabel: PropTypes.string,
-  onReset: PropTypes.func.isRequired,
-  resetDisabled: PropTypes.bool,
-  resetting: PropTypes.bool,
-  onManualConfig: PropTypes.func,
-  manualDisabled: PropTypes.bool,
-  manualConfigs: PropTypes.arrayOf(
-    PropTypes.shape({
-      file: PropTypes.string,
-      format: PropTypes.string,
-      mode: PropTypes.string,
-      note: PropTypes.string,
-      content: PropTypes.string,
-    }),
-  ),
-  fileHint: PropTypes.string,
-  confirmReset: PropTypes.bool,
-  hideActions: PropTypes.bool,
-  resetLabel: PropTypes.string,
-  children: PropTypes.node,
-  saveStatus: PropTypes.oneOf(["saving", "saved", "error", ""]),
-  onResetDefaults: PropTypes.func,
-  differsHint: PropTypes.node,
-  onLoadFromFile: PropTypes.func,
-};
-
 /**
  * Not-installed block shared by every setup card: warning callout plus
  * Manual Config and How-to-install actions.
@@ -357,17 +310,6 @@ export function NotInstalledBlock({
   );
 }
 
-NotInstalledBlock.propTypes = {
-  toolName: PropTypes.string.isRequired,
-  onManualConfig: PropTypes.func.isRequired,
-  installTitle: PropTypes.string,
-  installCommand: PropTypes.string,
-  installHint: PropTypes.string,
-  guideOpen: PropTypes.bool,
-  onToggleGuide: PropTypes.func.isRequired,
-  guideBody: PropTypes.node,
-};
-
 /**
  * Labelled row: label stacked above the control on narrow screens.
  */
@@ -382,12 +324,6 @@ export function SetupRow({ label, hint, children }) {
     </div>
   );
 }
-
-SetupRow.propTypes = {
-  label: PropTypes.string.isRequired,
-  hint: PropTypes.string,
-  children: PropTypes.node.isRequired,
-};
 
 /**
  * Model mapping row: text input with clear affordance plus a model-picker
@@ -453,16 +389,6 @@ export function ModelRow({
   );
 }
 
-ModelRow.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  onPick: PropTypes.func.isRequired,
-  pickDisabled: PropTypes.bool,
-  pickLabel: PropTypes.string,
-  isCombo: PropTypes.bool,
-};
-
 /**
  * Single-model input row (endpoint/key style cards): full-width input plus
  * picker button.
@@ -502,15 +428,6 @@ export function SingleModelRow({
   );
 }
 
-SingleModelRow.propTypes = {
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  onPick: PropTypes.func.isRequired,
-  pickDisabled: PropTypes.bool,
-  pickLabel: PropTypes.string,
-  placeholder: PropTypes.string,
-};
-
 /**
  * Free-text "add a model" row for multi-model cards (YAN-374). Shown when the
  * model list is empty (members cannot read providers), so export is never
@@ -546,9 +463,3 @@ export function ModelTextAdd({ models, onAdd, label = "Add model" }) {
     </div>
   );
 }
-
-ModelTextAdd.propTypes = {
-  models: PropTypes.arrayOf(PropTypes.string).isRequired,
-  onAdd: PropTypes.func.isRequired,
-  label: PropTypes.string,
-};

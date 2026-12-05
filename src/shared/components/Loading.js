@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 // Spinner loading (inline actions only; layout-bearing content uses Skeleton)
@@ -44,8 +43,6 @@ export function Skeleton({ className, ...props }) {
   );
 }
 
-Skeleton.propTypes = { className: PropTypes.string };
-
 /** Skeleton text lines. */
 export function SkeletonText({ lines = 3, className }) {
   const rows = Array.from({ length: lines }, (_unused, position) => position);
@@ -60,8 +57,6 @@ export function SkeletonText({ lines = 3, className }) {
     </div>
   );
 }
-
-SkeletonText.propTypes = { lines: PropTypes.number, className: PropTypes.string };
 
 // Card skeleton
 export function CardSkeleton() {

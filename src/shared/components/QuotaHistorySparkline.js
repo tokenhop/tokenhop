@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import {
   SPARKLINE_VIEW_H,
@@ -69,13 +68,3 @@ export default function QuotaHistorySparkline({ history, className }) {
     </Tooltip>
   );
 }
-
-QuotaHistorySparkline.propTypes = {
-  history: PropTypes.arrayOf(
-    PropTypes.shape({
-      ts: PropTypes.number.isRequired,
-      usedPct: PropTypes.number.isRequired,
-    }),
-  ),
-  className: PropTypes.string,
-};

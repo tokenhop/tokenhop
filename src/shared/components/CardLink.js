@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 
 /**
@@ -32,10 +31,3 @@ export default function CardLink({ href, children, showArrow = true, className }
     </Link>
   );
 }
-
-CardLink.propTypes = {
-  href: PropTypes.string.isRequired,
-  children: PropTypes.node.isRequired,
-  showArrow: PropTypes.bool,
-  className: PropTypes.string,
-};

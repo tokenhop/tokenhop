@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Link from "next/link";
 import { useCallback } from "react";
 import StatusPill from "@/shared/components/StatusPill";
@@ -71,20 +70,3 @@ export default function ToolGridCard({
     </Link>
   );
 }
-
-ToolGridCard.propTypes = {
-  toolId: PropTypes.string.isRequired,
-  tool: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    color: PropTypes.string,
-    configType: PropTypes.string,
-    image: PropTypes.string,
-  }).isRequired,
-  status: PropTypes.shape({
-    installed: PropTypes.bool,
-    hasTokenhop: PropTypes.bool,
-  }),
-  remote: PropTypes.bool,
-  selected: PropTypes.bool,
-  onSelect: PropTypes.func,
-};

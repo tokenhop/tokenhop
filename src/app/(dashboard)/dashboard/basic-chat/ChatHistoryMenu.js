@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useRef } from "react";
 import { EmptyState } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
@@ -99,18 +98,3 @@ export default function ChatHistoryMenu({
     </>
   );
 }
-
-ChatHistoryMenu.propTypes = {
-  sessions: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      title: PropTypes.string,
-      updatedAt: PropTypes.string,
-      messages: PropTypes.array,
-    }),
-  ).isRequired,
-  activeSessionId: PropTypes.string.isRequired,
-  isOpen: PropTypes.bool.isRequired,
-  onOpenChange: PropTypes.func.isRequired,
-  onSelectSession: PropTypes.func.isRequired,
-};

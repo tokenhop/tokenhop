@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useId } from "react";
 import { cn } from "@/shared/utils/cn";
 
@@ -78,16 +77,3 @@ export default function Toggle({
     </div>
   );
 }
-
-Toggle.propTypes = {
-  checked: PropTypes.bool,
-  onChange: PropTypes.func,
-  label: PropTypes.node,
-  description: PropTypes.node,
-  disabled: PropTypes.bool,
-  size: PropTypes.oneOf(Object.keys(tracks)),
-  className: PropTypes.string,
-  id: PropTypes.string,
-  title: PropTypes.string,
-  "aria-label": PropTypes.string,
-};

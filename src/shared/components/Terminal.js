@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Fragment } from "react";
 import { terminalLevelClass } from "./displayPrimitives";
 
@@ -64,21 +63,3 @@ export default function Terminal({
     </div>
   );
 }
-
-Terminal.propTypes = {
-  lines: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      time: PropTypes.string,
-      level: PropTypes.oneOf(["LOG", "INFO", "WARN", "ERROR", "DEBUG"]).isRequired,
-      message: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  label: PropTypes.string,
-  className: PropTypes.string,
-  live: PropTypes.oneOf(["off", "polite"]),
-  onScroll: PropTypes.func,
-  scrollRef: PropTypes.shape({ current: PropTypes.object }),
-  cursor: PropTypes.bool,
-  row: PropTypes.func,
-};

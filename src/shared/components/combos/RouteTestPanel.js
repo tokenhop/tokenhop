@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import { useReducedMotion } from "@/shared/hooks/useOverlay";
 import Button from "@/shared/components/Button";
 import ProviderTile from "@/shared/components/ProviderTile";
@@ -242,10 +241,3 @@ export default function RouteTestPanel({ comboId, models, disabled, onTrackState
     </section>
   );
 }
-
-RouteTestPanel.propTypes = {
-  comboId: PropTypes.string,
-  models: PropTypes.arrayOf(PropTypes.string),
-  disabled: PropTypes.bool,
-  onTrackStatesChange: PropTypes.func,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { edgeLabel, edgeStyle } from "@/shared/utils/routesMap";
 
 /**
@@ -72,16 +71,3 @@ export function RouteEdge({ edge, segments, labelX, labelY }) {
     </g>
   );
 }
-
-RouteEdge.propTypes = {
-  edge: PropTypes.shape({
-    from: PropTypes.string,
-    to: PropTypes.string.isRequired,
-    state: PropTypes.string.isRequired,
-    count: PropTypes.number,
-    lastAt: PropTypes.string,
-  }).isRequired,
-  segments: PropTypes.arrayOf(PropTypes.string).isRequired,
-  labelX: PropTypes.number.isRequired,
-  labelY: PropTypes.number.isRequired,
-};

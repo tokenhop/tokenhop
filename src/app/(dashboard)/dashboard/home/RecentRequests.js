@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import Card from "@/shared/components/Card";
 import CardLink from "@/shared/components/CardLink";
@@ -183,15 +182,6 @@ export default function RecentRequests({
     </>
   );
 }
-
-RecentRequests.propTypes = {
-  details: PropTypes.arrayOf(PropTypes.object),
-  fallback: PropTypes.arrayOf(PropTypes.object),
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  detailsError: PropTypes.string,
-  onRetry: PropTypes.func.isRequired,
-};
 
 /** Card wrapper so the page grid stays dumb. */
 export function RecentRequestsCard(props) {

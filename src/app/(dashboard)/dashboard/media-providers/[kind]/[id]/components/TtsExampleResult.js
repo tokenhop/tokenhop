@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { codeBlockClass, eyebrowClass, DownloadLink, LatencyBadge } from "./exampleShared";
 
 export const DEFAULT_TTS_RESPONSE_EXAMPLE = `// Audio will appear here after running.
@@ -64,9 +63,3 @@ export function TtsExampleResult({ audioUrl, latency, jsonResponse }) {
     </div>
   );
 }
-
-TtsExampleResult.propTypes = {
-  audioUrl: PropTypes.string,
-  latency: PropTypes.number,
-  jsonResponse: PropTypes.object,
-};

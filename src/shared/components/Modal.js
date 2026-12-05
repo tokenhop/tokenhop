@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import {
   MODAL_SIZES,
@@ -54,11 +53,6 @@ function ModalHeader({ children, className }) {
   );
 }
 
-ModalHeader.propTypes = {
-  children: PropTypes.node,
-  className: PropTypes.string,
-};
-
 /** Scrollable dialog body. */
 function ModalBody({ children, className }) {
   return (
@@ -67,11 +61,6 @@ function ModalBody({ children, className }) {
     </div>
   );
 }
-
-ModalBody.propTypes = {
-  children: PropTypes.node,
-  className: PropTypes.string,
-};
 
 /** Dialog footer: end-aligned actions. */
 function ModalFooter({ children, className }) {
@@ -86,11 +75,6 @@ function ModalFooter({ children, className }) {
     </div>
   );
 }
-
-ModalFooter.propTypes = {
-  children: PropTypes.node,
-  className: PropTypes.string,
-};
 
 const PARTS = new Set([ModalHeader, ModalBody, ModalFooter]);
 const isComposed = (children) =>
@@ -209,23 +193,6 @@ Modal.Header = ModalHeader;
 Modal.Body = ModalBody;
 Modal.Footer = ModalFooter;
 
-Modal.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  title: PropTypes.node,
-  description: PropTypes.node,
-  children: PropTypes.node,
-  footer: PropTypes.node,
-  size: PropTypes.oneOf(Object.keys(MODAL_SIZES)),
-  closeOnOverlay: PropTypes.bool,
-  closeOnEscape: PropTypes.bool,
-  initialFocusRef: PropTypes.shape({ current: PropTypes.any }),
-  returnFocusRef: PropTypes.shape({ current: PropTypes.any }),
-  "aria-label": PropTypes.string,
-  className: PropTypes.string,
-  showTrafficLights: PropTypes.bool,
-};
-
 /**
  * Confirmation dialog, `default` or `danger`. `onConfirm` may be async: the
  * confirm button shows loading until it settles. A rejection is shown inline
@@ -338,19 +305,6 @@ export function ConfirmDialog({
     </Modal>
   );
 }
-
-ConfirmDialog.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  onConfirm: PropTypes.func.isRequired,
-  title: PropTypes.node,
-  message: PropTypes.node,
-  confirmText: PropTypes.string,
-  cancelText: PropTypes.string,
-  variant: PropTypes.oneOf(["danger", "default", "primary"]),
-  loading: PropTypes.bool,
-  error: PropTypes.node,
-};
 
 /** Legacy name kept so existing call sites work unchanged. */
 export const ConfirmModal = ConfirmDialog;

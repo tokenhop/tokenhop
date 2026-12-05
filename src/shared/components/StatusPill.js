@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { PILL_SIZES, PILL_VARIANT_NAMES, pillClasses } from "./displayPrimitives";
 
 /**
@@ -30,11 +29,3 @@ export default function StatusPill({
     </span>
   );
 }
-
-StatusPill.propTypes = {
-  children: PropTypes.node,
-  variant: PropTypes.oneOf(PILL_VARIANT_NAMES),
-  size: PropTypes.oneOf(Object.keys(PILL_SIZES)),
-  dot: PropTypes.bool,
-  className: PropTypes.string,
-};

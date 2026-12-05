@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, Field, SegmentedControl } from "@/shared/components";
 import { controlClass } from "../[kind]/[id]/components/exampleShared";
 import CopyStatus from "@/shared/components/CopyStatus";
@@ -202,32 +201,6 @@ export function PlaygroundKindFields({
   return null;
 }
 
-PlaygroundKindFields.propTypes = {
-  kind: PropTypes.string.isRequired,
-  imageSize: PropTypes.string,
-  setImageSize: PropTypes.func,
-  refImage: PropTypes.string,
-  setRefImage: PropTypes.func,
-  maskImage: PropTypes.string,
-  setMaskImage: PropTypes.func,
-  dimensions: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  setDimensions: PropTypes.func,
-  ttsVoice: PropTypes.string,
-  setTtsVoice: PropTypes.func,
-  ttsLanguage: PropTypes.string,
-  setTtsLanguage: PropTypes.func,
-  ttsStyle: PropTypes.string,
-  setTtsStyle: PropTypes.func,
-  sttFile: PropTypes.object,
-  setSttFile: PropTypes.func,
-  sttLanguage: PropTypes.string,
-  setSttLanguage: PropTypes.func,
-  sttTemp: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  setSttTemp: PropTypes.func,
-  sttFormat: PropTypes.string,
-  setSttFormat: PropTypes.func,
-};
-
 /**
  * Playground result view: generated image preview with alt text, audio player,
  * or JSON response with latency + copy (YAN-305).
@@ -322,15 +295,3 @@ export function PlaygroundResult({
     </>
   );
 }
-
-PlaygroundResult.propTypes = {
-  imageUrl: PropTypes.string,
-  audioUrl: PropTypes.string,
-  imageAlt: PropTypes.string,
-  result: PropTypes.object,
-  latency: PropTypes.number,
-  copiedRes: PropTypes.string,
-  errorRes: PropTypes.string,
-  onCopyResult: PropTypes.func,
-  running: PropTypes.bool,
-};

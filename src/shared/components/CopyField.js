@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/utils/cn";
 import { copyTextToClipboard } from "./formPrimitives";
@@ -73,11 +72,3 @@ export default function CopyField({
     </div>
   );
 }
-
-CopyField.propTypes = {
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-  copyValue: PropTypes.string,
-  label: PropTypes.string,
-  showCopyButton: PropTypes.bool,
-  className: PropTypes.string,
-};

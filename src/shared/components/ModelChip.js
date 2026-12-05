@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 /** Mono chip for `prefix/model-id`. */
 export default function ModelChip({ model, className }) {
   return (
@@ -12,5 +10,3 @@ export default function ModelChip({ model, className }) {
     </code>
   );
 }
-
-ModelChip.propTypes = { model: PropTypes.string.isRequired, className: PropTypes.string };

@@ -1,7 +1,6 @@
 "use client";
 
 import { cloneElement, isValidElement, useCallback, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { floatingPosition } from "./overlayPrimitives";
 import { Portal, useDismiss, useOverlayIds } from "@/shared/hooks/useOverlay";
@@ -137,13 +136,3 @@ export default function Popover({
     </>
   );
 }
-
-Popover.propTypes = {
-  trigger: PropTypes.element.isRequired,
-  children: PropTypes.node,
-  open: PropTypes.bool,
-  onOpenChange: PropTypes.func,
-  placement: PropTypes.oneOf(["top", "bottom", "start", "end"]),
-  "aria-label": PropTypes.string,
-  className: PropTypes.string,
-};

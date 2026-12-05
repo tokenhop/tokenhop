@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { memo, useCallback } from "react";
 import { Button, EmptyState, ProviderTile, StatusPill } from "@/shared/components";
 import { providerHealth } from "@/shared/utils/providerHealth";
@@ -103,17 +102,6 @@ const YourProviderRow = memo(function YourProviderRow({
   );
 });
 
-YourProviderRow.propTypes = {
-  entry: PropTypes.object.isRequired,
-  connections: PropTypes.array.isRequired,
-  selected: PropTypes.bool,
-  testing: PropTypes.bool,
-  batchTesting: PropTypes.bool,
-  onOpen: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onTest: PropTypes.func.isRequired,
-};
-
 /** First-run guide pointing at the catalog. */
 function ConnectFirstGuide() {
   const browse = useCallback(() => {
@@ -215,18 +203,5 @@ function YourProviders({
     </section>
   );
 }
-
-YourProviders.propTypes = {
-  entries: PropTypes.array.isRequired,
-  total: PropTypes.number.isRequired,
-  connectionsFor: PropTypes.func.isRequired,
-  selectedProvider: PropTypes.string,
-  testingMode: PropTypes.string,
-  testAccountsMode: PropTypes.string,
-  onOpen: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onTest: PropTypes.func.isRequired,
-  onTestAll: PropTypes.func.isRequired,
-};
 
 export default memo(YourProviders);

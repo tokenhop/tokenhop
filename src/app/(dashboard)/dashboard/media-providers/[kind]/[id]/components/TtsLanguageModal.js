@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Modal } from "@/shared/components";
 import { LoadingState } from "@/shared/components/StateViews";
 import { controlClass } from "./exampleShared";
@@ -82,15 +81,3 @@ export function TtsLanguageModal({
     </Modal>
   );
 }
-
-TtsLanguageModal.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  search: PropTypes.string,
-  onSearchChange: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-  error: PropTypes.string,
-  languages: PropTypes.array,
-  selectedLang: PropTypes.string,
-  onPickLanguage: PropTypes.func.isRequired,
-};

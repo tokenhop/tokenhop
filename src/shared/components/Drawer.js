@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { DRAWER_WIDTHS, drawerSideClass, drawerWidthClass } from "./overlayPrimitives";
 import {
@@ -108,19 +107,3 @@ export default function Drawer({
     </Portal>
   );
 }
-
-Drawer.propTypes = {
-  isOpen: PropTypes.bool,
-  onClose: PropTypes.func,
-  title: PropTypes.node,
-  children: PropTypes.node,
-  width: PropTypes.oneOf(Object.keys(DRAWER_WIDTHS)),
-  size: PropTypes.oneOf(Object.keys(DRAWER_WIDTHS)),
-  side: PropTypes.oneOf(["start", "end"]),
-  closeOnOverlay: PropTypes.bool,
-  closeOnEscape: PropTypes.bool,
-  initialFocusRef: PropTypes.shape({ current: PropTypes.any }),
-  className: PropTypes.string,
-  id: PropTypes.string,
-  bare: PropTypes.bool,
-};

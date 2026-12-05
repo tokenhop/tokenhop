@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { ACTIVE } from "@/shared/brand";
-import PropTypes from "prop-types";
 import {
   DndContext,
   closestCenter,
@@ -514,38 +513,3 @@ export default function ComboEditor({
     </section>
   );
 }
-
-ComboEditor.propTypes = {
-  combo: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    models: PropTypes.arrayOf(PropTypes.string),
-  }).isRequired,
-  strategy: PropTypes.string.isRequired,
-  weights: PropTypes.object,
-  judgeModel: PropTypes.string,
-  hedgeDelayMs: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  cacheAffinity: PropTypes.bool,
-  headroom: PropTypes.objectOf(PropTypes.number),
-  headroomQuotaSource: PropTypes.objectOf(PropTypes.string),
-  savedModels: PropTypes.arrayOf(PropTypes.string),
-  healthByProvider: PropTypes.object,
-  providerLabelById: PropTypes.object,
-  saving: PropTypes.bool,
-  dirty: PropTypes.bool,
-  emptyAdapters: PropTypes.arrayOf(PropTypes.string),
-  onAddAdapterModel: PropTypes.func,
-  saveError: PropTypes.string,
-  onRename: PropTypes.func,
-  onDelete: PropTypes.func,
-  onSave: PropTypes.func,
-  onDiscard: PropTypes.func,
-  onStrategyChange: PropTypes.func,
-  onWeightSave: PropTypes.func,
-  onJudgeChange: PropTypes.func,
-  onHedgeDelayChange: PropTypes.func,
-  onCacheAffinityChange: PropTypes.func,
-  onModelsChange: PropTypes.func,
-  activeProviders: PropTypes.array,
-  modelAliases: PropTypes.object,
-};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import {
   AreaChart,
   Area,
@@ -74,7 +73,3 @@ export default function PxpipeSavingsChart({ data }) {
     </ResponsiveContainer>
   );
 }
-
-PxpipeSavingsChart.propTypes = {
-  data: PropTypes.arrayOf(PropTypes.object).isRequired,
-};

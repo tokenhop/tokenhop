@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { groupSelectOptions } from "@/shared/utils/selectOptions";
 import Field from "./Field";
@@ -102,25 +101,3 @@ export default function Select({
     </Field>
   );
 }
-
-Select.propTypes = {
-  label: PropTypes.node,
-  options: PropTypes.arrayOf(
-    PropTypes.shape({
-      value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      label: PropTypes.node.isRequired,
-      group: PropTypes.string,
-    }),
-  ),
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func,
-  // null omits the disabled placeholder option (see JSDoc).
-  placeholder: PropTypes.oneOfType([PropTypes.string, PropTypes.oneOf([null])]),
-  error: PropTypes.node,
-  hint: PropTypes.node,
-  disabled: PropTypes.bool,
-  required: PropTypes.bool,
-  className: PropTypes.string,
-  selectClassName: PropTypes.string,
-  id: PropTypes.string,
-};

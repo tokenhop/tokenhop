@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import PropTypes from "prop-types";
 import Modal from "./Modal";
 import EmptyState from "./EmptyState";
 import Kbd from "./Kbd";
@@ -223,25 +222,3 @@ function CommandPaletteDialog({ palette }) {
     </Modal>
   );
 }
-
-CommandPalette.propTypes = {};
-
-CommandPaletteDialog.propTypes = {
-  palette: PropTypes.shape({
-    open: PropTypes.bool,
-    closePalette: PropTypes.func,
-    query: PropTypes.string,
-    setQuery: PropTypes.func,
-    groups: PropTypes.array,
-    total: PropTypes.number,
-    activeId: PropTypes.string,
-    setActiveId: PropTypes.func,
-    runCommand: PropTypes.func,
-    loadingLists: PropTypes.bool,
-    listboxId: PropTypes.string,
-    inputRef: PropTypes.shape({ current: PropTypes.any }),
-    onInputKeyDown: PropTypes.func,
-    openShortcuts: PropTypes.func,
-    announcement: PropTypes.string,
-  }).isRequired,
-};

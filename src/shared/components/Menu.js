@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from "react";
-import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
 import { isRovingKey, nextRovingIndex } from "./formPrimitives";
 import {
@@ -295,15 +294,6 @@ export default function Menu({
   );
 }
 
-Menu.propTypes = {
-  trigger: PropTypes.node.isRequired,
-  children: PropTypes.node,
-  open: PropTypes.bool,
-  onOpenChange: PropTypes.func,
-  align: PropTypes.oneOf(["start", "end"]),
-  className: PropTypes.string,
-};
-
 /**
  * Menu option: `role="menuitem"`, 44px hit area, coral `aria-current` style
  * for the selected row. Closes the menu after `onSelect`.
@@ -365,15 +355,4 @@ export const MenuItem = function MenuItem({
       {trailing ? <span className="shrink-0 text-sm text-muted">{trailing}</span> : null}
     </button>
   );
-};
-
-MenuItem.propTypes = {
-  icon: PropTypes.string,
-  label: PropTypes.string,
-  children: PropTypes.node,
-  trailing: PropTypes.node,
-  danger: PropTypes.bool,
-  selected: PropTypes.bool,
-  disabled: PropTypes.bool,
-  onSelect: PropTypes.func,
 };

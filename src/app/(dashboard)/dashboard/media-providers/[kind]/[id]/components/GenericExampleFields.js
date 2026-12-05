@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { IconButton } from "@/shared/components";
 import { Row, controlClass } from "./exampleShared";
 
@@ -64,16 +63,6 @@ export function ImageUrlField({
   );
 }
 
-ImageUrlField.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  placeholder: PropTypes.string,
-  previewSrc: PropTypes.string,
-  clearLabel: PropTypes.string.isRequired,
-  alt: PropTypes.string.isRequired,
-};
-
 /** One dynamic extra field row (select / text / number). */
 export function ExtraFieldControl({ field, value, onChange }) {
   const ariaLabel = field.label;
@@ -117,9 +106,3 @@ export function ExtraFieldControl({ field, value, onChange }) {
     />
   );
 }
-
-ExtraFieldControl.propTypes = {
-  field: PropTypes.object.isRequired,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  onChange: PropTypes.func.isRequired,
-};

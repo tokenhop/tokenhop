@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useId, useRef, useState } from "react";
 import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
 // Direct file imports (not the barrel) keep this leaf free of cycles.
@@ -234,12 +233,3 @@ export default function CustomRangePicker({ range, onApply, className }) {
     </Popover>
   );
 }
-
-CustomRangePicker.propTypes = {
-  range: PropTypes.shape({
-    from: PropTypes.string.isRequired,
-    to: PropTypes.string.isRequired,
-  }),
-  onApply: PropTypes.func.isRequired,
-  className: PropTypes.string,
-};

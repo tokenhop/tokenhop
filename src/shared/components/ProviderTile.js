@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { getProviderBrand, resolveProviderId } from "@/shared/constants/providerBrands";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
@@ -96,15 +95,3 @@ export default function ProviderTile({
     </span>
   );
 }
-
-ProviderTile.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  size: PropTypes.oneOf(Object.keys(SIZES)),
-  status: PropTypes.oneOf(Object.keys(STATUS_RING)),
-  brand: PropTypes.shape({
-    color: PropTypes.string.isRequired,
-    monogram: PropTypes.string.isRequired,
-  }),
-  iconSrc: PropTypes.string,
-  className: PropTypes.string,
-};

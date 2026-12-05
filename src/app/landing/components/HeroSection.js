@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, CopyField, StatusPill } from "@/shared/components";
 
 /**
@@ -55,7 +54,3 @@ export default function HeroSection({ endpoint = "http://localhost:20128/v1" }) 
     </section>
   );
 }
-
-HeroSection.propTypes = {
-  endpoint: PropTypes.string,
-};

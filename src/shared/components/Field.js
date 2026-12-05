@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useId } from "react";
 import { cn } from "@/shared/utils/cn";
 import { describedByFor } from "./formPrimitives";
@@ -58,13 +57,3 @@ export default function Field({ id, label, hint, error, required = false, classN
     </div>
   );
 }
-
-Field.propTypes = {
-  id: PropTypes.string,
-  label: PropTypes.node,
-  hint: PropTypes.node,
-  error: PropTypes.node,
-  required: PropTypes.bool,
-  className: PropTypes.string,
-  children: PropTypes.func.isRequired,
-};

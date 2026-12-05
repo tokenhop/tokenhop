@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import ProviderTile from "../ProviderTile";
 import CapacityBadges from "../CapacityBadges";
 
@@ -45,19 +44,6 @@ export function ModelGroupChips({
     </div>
   );
 }
-
-ModelGroupChips.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  group: PropTypes.shape({
-    name: PropTypes.string,
-    color: PropTypes.string,
-    models: PropTypes.arrayOf(PropTypes.object).isRequired,
-  }).isRequired,
-  selectedModel: PropTypes.string,
-  addedModelValues: PropTypes.arrayOf(PropTypes.string),
-  getCaps: PropTypes.func.isRequired,
-  onSelect: PropTypes.func.isRequired,
-};
 
 /**
  * One model picker chip. Placeholders get dashed styling; custom rows show a
@@ -109,19 +95,6 @@ export function ModelChipButton({ model, selected, added, caps, onSelect }) {
   );
 }
 
-ModelChipButton.propTypes = {
-  model: PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    value: PropTypes.string.isRequired,
-    isPlaceholder: PropTypes.bool,
-    isCustom: PropTypes.bool,
-  }).isRequired,
-  selected: PropTypes.bool,
-  added: PropTypes.bool,
-  caps: PropTypes.object,
-  onSelect: PropTypes.func.isRequired,
-};
-
 /**
  * Combo chips, always first in the picker. Combos are LLM-only by design;
  * callers must pass the kind/capability-filtered combo list.
@@ -171,12 +144,3 @@ export function ComboChips({ combos, selectedModel, addedModelValues = [], onSel
     </div>
   );
 }
-
-ComboChips.propTypes = {
-  combos: PropTypes.arrayOf(
-    PropTypes.shape({ id: PropTypes.string, name: PropTypes.string.isRequired }),
-  ).isRequired,
-  selectedModel: PropTypes.string,
-  addedModelValues: PropTypes.arrayOf(PropTypes.string),
-  onSelect: PropTypes.func.isRequired,
-};

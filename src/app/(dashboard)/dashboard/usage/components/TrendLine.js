@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { ALL_TIME_NOTE, NO_PRIOR, PRIOR_LABELS, trendDelta } from "../lib/tileTrends";
 
 /**
@@ -31,12 +30,6 @@ export function TrendPct({ current, previous, hero = false }) {
   );
 }
 
-TrendPct.propTypes = {
-  current: PropTypes.number,
-  previous: PropTypes.number,
-  hero: PropTypes.bool,
-};
-
 /**
  * Trend line: signed percentage vs the previous equal window plus the
  * period caption, or muted "No prior data" without a usable baseline.
@@ -64,13 +57,6 @@ export default function TrendLine({ current, previous, period, hero = false }) {
     </span>
   );
 }
-
-TrendLine.propTypes = {
-  current: PropTypes.number,
-  previous: PropTypes.number,
-  period: PropTypes.string,
-  hero: PropTypes.bool,
-};
 
 /**
  * Two-metric trend (tokens in / out): `In +12% · Out −3% vs prior 7d`, or
@@ -106,15 +92,3 @@ export function PairTrendLine({ parts, period, hero = false }) {
     </span>
   );
 }
-
-PairTrendLine.propTypes = {
-  parts: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.oneOf(["In", "Out"]).isRequired,
-      current: PropTypes.number,
-      previous: PropTypes.number,
-    }),
-  ).isRequired,
-  period: PropTypes.string,
-  hero: PropTypes.bool,
-};

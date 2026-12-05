@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import ProviderTile from "@/shared/components/ProviderTile";
 import StatusPill from "@/shared/components/StatusPill";
 
@@ -78,18 +77,3 @@ export function formatToday(n) {
   }
   return `${n} today`;
 }
-
-ComboListCard.propTypes = {
-  combo: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    models: PropTypes.arrayOf(PropTypes.string),
-  }).isRequired,
-  strategy: PropTypes.string,
-  strategyLabel: PropTypes.string,
-  strategyVariant: PropTypes.oneOf(["brand", "info", "live", "warn"]),
-  usageToday: PropTypes.number,
-  className: PropTypes.string,
-  selected: PropTypes.bool,
-  onSelect: PropTypes.func,
-};

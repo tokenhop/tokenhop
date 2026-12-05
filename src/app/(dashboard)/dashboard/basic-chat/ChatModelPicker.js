@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useCallback, useRef } from "react";
 import { Skeleton, StatusPill } from "@/shared/components";
 import ProviderTile from "@/shared/components/ProviderTile";
@@ -143,26 +142,3 @@ export default function ChatModelPicker({
     </div>
   );
 }
-
-const modelShape = PropTypes.shape({
-  id: PropTypes.string.isRequired,
-  name: PropTypes.string.isRequired,
-  requestModel: PropTypes.string.isRequired,
-  providerId: PropTypes.string,
-});
-
-ChatModelPicker.propTypes = {
-  providerGroups: PropTypes.arrayOf(
-    PropTypes.shape({
-      providerId: PropTypes.string.isRequired,
-      providerName: PropTypes.string.isRequired,
-      models: PropTypes.arrayOf(modelShape).isRequired,
-    }),
-  ).isRequired,
-  activeModel: modelShape,
-  activeModelId: PropTypes.string.isRequired,
-  loadingData: PropTypes.bool.isRequired,
-  isOpen: PropTypes.bool.isRequired,
-  onOpenChange: PropTypes.func.isRequired,
-  onSelectModel: PropTypes.func.isRequired,
-};

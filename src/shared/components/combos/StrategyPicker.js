@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import PropTypes from "prop-types";
 import Callout from "@/shared/components/Callout";
 import { STRATEGIES, STRATEGY_EXPLAINERS } from "./comboBuilder";
 
@@ -82,8 +81,3 @@ export default function StrategyPicker({ value, onChange }) {
     </div>
   );
 }
-
-StrategyPicker.propTypes = {
-  value: PropTypes.string.isRequired,
-  onChange: PropTypes.func,
-};

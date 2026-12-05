@@ -1,7 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
-
 /**
  * One shared line renderer so the `delta` and `trend` rows can't drift apart.
  */
@@ -76,13 +74,3 @@ export default function StatTile({
     </div>
   );
 }
-
-StatTile.propTypes = {
-  eyebrow: PropTypes.string.isRequired,
-  value: PropTypes.node.isRequired,
-  delta: PropTypes.node,
-  trend: PropTypes.node,
-  sparkline: PropTypes.arrayOf(PropTypes.number),
-  hero: PropTypes.bool,
-  className: PropTypes.string,
-};

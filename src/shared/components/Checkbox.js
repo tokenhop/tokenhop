@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { useEffect, useId, useRef } from "react";
 import { cn } from "@/shared/utils/cn";
 
@@ -67,14 +66,3 @@ export default function Checkbox({
     </div>
   );
 }
-
-Checkbox.propTypes = {
-  checked: PropTypes.bool,
-  indeterminate: PropTypes.bool,
-  onChange: PropTypes.func,
-  label: PropTypes.node,
-  description: PropTypes.node,
-  disabled: PropTypes.bool,
-  className: PropTypes.string,
-  id: PropTypes.string,
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import Button from "@/shared/components/Button";
 import { LoadingState, ErrorState } from "@/shared/components/StateViews";
 
@@ -11,8 +10,6 @@ export const WidgetSkeleton = LoadingState;
 export function WidgetError({ message, onRetry }) {
   return <ErrorState title="Could not load this widget" message={message} onRetry={onRetry} />;
 }
-
-WidgetError.propTypes = { message: PropTypes.string, onRetry: PropTypes.func.isRequired };
 
 /** Compact guided empty state with a link to the page that fixes the gap. */
 export function WidgetEmpty({ icon, title, body, actionLabel, actionHref }) {
@@ -33,11 +30,3 @@ export function WidgetEmpty({ icon, title, body, actionLabel, actionHref }) {
     </div>
   );
 }
-
-WidgetEmpty.propTypes = {
-  icon: PropTypes.string.isRequired,
-  title: PropTypes.string.isRequired,
-  body: PropTypes.string.isRequired,
-  actionLabel: PropTypes.string.isRequired,
-  actionHref: PropTypes.string.isRequired,
-};

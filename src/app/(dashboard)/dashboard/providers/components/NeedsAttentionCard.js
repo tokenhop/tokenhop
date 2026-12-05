@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import PropTypes from "prop-types";
 import { Button, ProviderTile } from "@/shared/components";
 import CooldownTimer from "@/shared/components/CooldownTimer";
 import { getRelativeTime } from "@/shared/utils";
@@ -92,15 +91,5 @@ function NeedsAttentionCard({
     </div>
   );
 }
-
-NeedsAttentionCard.propTypes = {
-  entry: PropTypes.object.isRequired,
-  connections: PropTypes.array.isRequired,
-  testing: PropTypes.bool,
-  onRetry: PropTypes.func.isRequired,
-  onRepair: PropTypes.func.isRequired,
-  onOpen: PropTypes.func.isRequired,
-  onCooldownExpired: PropTypes.func,
-};
 
 export default memo(NeedsAttentionCard);

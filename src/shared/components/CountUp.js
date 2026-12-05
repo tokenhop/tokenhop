@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import { COUNT_UP_MS, formatCount, interpolateCount } from "./countUpMath.js";
 
 /**
@@ -81,10 +80,3 @@ export default function CountUp({ value, format, suffix = "", className = "" }) 
     </span>
   );
 }
-
-CountUp.propTypes = {
-  value: PropTypes.number.isRequired,
-  format: PropTypes.func.isRequired,
-  suffix: PropTypes.string,
-  className: PropTypes.string,
-};

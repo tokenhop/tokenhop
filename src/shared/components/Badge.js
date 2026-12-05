@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import StatusPill from "./StatusPill";
 
 /**
@@ -27,12 +26,3 @@ export default function Badge({
     </StatusPill>
   );
 }
-
-Badge.propTypes = {
-  children: PropTypes.node,
-  variant: StatusPill.propTypes.variant,
-  size: StatusPill.propTypes.size,
-  dot: PropTypes.bool,
-  icon: PropTypes.string,
-  className: PropTypes.string,
-};

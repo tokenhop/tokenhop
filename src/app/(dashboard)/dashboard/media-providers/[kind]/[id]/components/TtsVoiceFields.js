@@ -1,6 +1,5 @@
 "use client";
 
-import PropTypes from "prop-types";
 import { Button, IconButton } from "@/shared/components";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { GOOGLE_TTS_LANGUAGES } from "open-sse/config/googleTtsLanguages.js";
@@ -199,20 +198,3 @@ export function TtsVoiceFields({
     </>
   );
 }
-
-TtsVoiceFields.propTypes = {
-  providerId: PropTypes.string.isRequired,
-  config: PropTypes.object.isRequired,
-  selectedModel: PropTypes.string,
-  onSelectModel: PropTypes.func.isRequired,
-  languageHint: PropTypes.string,
-  onSelectLanguageHint: PropTypes.func.isRequired,
-  selectedLang: PropTypes.string,
-  languages: PropTypes.array,
-  onOpenLanguageModal: PropTypes.func.isRequired,
-  countryVoices: PropTypes.array,
-  selectedVoice: PropTypes.string,
-  onSelectVoice: PropTypes.func.isRequired,
-  voiceId: PropTypes.string,
-  onChangeVoiceId: PropTypes.func.isRequired,
-};
