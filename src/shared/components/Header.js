@@ -115,13 +115,6 @@ export const getPageInfo = (pathname) => {
       icon: "savings",
       breadcrumbs: [],
     };
-  if (pathname.includes("/pxpipe"))
-    return {
-      title: "PXPIPE dashboard",
-      description: "Service status, token savings, history and install logs.",
-      icon: "terminal",
-      breadcrumbs: [],
-    };
   if (pathname.includes("/cli-tools"))
     return {
       title: "CLI tools",
