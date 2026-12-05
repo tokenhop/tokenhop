@@ -4,7 +4,6 @@ import {
   openaiResponsesToOpenAIRequest,
   openaiToOpenAIResponsesRequest,
 } from "../../open-sse/translator/request/openai-responses.js";
-import { convertResponsesApiFormat } from "../../open-sse/translator/formats/responsesApi.js";
 import { openaiToClaudeRequest } from "../../open-sse/translator/request/openai-to-claude.js";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
@@ -25,16 +24,12 @@ describe("tool-result images (YAN-665)", () => {
   };
 
   it("Responses -> Chat keeps array output as text/image_url parts", () => {
-    for (const out of [
-      openaiResponsesToOpenAIRequest("m", responsesBody, true, null),
-      convertResponsesApiFormat(responsesBody),
-    ]) {
-      const tool = out.messages.find((m) => m.role === "tool");
-      expect(tool.content).toEqual([
-        { type: "text", text: "Image read" },
-        { type: "image_url", image_url: { url: PNG, detail: "auto" } },
-      ]);
-    }
+    const out = openaiResponsesToOpenAIRequest("m", responsesBody, true, null);
+    const tool = out.messages.find((m) => m.role === "tool");
+    expect(tool.content).toEqual([
+      { type: "text", text: "Image read" },
+      { type: "image_url", image_url: { url: PNG, detail: "auto" } },
+    ]);
   });
 
   it("Chat tool image -> Claude image block inside tool_result", () => {

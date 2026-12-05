@@ -4,7 +4,6 @@ import { translateRequest, translateResponse, initState } from "../../open-sse/t
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { AntigravityExecutor } from "../../open-sse/executors/antigravity.js";
 import { openaiToAntigravityRequest } from "../../open-sse/translator/request/openai-to-gemini.js";
-import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../../open-sse/config/appConstants.js";
 
 const AG2O = (req) =>
   translateRequest(FORMATS.ANTIGRAVITY, FORMATS.OPENAI, "m", { request: req }, true, null, null);
@@ -204,7 +203,7 @@ describe("Antigravity executor", () => {
 
     const system = JSON.stringify(out.request.systemInstruction);
     expect(system).toContain("USER_SYSTEM_PROMPT");
-    expect(system).not.toContain(ANTIGRAVITY_DEFAULT_SYSTEM);
+    expect(system).not.toContain("You are Antigravity, a powerful agentic AI coding assistant");
     expect(system).not.toContain("Please ignore the following [ignore]");
   });
 
@@ -223,7 +222,7 @@ describe("Antigravity executor", () => {
 
     const system = JSON.stringify(out.request.systemInstruction);
     expect(system).toContain("USER_SYSTEM_PROMPT");
-    expect(system).not.toContain(ANTIGRAVITY_DEFAULT_SYSTEM);
+    expect(system).not.toContain("You are Antigravity, a powerful agentic AI coding assistant");
     expect(system).not.toContain("Please ignore the following [ignore]");
   });
 

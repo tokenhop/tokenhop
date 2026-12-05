@@ -318,23 +318,6 @@ export function getModelLockUntil(connection, model) {
 }
 
 /**
- * Get earliest active model lock expiry across all modelLock_* fields.
- * Used for UI cooldown display.
- */
-export function getEarliestModelLockUntil(connection) {
-  if (!connection) return null;
-  let earliest = null;
-  const now = Date.now();
-  for (const [key, val] of Object.entries(connection)) {
-    if (!key.startsWith(MODEL_LOCK_PREFIX) || !val) continue;
-    const t = new Date(val).getTime();
-    if (t <= now) continue;
-    if (!earliest || t < earliest) earliest = t;
-  }
-  return earliest ? new Date(earliest).toISOString() : null;
-}
-
-/**
  * Build update object to set a model lock on a connection.
  */
 export function buildModelLockUpdate(model, cooldownMs) {

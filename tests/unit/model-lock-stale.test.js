@@ -2,7 +2,6 @@
 // active account-wide lock, in the router or in the dashboard's cooldown timer.
 import { describe, expect, it } from "vitest";
 import {
-  getEarliestModelLockUntil,
   getModelLockUntil,
   isModelLockActive,
   MODEL_LOCK_ALL,
@@ -16,10 +15,6 @@ describe("stale per-model lock vs active account-wide lock", () => {
 
   it("isModelLockActive honours the account-wide lock", () => {
     expect(isModelLockActive(connection, "gpt-4o")).toBe(true);
-  });
-
-  it("getEarliestModelLockUntil skips the expired lock", () => {
-    expect(getEarliestModelLockUntil(connection)).toBe(future);
   });
 
   it("honours an active per-model lock next to an expired account-wide lock", () => {
