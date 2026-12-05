@@ -1,5 +1,0 @@
-allowBuilds:
-  better-sqlite3: true
-  lefthook: true
-overrides:
-  dompurify: 3.4.17
