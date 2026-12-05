@@ -3,16 +3,10 @@ import { getInstallInfo, libraryEntry } from "./install.js";
 
 // Module cache: pxpipe is loaded once per process ("started") and dropped on
 // "stop". In library mode start/stop govern the in-process module, not a daemon.
-let cached = null; // { module, version, loadedAt }
+let cached = null;
 let loadPromise = null;
 
-export function getLoadedInfo() {
-  return cached
-    ? { loaded: true, version: cached.version, loadedAt: cached.loadedAt }
-    : { loaded: false };
-}
-
-export async function loadPxpipe() {
+async function loadPxpipe() {
   if (cached) return cached;
   if (loadPromise) return loadPromise;
   loadPromise = doLoad().finally(() => {
@@ -34,7 +28,7 @@ async function doLoad() {
   if (typeof mod.transformAnthropicMessages !== "function") {
     throw new Error("installed pxpipe package does not export transformAnthropicMessages");
   }
-  cached = { module: mod, version: info.version, loadedAt: Date.now() };
+  cached = mod;
   return cached;
 }
 
@@ -43,28 +37,9 @@ async function doLoad() {
 export async function getTransform({ autoLoad = true } = {}) {
   try {
     if (!cached && !autoLoad) return null;
-    const { module: mod } = await loadPxpipe();
+    const mod = await loadPxpipe();
     return mod.transformAnthropicMessages;
   } catch {
     return null;
   }
-}
-
-// Health self-test: run a tiny synthetic Claude request through the transformer.
-// A healthy module parses it and answers with a machine-readable reason.
-export async function selfTest() {
-  const startedAt = Date.now();
-  const { module: mod } = await loadPxpipe();
-  const body = new TextEncoder().encode(
-    JSON.stringify({
-      model: "claude-fable-5",
-      max_tokens: 16,
-      messages: [{ role: "user", content: "ping" }],
-    }),
-  );
-  const result = await mod.transformAnthropicMessages({ body, model: "claude-fable-5" });
-  if (!result || typeof result.applied !== "boolean" || !(result.body instanceof Uint8Array)) {
-    throw new Error("transform returned an unexpected shape");
-  }
-  return { ok: true, reason: result.reason, durationMs: Date.now() - startedAt };
 }
