@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Auth is covered by require-client-api-key.test.js.
 // Legacy-storage auth: pass through with no principal, matching the
 // pre-shared-resolver behavior these lookup tests were built on.
 vi.mock("@/lib/auth/gatewayAuth.js", () => ({
