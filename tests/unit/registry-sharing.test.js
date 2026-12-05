@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const REGISTRY_DIR = path.resolve(import.meta.dirname, "../../open-sse/providers/registry");
 const TEMPLATE = path.resolve(import.meta.dirname, "../../open-sse/providers/REGISTRY_TEMPLATE.js");
 
-// ADR-0006 §Registry field assignment table (36 personal / 87 shareable).
+// ADR-0006 §Registry field assignment table, adjusted for retired providers.
 const PERSONAL = [
   "alicode",
   "alicode-intl",
@@ -61,19 +61,19 @@ describe("registry sharing field (ADR-0006)", () => {
     for (const { id, sharing } of entries) {
       expect(sharing, `${id}.js`).toMatch(/^(personal|shareable)$/);
     }
-    expect(entries).toHaveLength(123);
+    expect(entries).toHaveLength(120);
   });
 
   it("declares a valid sharing value on REGISTRY_TEMPLATE.js", () => {
     expect(readSharing(TEMPLATE)).toMatch(/^(personal|shareable)$/);
   });
 
-  it("matches the ADR-0006 counts (36 personal / 87 shareable)", () => {
-    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(36);
+  it("matches the registry counts (33 personal / 87 shareable)", () => {
+    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(33);
     expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(87);
   });
 
-  it("personal set matches the ADR-0006 table exactly", () => {
+  it("matches the expected personal providers", () => {
     expect(
       entries
         .filter((e) => e.sharing === "personal")
