@@ -155,15 +155,9 @@ Every scoping PR lists its negative tests in an isolation matrix:
 | workspace (A personal) | ✅   | ✅   | ✅     | ✅     | n/a | `unit/tenancy-isolation.test.js` |
 ```
 
-## Regression check
+## Regression checks
 
-The suite runs green on a plain checkout. Compare a run against the known failures in `__baseline__/known-fails.txt` (empty since YAN-416 triaged all ~86 pinned failures) instead of reading raw results:
-
-```bash
-npx vitest run --reporter=json --outputFile=results.json; node __baseline__/verify-no-regression.mjs results.json
-```
-
-It reports tests (keyed by repo-relative path) and whole-file failures such as load errors, empty suites or throwing hooks (keyed as `<path> :: <file>`) that are not in the baseline. Other `__baseline__/verify-*.mjs` scripts check provider, alias and OAuth URL snapshots. Run them after changing the provider registry or alias logic.
+Run `npm test` from the repository root. It checks the Node version and exits with Vitest’s status. The `__baseline__/verify-*.mjs` scripts check provider, alias and OAuth URL snapshots. Run them after changing the provider registry or alias logic.
 
 ## Embeddings
 

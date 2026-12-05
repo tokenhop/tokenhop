@@ -1,9 +1,0 @@
-# Known-failing tests, pinned so the regression gate (verify-no-regression.mjs)
-# only fails on NEW regressions. Lines: "<repo-relative path> :: <test full name>",
-# or "<path> :: <file>" when a whole file fails (import error, throwing hook).
-# Regenerate from an isolated full run:
-#   cd tests && npx vitest run --update=new --reporter=json --outputFile=results.json
-#   node __baseline__/verify-no-regression.mjs results.json
-#
-# EMPTY since YAN-416 / GH #351: the ~86 pinned failures were triaged and fixed.
-# Live-network tests are env-gated (RUN_REAL=1), not listed here.

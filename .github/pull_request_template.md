@@ -28,11 +28,8 @@ Closes #<!-- issue number -->
 
 ## Testing
 
-- [ ] Linter passes
-- [ ] Tests pass
-
 - [ ] `npm run lint` passes
-- [ ] `cd tests && npx vitest run --reporter=json --outputFile=results.json; node __baseline__/verify-no-regression.mjs results.json` passes
+- [ ] `npm test` passes
 - [ ] `npm run build` passes
 
 ## Reviewer Notes

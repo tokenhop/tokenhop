@@ -327,14 +327,12 @@ Tests live in `tests/` as a separate package:
 
 ```bash
 npm install && (cd tests && npm install)
-npm test                                        # vitest + regression gate
+npm test                                       # Vitest
 node tests/__baseline__/verify-providers.mjs    # also verify-alias.mjs, verify-oauth-urls.mjs
 npm --prefix cli install --ignore-scripts --no-package-lock && npm run cli:pack
 ```
 
-The suite is not all-green on a plain checkout, so `npm test` fails only on failures not listed
-in `tests/__baseline__/known-fails.txt`. These are the checks CI runs, plus a `linux/amd64`
-Docker build on pull requests.
+CI runs the Vitest suite, provider snapshots, CLI packaging, and a `linux/amd64` Docker build on pull requests.
 
 Routing and translation conventions: [`open-sse/AGENTS.md`](open-sse/AGENTS.md).
 
