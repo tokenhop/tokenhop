@@ -27,11 +27,6 @@ const FEATURES = [
     desc: "Securely manage credentials in one vault.",
   },
   {
-    icon: "cloud_sync",
-    title: "Cloud sync",
-    desc: "Sync your configurations across devices instantly.",
-  },
-  {
     icon: "terminal",
     title: "CLI support",
     desc: "Works with Claude Code, Codex, Cline, Cursor, and more.",
@@ -44,7 +39,7 @@ const FEATURES = [
 ];
 
 /**
- * Feature grid: eight neutral cards with coral icon tiles.
+ * Feature grid with coral icon tiles.
  */
 export default function Features() {
   return (

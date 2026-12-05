@@ -34,7 +34,6 @@ export const ENV_ALLOWLIST = [
   "PORT",
   "DATA_DIR",
   "BASE_URL",
-  "CLOUD_URL",
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "ALL_PROXY",

@@ -72,7 +72,7 @@ describe("remaining card hashed-key callsites", () => {
     const source = readCard(name);
     const calls = [
       ...source.matchAll(
-        /(?:resolveApiKey|manualApiKey)\(setup\.selectedApiKey, apiKeys, cloudEnabled([^)]*)\)/g,
+        /(?:resolveApiKey|manualApiKey)\(setup\.selectedApiKey, apiKeys([^)]*)\)/g,
       ),
     ];
     expect(calls.length, `${name}: expected key helper callsites`).toBeGreaterThan(0);
@@ -116,7 +116,7 @@ describe("remaining card hashed-key callsites", () => {
     const body = JSON.parse(
       JSON.stringify({
         baseUrl: "http://localhost:20128/v1",
-        apiKey: resolveApiKey("", HASHED_KEYS, false, { hashed: true }),
+        apiKey: resolveApiKey("", HASHED_KEYS, { hashed: true }),
         model: "provider/model",
       }),
     );
@@ -126,36 +126,33 @@ describe("remaining card hashed-key callsites", () => {
 
 describe("resolveApiKey legacy parity (no opts)", () => {
   it("selects, falls back to first key, then brand default", () => {
-    expect(resolveApiKey("sk-b", LEGACY_KEYS, false)).toBe("sk-b");
-    expect(resolveApiKey("", LEGACY_KEYS, false)).toBe("sk-a");
-    expect(resolveApiKey("", [], false)).toBe(ACTIVE.defaultApiKey);
-    expect(resolveApiKey("", [], true)).toBeNull();
+    expect(resolveApiKey("sk-b", LEGACY_KEYS)).toBe("sk-b");
+    expect(resolveApiKey("", LEGACY_KEYS)).toBe("sk-a");
+    expect(resolveApiKey("", [])).toBe(ACTIVE.defaultApiKey);
   });
 
-  it("manualApiKey falls back to the placeholder", () => {
-    expect(manualApiKey("", [], true)).toBe(API_KEY_PLACEHOLDER);
+  it("manualApiKey uses the same legacy default", () => {
+    expect(manualApiKey("", [])).toBe(ACTIVE.defaultApiKey);
   });
 });
 
 describe("resolveApiKey hashed mode", () => {
   it("sends only an explicitly pasted key", () => {
-    expect(resolveApiKey("sk-pasted", HASHED_KEYS, false, { hashed: true })).toBe("sk-pasted");
+    expect(resolveApiKey("sk-pasted", HASHED_KEYS, { hashed: true })).toBe("sk-pasted");
   });
 
   it("recovers no raw from metadata, refs, markers, or the brand default", () => {
     // No browser-held key: omission — the server preserves the disk credential.
-    expect(resolveApiKey("", HASHED_KEYS, false, { hashed: true })).toBeUndefined();
+    expect(resolveApiKey("", HASHED_KEYS, { hashed: true })).toBeUndefined();
     // A keyId is an opaque ref, not a credential lookup.
-    expect(resolveApiKey("a", HASHED_KEYS, false, { hashed: true })).toBe("a"); // still opaque, not a secret
-    // Metadata rows expose no `.key` to fall back to.
-    expect(resolveApiKey("", HASHED_KEYS, true, { hashed: true })).toBeUndefined();
-    expect(resolveApiKey("", [], false, { hashed: true })).toBeUndefined();
+    expect(resolveApiKey("a", HASHED_KEYS, { hashed: true })).toBe("a"); // still opaque, not a secret
+    expect(resolveApiKey("", [], { hashed: true })).toBeUndefined();
   });
 
   it("manualApiKey shows only the pasted key, never a fake credential", () => {
-    expect(manualApiKey("sk-pasted", HASHED_KEYS, false, { hashed: true })).toBe("sk-pasted");
-    expect(manualApiKey("", HASHED_KEYS, false, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
-    expect(manualApiKey(undefined, HASHED_KEYS, true, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
+    expect(manualApiKey("sk-pasted", HASHED_KEYS, { hashed: true })).toBe("sk-pasted");
+    expect(manualApiKey("", HASHED_KEYS, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
+    expect(manualApiKey(undefined, HASHED_KEYS, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
   });
 });
 

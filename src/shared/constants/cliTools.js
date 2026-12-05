@@ -269,7 +269,7 @@ export const CLI_TOOLS = {
     notes: [
       { type: "warning", text: "Requires Cursor Pro account to use this feature." },
       {
-        type: "cloudCheck",
+        type: "externalUrlCheck",
         text: "Cursor calls the base URL from its own servers, so a local or tailnet-only address won't work. Enable Tunnel, Tailscale (Funnel) or Cloud in Settings.",
       },
     ],

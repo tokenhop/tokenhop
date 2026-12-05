@@ -43,8 +43,6 @@ export default function ToolSetupPanel({ toolId, data, onStatusUpdate }) {
       hashedContext={hashedContext}
       activeProviders={data.activeProviders}
       hasActiveProviders={data.hasActiveProviders}
-      cloudEnabled={data.cloudEnabled}
-      cloudUrl={data.cloudUrl}
       tunnelEnabled={data.tunnelEnabled}
       tunnelPublicUrl={data.tunnelPublicUrl}
       tailscaleEnabled={data.tailscaleEnabled}

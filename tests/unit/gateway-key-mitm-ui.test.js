@@ -158,12 +158,10 @@ describe("MitmServerCard wiring (source-level, real helper imported)", () => {
     expect(source).toMatch(/No\s+key\s+fallback\s+is\s+assumed\./);
   });
 
-  it("keeps the legacy key row and fallback path byte-identical", () => {
+  it("keeps the legacy key row and default key fallback", () => {
     expect(source).toContain("legacyKey: !hashed ? selectedApiKey : null");
     expect(source).toContain("firstKey: apiKeys?.length > 0 ? apiKeys[0].key : null");
-    expect(source).toContain("defaultKey: !cloudEnabled ? ACTIVE.defaultApiKey : null");
-    expect(source).toContain(
-      'placeholder={\n                      cloudEnabled ? "Enter or pick API key"',
-    );
+    expect(source).toContain("defaultKey: ACTIVE.defaultApiKey");
+    expect(source).toContain(`placeholder={\`\${ACTIVE.defaultApiKey} (default)\`}`);
   });
 });

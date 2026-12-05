@@ -40,7 +40,7 @@ const CALLERS = {
     instance: [],
   },
   home: { workspace: ["comboStrategies"], instance: ["requireApiKey", "requireLogin"] },
-  "cli-tools": { workspace: ["ccFilterNaming"], instance: ["cloudEnabled"] },
+  "cli-tools": { workspace: ["ccFilterNaming"], instance: [] },
 };
 
 function stubFetch(responses) {

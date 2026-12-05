@@ -9,8 +9,6 @@ export {
   getSettings,
   updateSettings,
   updateComboStrategies,
-  isCloudEnabled,
-  getCloudUrl,
   exportSettings,
   getEffectivePreferences,
   listEffectivePreferencesUnscoped,

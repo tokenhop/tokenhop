@@ -310,8 +310,8 @@ describe("manual export key selection", () => {
   it("hashed storage with no pasted key yields the placeholder, never a stored key", async () => {
     const { manualApiKey, API_KEY_PLACEHOLDER } = await import("@/lib/cliToolConfigs/shared.js");
     const stored = [{ key: "th_someone_elses_key" }];
-    expect(manualApiKey(undefined, stored, false, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
-    expect(manualApiKey("  ", stored, false, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
-    expect(manualApiKey("th_pasted", stored, false, { hashed: true })).toBe("th_pasted");
+    expect(manualApiKey(undefined, stored, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
+    expect(manualApiKey("  ", stored, { hashed: true })).toBe(API_KEY_PLACEHOLDER);
+    expect(manualApiKey("th_pasted", stored, { hashed: true })).toBe("th_pasted");
   });
 });

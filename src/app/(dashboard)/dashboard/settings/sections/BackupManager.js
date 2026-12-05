@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import SectionCard from "@/shared/components/SectionCard";
 import SettingRow from "@/shared/components/SettingRow";
-import Toggle from "@/shared/components/Toggle";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import Checkbox from "@/shared/components/Checkbox";
@@ -154,25 +153,6 @@ export default function BackupManager({ view, onSettingsChange, readEnvelope }) 
             <Callout variant={status.type === "ok" ? "ok" : "err"} title={status.message} />
           </div>
         )}
-        <SettingRow
-          label="Cloud sync"
-          description="Keep settings and connections in sync across machines."
-          settingKey="cloudEnabled"
-          control={
-            <Toggle
-              checked={false}
-              onChange={() => {}}
-              disabled
-              aria-label="Cloud sync (unavailable)"
-            />
-          }
-        />
-        <div className="py-3">
-          <Callout variant="info" title="Cloud sync is not available in this build">
-            No sync worker ships with this repo, so the toggle stays off. Your data stays local; use
-            backup to move it between machines.
-          </Callout>
-        </div>
       </div>
 
       {instanceOpen && (

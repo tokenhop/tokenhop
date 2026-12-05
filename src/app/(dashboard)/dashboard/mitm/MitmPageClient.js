@@ -26,15 +26,15 @@ import { useCliAccessStore } from "@/store/cliAccessStore";
 
 /**
  * MITM setup page shell: page-owned risk warning plus the shared server card
- * and per-tool DNS cards (owned by the CLI-tools redesign). Parity: provider,
- * key, alias and settings fetches; running/cert/DNS status; one expanded tool.
+ * and per-tool DNS cards (owned by the CLI-tools redesign). Loads providers,
+ * keys and aliases and tracks running/cert/DNS status and the expanded tool.
  *
  * YAN-769: every MITM route needs `instance.hostOps` (owner/admin), so members
  * get a notice instead. Nothing mounts or fetches until auth resolves and
  * host access is allowed (switch off: always allowed).
  */
 export default function MitmPageClient() {
-  const { ready, canManageInstance, canHostOps } = useSettingsScope();
+  const { ready, canHostOps } = useSettingsScope();
   const allowed = ready && canHostOps;
   const { status: authStatus } = useAuthStatusState();
   // Keys reload per user/workspace identity, not only on capability flips.
@@ -44,7 +44,6 @@ export default function MitmPageClient() {
   const [keyState, setKeyState] = useState(null);
   const apiKeys = allowed && keyState?.identity === keysIdentity ? keyState.keys : [];
   const [modelAliases, setModelAliases] = useState({});
-  const [cloudEnabled, setCloudEnabled] = useState(false);
   const [expandedTool, setExpandedTool] = useState(null);
   const localOnly = useCliAccessStore((s) => s.localOnly);
   const [mitmStatus, setMitmStatus] = useState({
@@ -74,18 +73,10 @@ export default function MitmPageClient() {
     };
     load("/api/providers", "providers", (data) => setConnections(data.connections || []), {});
     load("/api/models/alias", "model aliases", (data) => setModelAliases(data.aliases || {}), {});
-    // cloudEnabled is an instance-settings key, not a host one.
-    if (canManageInstance)
-      load(
-        "/api/settings",
-        "cloud settings",
-        (data) => setCloudEnabled(data.cloudEnabled || false),
-        {},
-      );
     return () => {
       cancelled = true;
     };
-  }, [allowed, canManageInstance]);
+  }, [allowed]);
 
   // Keys go through the storage-aware context: hashed storage needs the
   // active workspace selector (a bare /api/keys answers 400 there). Hashed
@@ -156,11 +147,7 @@ export default function MitmPageClient() {
       {localOnly ? (
         <MitmRemoteSteps onMitmPage />
       ) : (
-        <MitmServerCard
-          apiKeys={apiKeys}
-          cloudEnabled={cloudEnabled}
-          onStatusChange={setMitmStatus}
-        />
+        <MitmServerCard apiKeys={apiKeys} onStatusChange={setMitmStatus} />
       )}
 
       {/* Tool Cards */}
@@ -181,7 +168,6 @@ export default function MitmPageClient() {
             activeProviders={getActiveProviders()}
             hasActiveProviders={hasActiveProviders()}
             modelAliases={modelAliases}
-            cloudEnabled={cloudEnabled}
             onDnsChange={(data) =>
               setMitmStatus((prev) => ({ ...prev, dnsStatus: data.dnsStatus ?? prev.dnsStatus }))
             }

@@ -701,15 +701,15 @@ describe("setup data ignores obsolete key failures and body reads", () => {
     expect(render().keyContext?.workspaceId).toBe("w");
   });
 
-  it("old identity settings cannot overwrite new flags after an intervening await", async () => {
+  it("old identity settings cannot overwrite the new naming flag after an intervening await", async () => {
     // Member path (no provider body read), so settings is the first state write
     // the obsolete run reaches after its key-context await resumes.
     scope = { ...scope, canHostOps: false };
     const oldKeys = deferred();
     loadContext.mockImplementationOnce(() => oldKeys.promise);
     loadSettingsMock
-      .mockResolvedValueOnce({ cloudEnabled: true, ccFilterNaming: true })
-      .mockResolvedValueOnce({ cloudEnabled: false, ccFilterNaming: false });
+      .mockResolvedValueOnce({ ccFilterNaming: true })
+      .mockResolvedValueOnce({ ccFilterNaming: false });
     render();
     await settle();
     switchIdentity();
@@ -719,7 +719,6 @@ describe("setup data ignores obsolete key failures and body reads", () => {
     oldKeys.resolve({ storage: "hashed", canCreate: true, workspaceId: "old" });
     await settle();
     const view = render();
-    expect(view.cloudEnabled).toBe(false);
     expect(view.ccFilterNaming).toBe(false);
     expect(view.keyContext?.workspaceId).toBe("w");
   });

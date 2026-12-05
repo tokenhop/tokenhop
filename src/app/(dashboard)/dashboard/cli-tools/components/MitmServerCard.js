@@ -22,7 +22,7 @@ const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
  * remote destination accepts one explicitly pasted transient key only when
  * the status says it needs one (`needsCredential` / no configured source).
  */
-export default function MitmServerCard({ apiKeys, cloudEnabled, onStatusChange }) {
+export default function MitmServerCard({ apiKeys, onStatusChange }) {
   const [status, setStatus] = useState(null);
   const [statusFailed, setStatusFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -147,7 +147,7 @@ export default function MitmServerCard({ apiKeys, cloudEnabled, onStatusChange }
           legacyFallback: !hashed
             ? {
                 firstKey: apiKeys?.length > 0 ? apiKeys[0].key : null,
-                defaultKey: !cloudEnabled ? ACTIVE.defaultApiKey : null,
+                defaultKey: ACTIVE.defaultApiKey,
               }
             : null,
         });
@@ -371,9 +371,7 @@ export default function MitmServerCard({ apiKeys, cloudEnabled, onStatusChange }
                     list="mitm-api-keys"
                     value={selectedApiKey}
                     onChange={(e) => setSelectedApiKey(e.target.value)}
-                    placeholder={
-                      cloudEnabled ? "Enter or pick API key" : `${ACTIVE.defaultApiKey} (default)`
-                    }
+                    placeholder={`${ACTIVE.defaultApiKey} (default)`}
                     className="flex-1 min-w-0 px-2 py-1.5 bg-panel rounded border border-line text-xs text-text focus:outline-none focus:ring-1 focus:ring-coral/50"
                   />
                   {apiKeys?.length > 0 && (

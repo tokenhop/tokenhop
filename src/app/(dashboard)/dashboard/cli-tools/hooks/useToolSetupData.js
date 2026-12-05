@@ -10,8 +10,6 @@ import { withWorkspace } from "@/app/(dashboard)/dashboard/providers/connectTarg
 import { setKeyPresetStorageMode } from "../components/cliEndpointPresets";
 import { setKeyCanCreate, useCliAccessStore } from "@/store/cliAccessStore";
 
-const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL || "";
-
 /**
  * Shared data loader for CLI-tool setup cards: connections, models,
  * API keys, tunnel/tailscale status, and model aliases. Fetched once and
@@ -20,7 +18,6 @@ const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL || "";
 export function useToolSetupData() {
   const [connections, setConnections] = useState([]);
   const [apiKeys, setApiKeys] = useState([]);
-  const [cloudEnabled, setCloudEnabled] = useState(false);
   const [ccFilterNaming, setCcFilterNaming] = useState(false);
   const [tunnelEnabled, setTunnelEnabled] = useState(false);
   const [tunnelPublicUrl, setTunnelPublicUrl] = useState("");
@@ -29,7 +26,7 @@ export function useToolSetupData() {
   const [modelAliases, setModelAliases] = useState({});
   const [keyContext, setKeyContext] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { ready, scope, canManageInstance, canHostOps, identity } = useCliScope();
+  const { ready, scope, canHostOps, identity } = useCliScope();
   const loadedIdentity = useRef(null);
   const requestVersion = useRef(0);
   const identityMatches = useCliAccessStore((s) => s.identity === identity);
@@ -50,7 +47,7 @@ export function useToolSetupData() {
     try {
       const [provRes, settings, tunnelRes, aliasRes] = await Promise.all([
         skipHost ? null : fetch(withWorkspace("/api/providers", scope?.workspaceId)),
-        loadSettings(scope, { canManageInstance }).catch(onHttpError(null)),
+        loadSettings(scope).catch(onHttpError(null)),
         skipHost ? null : fetch("/api/tunnel/status"),
         // Aliases need connections metadata read, which members lack.
         skipHost ? null : fetch(withWorkspace("/api/models/alias", scope?.workspaceId)),
@@ -81,7 +78,6 @@ export function useToolSetupData() {
       }
       if (settings) {
         if (!current()) return; // loadSettings settled across an identity change
-        setCloudEnabled(Boolean(settings.cloudEnabled));
         setCcFilterNaming(Boolean(settings.ccFilterNaming));
       }
       if (tunnelRes?.ok) {
@@ -105,7 +101,7 @@ export function useToolSetupData() {
         setLoading(false);
       }
     }
-  }, [ready, scope, canManageInstance, canHostOps, identity]);
+  }, [ready, scope, canHostOps, identity]);
 
   useEffect(() => {
     if (ready) fetchData();
@@ -180,10 +176,9 @@ export function useToolSetupData() {
 
   const defaultBaseUrl = useMemo(() => {
     if (canHostOps && tunnelEnabled && tunnelPublicUrl) return tunnelPublicUrl;
-    if (canHostOps && cloudEnabled && CLOUD_URL) return CLOUD_URL;
     if (typeof window !== "undefined") return window.location.origin;
     return "http://localhost:20128";
-  }, [canHostOps, tunnelEnabled, tunnelPublicUrl, cloudEnabled]);
+  }, [canHostOps, tunnelEnabled, tunnelPublicUrl]);
 
   return {
     loading: loading || !ready || !identityMatches || loadedIdentity.current !== identity,
@@ -196,9 +191,7 @@ export function useToolSetupData() {
     hasActiveProviders,
     apiKeys,
     keyContext,
-    cloudEnabled: canHostOps && cloudEnabled,
     ccFilterNaming,
-    cloudUrl: CLOUD_URL,
     tunnelEnabled: canHostOps && tunnelEnabled,
     tunnelPublicUrl: canHostOps ? tunnelPublicUrl : "",
     tailscaleEnabled: canHostOps && tailscaleEnabled,

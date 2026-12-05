@@ -29,8 +29,6 @@ export default function CodexToolCard({
   baseUrl,
   apiKeys = [],
   activeProviders = [],
-  cloudEnabled = false,
-  cloudUrl = "",
   tunnelEnabled = false,
   tunnelPublicUrl = "",
   tailscaleEnabled = false,
@@ -68,19 +66,9 @@ export default function CodexToolCard({
       tunnelPublicUrl,
       tailscaleEnabled,
       tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
       requiresExternalUrl: tool.requiresExternalUrl,
     }),
-    [
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      cloudEnabled,
-      cloudUrl,
-      tool.requiresExternalUrl,
-    ],
+    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
   );
   const setup = useSetupSettings({ toolId: "codex", apiKeys, defaults, disk, endpointContext });
   const subagentModel =
@@ -100,7 +88,7 @@ export default function CodexToolCard({
     card.setApplying(true);
     card.setMessage(null);
     try {
-      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed });
+      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
       const body =
         hashed && keyToUse === undefined
           ? {
@@ -160,7 +148,7 @@ export default function CodexToolCard({
     toManualConfigs(
       buildCodexConfig({
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, cloudEnabled, { hashed }),
+        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
         model: setup.model,
         subagentModel: subagentModel || setup.model,
       }),
@@ -187,11 +175,7 @@ export default function CodexToolCard({
         }
         message={card.message}
         onApply={handleApply}
-        applyDisabled={
-          // Hashed storage: "use existing" applies without a browser-held key
-          // (the server preserves the disk credential), so never gate on one.
-          (!hashed && !setup.selectedApiKey && cloudEnabled && apiKeys.length > 0) || !setup.model
-        }
+        applyDisabled={!setup.model}
         applying={card.applying}
         onReset={handleReset}
         resetting={card.restoring}
@@ -216,7 +200,6 @@ export default function CodexToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            cloudEnabled={cloudEnabled}
             hashed={hashed}
             existingConfigured={Boolean(card.status?.credentialConfigured)}
           />
