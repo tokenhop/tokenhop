@@ -2759,6 +2759,7 @@
   "servers": "servery",
   "sk-...": "sk-...",
   "sk-… (kept in this page only)": "sk-… (uchovává se pouze na této stránce)",
+  "sk_tokenhop (default)": "sk_tokenhop (výchozí)",
   "source → openai": "source → OpenAI",
   "target → openai (response)": "target → OpenAI (odpověď)",
   "terminal": "terminál",
