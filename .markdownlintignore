@@ -38,6 +38,4 @@ scripts/templates/markdownlint.json
 CHANGELOG.md
 
 # Translated docs (maintained upstream / by translators)
-i18n/
 gitbook/content/
-README.zh-CN.md
