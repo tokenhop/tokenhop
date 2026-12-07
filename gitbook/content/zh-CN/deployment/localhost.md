@@ -142,14 +142,18 @@ chmod 755 ~/.tokenhop
 
 ```
 ~/.tokenhop/
-├── db.json           # 主数据库(提供商、组合、设置)
-├── logs/             # 应用日志
-└── cache/            # 临时缓存文件
+├── db/
+│   ├── data.sqlite   # 主数据库:提供商、组合、设置、使用量、请求日志
+│   └── backups/      # 迁移、导入和密钥变更前自动创建的备份
+├── keys/master       # 加密凭据的主密钥(启用用户与团队时)
+├── mitm/             # MITM 根 CA 与证书
+└── logs/             # MITM 日志
 ```
 
 **备份数据:**
 
 ```bash
+# 先停止 tokenhop:SQLite 会把最近的写入保存在 data.sqlite-wal 中
 # 备份
 cp -r ~/.tokenhop ~/.tokenhop.backup
 

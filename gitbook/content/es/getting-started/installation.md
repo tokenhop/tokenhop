@@ -220,9 +220,12 @@ export NODE_ENV="production"
 
 ```
 ~/.tokenhop/
-  ├── db.json           # Database (providers, combos, usage)
-  ├── api-keys.json     # API keys
-  └── logs/             # Request logs (if enabled)
+  ├── db/
+  │   ├── data.sqlite   # Base de datos principal: proveedores, combos, ajustes, uso, registros de solicitudes
+  │   └── backups/      # Copias automáticas antes de migraciones, importaciones y cambios de clave
+  ├── keys/master       # Clave maestra de las credenciales cifradas (con usuarios y equipos)
+  ├── mitm/             # CA raíz y certificados de MITM
+  └── logs/             # Registros de MITM
 ```
 
 **Cambiar ubicación:**

@@ -142,14 +142,18 @@ chmod 755 ~/.tokenhop
 
 ```
 ~/.tokenhop/
-├── db.json           # Main database (providers, combos, settings)
-├── logs/             # Application logs
-└── cache/            # Temporary cache files
+├── db/
+│   ├── data.sqlite   # Cơ sở dữ liệu chính: nhà cung cấp, combo, cài đặt, mức sử dụng, nhật ký yêu cầu
+│   └── backups/      # Bản sao lưu tự động trước khi di chuyển, nhập và đổi khóa
+├── keys/master       # Khóa chính cho thông tin xác thực đã mã hóa (khi bật người dùng và nhóm)
+├── mitm/             # CA gốc và chứng chỉ MITM
+└── logs/             # Nhật ký MITM
 ```
 
 **Backup Data:**
 
 ```bash
+# Dừng tokenhop trước: SQLite giữ các lần ghi gần đây trong data.sqlite-wal
 # Backup
 cp -r ~/.tokenhop ~/.tokenhop.backup
 
