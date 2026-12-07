@@ -139,15 +139,6 @@ const APIKEY_PROVIDERS = {
 const ALL_PROVIDERS = { ...OAUTH_PROVIDERS, ...APIKEY_PROVIDERS };
 
 /**
- * Get auth type for provider
- * @param {string} providerId - Provider ID
- * @returns {string} "oauth" or "apikey"
- */
-function getAuthType(providerId) {
-  return OAUTH_PROVIDERS[providerId] ? "oauth" : "apikey";
-}
-
-/**
  * Count connections by provider
  * @param {Array} connections - Array of connection objects
  * @returns {Object} Map of providerId -> count

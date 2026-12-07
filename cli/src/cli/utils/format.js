@@ -59,28 +59,6 @@ function formatNumber(num) {
 }
 
 /**
- * Format bytes to human readable size
- * @param {number} bytes - Bytes to format
- * @returns {string} Formatted size string
- */
-function formatBytes(bytes) {
-  if (typeof bytes !== "number" || isNaN(bytes) || bytes < 0) {
-    return "0 B";
-  }
-
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let size = bytes;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex++;
-  }
-
-  return `${size.toFixed(2)} ${units[unitIndex]}`;
-}
-
-/**
  * Get relative time string
  * @param {Date|string|number} date - Date to compare
  * @returns {string} Relative time string
@@ -120,6 +98,5 @@ module.exports = {
   maskKey,
   formatDate,
   formatNumber,
-  formatBytes,
   getRelativeTime,
 };
