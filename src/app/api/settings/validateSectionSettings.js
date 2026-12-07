@@ -29,7 +29,6 @@ const HEADROOM_MAX_BODY_BYTES_LIMIT = 1024 * 1024 * 1024;
 
 // Read-only env / client-pin keys: surfaced in UI, never writable via the API.
 const READ_ONLY_KEYS = new Set([
-  "tunnelProvider",
   "SEARXNG_URL",
   "CLAUDE_CLI_VERSION",
   "CODEX_CLI_VERSION",
@@ -291,6 +290,7 @@ export function validateSectionSettings(body) {
 
   for (const key of Object.keys(body)) {
     if (UNSAFE_KEYS.has(key)) return `Invalid setting "${key}"`;
+    if (key === "tunnelProvider") return `Invalid ${key}: retired`;
     if (READ_ONLY_KEYS.has(key)) return `Invalid ${key}: read-only`;
   }
 

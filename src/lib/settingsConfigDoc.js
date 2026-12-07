@@ -95,7 +95,6 @@ export const MACHINE_LOCAL_SETTING_KEYS = new Set([
 
 /** Env-pinned / read-only values: never exported, rejected on import. */
 export const READ_ONLY_SETTING_KEYS = new Set([
-  "tunnelProvider",
   "SEARXNG_URL",
   "CLAUDE_CLI_VERSION",
   "CODEX_CLI_VERSION",
@@ -106,6 +105,9 @@ export const READ_ONLY_SETTING_KEYS = new Set([
   // the dedicated Instance settings control (migrations still run at startup).
   "multiUserEnabled",
 ]);
+
+/** Retired values: omitted from new exports and ignored in older imports. */
+const RETIRED_SETTING_KEYS = new Set(["tunnelProvider"]);
 
 /** Keys that don't take effect until a restart or a manual re-enable. */
 export const RESTART_SETTING_KEYS = new Set([
@@ -158,6 +160,7 @@ export function deriveKnownSettingKeys({ defaults, stored, sections }) {
       keys.add(row.key);
     }
   }
+  for (const key of RETIRED_SETTING_KEYS) keys.delete(key);
   return keys;
 }
 
@@ -199,6 +202,7 @@ function isExportableKey(key) {
     !SECRET_SETTING_KEYS.has(key) &&
     !MACHINE_LOCAL_SETTING_KEYS.has(key) &&
     !READ_ONLY_SETTING_KEYS.has(key) &&
+    !RETIRED_SETTING_KEYS.has(key) &&
     !UNSAFE_KEYS.has(key)
   );
 }
@@ -344,6 +348,7 @@ export function validateConfigDocument(doc, knownKeys) {
   for (const key of settingKeys) {
     if (UNSAFE_KEYS.has(key)) errors.push(`Invalid setting "${key}"`);
     else if (SECRET_SETTING_KEYS.has(key)) errors.push(`Secret "${key}" can't be imported`);
+    else if (RETIRED_SETTING_KEYS.has(key)) warnings.push(`Retired setting "${key}" ignored`);
     else if (READ_ONLY_SETTING_KEYS.has(key)) errors.push(`Setting "${key}" is read-only`);
     else if (MACHINE_LOCAL_SETTING_KEYS.has(key)) {
       warnings.push(`Machine-specific setting "${key}" ignored`);

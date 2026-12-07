@@ -330,18 +330,6 @@ export default function NetworkSection({ settings, onSettingsChange }) {
         )}
 
         <SettingRow
-          label="Tunnel provider"
-          description="Active tunnel backend."
-          settingKey="tunnelProvider"
-          control={
-            <span className="font-mono text-[13px] text-muted">
-              {typeof settings.tunnelProvider === "string" && settings.tunnelProvider
-                ? settings.tunnelProvider
-                : "cloudflare"}
-            </span>
-          }
-        />
-        <SettingRow
           label="Web search backend"
           description="SearXNG instance used by web search. Set SEARXNG_URL in .env and restart to change."
           settingKey="SEARXNG_URL"
