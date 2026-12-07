@@ -1,4 +1,4 @@
-import { KIRO_CONFIG, assertValidAwsRegion } from "../constants/oauth.js";
+import { assertValidAwsRegion } from "../constants/oauth.js";
 
 /**
  * Kiro OAuth Service
@@ -12,76 +12,6 @@ import { KIRO_CONFIG, assertValidAwsRegion } from "../constants/oauth.js";
 const KIRO_AUTH_SERVICE = "https://prod.us-east-1.auth.desktop.kiro.dev";
 
 export class KiroService {
-  /**
-   * Register OIDC client with AWS SSO
-   * Returns clientId and clientSecret for device code flow
-   */
-  async registerClient(region = "us-east-1") {
-    assertValidAwsRegion(region);
-    const endpoint = `https://oidc.${region}.amazonaws.com/client/register`;
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        clientName: KIRO_CONFIG.clientName,
-        clientType: KIRO_CONFIG.clientType,
-        scopes: KIRO_CONFIG.scopes,
-        grantTypes: KIRO_CONFIG.grantTypes,
-        issuerUrl: KIRO_CONFIG.issuerUrl,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Failed to register client: ${error}`);
-    }
-
-    const data = await response.json();
-    return {
-      clientId: data.clientId,
-      clientSecret: data.clientSecret,
-      clientSecretExpiresAt: data.clientSecretExpiresAt,
-    };
-  }
-
-  /**
-   * Start device authorization for AWS Builder ID or IDC
-   */
-  async startDeviceAuthorization(clientId, clientSecret, startUrl, region = "us-east-1") {
-    assertValidAwsRegion(region);
-    const endpoint = `https://oidc.${region}.amazonaws.com/device_authorization`;
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        clientId,
-        clientSecret,
-        startUrl,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Failed to start device authorization: ${error}`);
-    }
-
-    const data = await response.json();
-    return {
-      deviceCode: data.deviceCode,
-      userCode: data.userCode,
-      verificationUri: data.verificationUri,
-      verificationUriComplete: data.verificationUriComplete,
-      expiresIn: data.expiresIn,
-      interval: data.interval || 5,
-    };
-  }
-
   /**
    * Poll for token using device code (AWS Builder ID/IDC)
    */
@@ -260,38 +190,6 @@ export class KiroService {
   }
 
   /**
-   * List available CodeWhisperer profiles for OAuth/IDC tokens and return the
-   * best-matching profileArn. API keys use the Amazon Q model catalog instead;
-   * ListAvailableProfiles does not support TokenType=API_KEY.
-   */
-  async listAvailableProfiles(accessToken, region = "us-east-1") {
-    assertValidAwsRegion(region);
-    const endpoint = `https://codewhisperer.${region}.amazonaws.com`;
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-amz-json-1.0",
-        "x-amz-target": "AmazonCodeWhispererService.ListAvailableProfiles",
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ maxResults: 10 }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Failed to list profiles: ${error}`);
-    }
-
-    const data = await response.json();
-    const profiles = Array.isArray(data?.profiles) ? data.profiles : [];
-    const arnOf = (p) => p?.arn || p?.profileArn || null;
-    const match = profiles.find((p) => arnOf(p)?.split(":")[3] === region) || profiles[0];
-    return arnOf(match);
-  }
-
-  /**
    * Validate an API key against the Amazon Q model catalog. A bearer-only call
    * to ListAvailableProfiles can return HTTP 200 with an empty list for an
    * arbitrary key, so it is not proof that the key can run inference.
@@ -347,43 +245,6 @@ export class KiroService {
       region,
       authMethod: "api_key",
     };
-  }
-
-  /**
-   * List available models from CodeWhisperer API
-   */
-  async listAvailableModels(accessToken, profileArn) {
-    const endpoint = "https://codewhisperer.us-east-1.amazonaws.com";
-    const target = "AmazonCodeWhispererService.ListAvailableModels";
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-amz-json-1.0",
-        "x-amz-target": target,
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        origin: "AI_EDITOR",
-        profileArn,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Failed to list models: ${error}`);
-    }
-
-    const data = await response.json();
-    return (data.models || []).map((m) => ({
-      id: m.modelId,
-      name: m.modelName || m.modelId,
-      description: m.description,
-      rateMultiplier: m.rateMultiplier,
-      rateUnit: m.rateUnit,
-      maxInputTokens: m.tokenLimits?.maxInputTokens || 0,
-    }));
   }
 
   /**

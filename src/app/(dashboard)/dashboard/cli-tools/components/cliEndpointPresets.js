@@ -292,7 +292,6 @@ const apiKeys = createStore({
 export const readPresets = endpoints.read;
 export const subscribePresets = endpoints.subscribe;
 export const upsertPreset = endpoints.upsert;
-export const deletePreset = endpoints.remove;
 
 export const readKeyPresets = apiKeys.read;
 export const subscribeKeyPresets = apiKeys.subscribe;

@@ -198,10 +198,6 @@ export function registerStaticSource(source) {
   if (!staticSources.includes(source)) staticSources.push(source);
 }
 
-export function getStaticSources() {
-  return [...staticSources];
-}
-
 export async function collectCommands(context = {}) {
   const settled = await Promise.allSettled(staticSources.map((load) => load(context)));
   return settled.flatMap((entry) => (entry.status === "fulfilled" ? entry.value || [] : []));

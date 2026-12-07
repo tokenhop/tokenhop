@@ -20,12 +20,6 @@ export const HTTP_STATUS = {
 // carry this endpoint and are excluded from aggregated stats/cost.
 export const COMBO_PROBE_ENDPOINT = "/api/combos/probe";
 
-// Cache TTLs (seconds)
-export const CACHE_TTL = {
-  userInfo: 300, // 5 minutes
-  modelAlias: 3600, // 1 hour
-};
-
 // Memory management config
 export const MEMORY_CONFIG = {
   sessionTtlMs: 2 * 60 * 60 * 1000,
