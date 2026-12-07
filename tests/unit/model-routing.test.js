@@ -10,7 +10,7 @@ async function setupDb() {
   process.env.DATA_DIR = tempDir;
   vi.resetModules();
 
-  const { createProviderNodeUnscoped } = await import("@/models/index.js");
+  const { createProviderNodeUnscoped } = await import("@/lib/db/index.js");
   const { getModelInfo } = await import("@/sse/services/model.js");
 
   return {

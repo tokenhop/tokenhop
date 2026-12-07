@@ -1,5 +1,4 @@
-import { statsEmitter, getLiveSnapshot } from "@/lib/usageDb";
-import { countActiveUsersUnscoped } from "@/lib/db/index.js";
+import { statsEmitter, getLiveSnapshot, countActiveUsersUnscoped } from "@/lib/db/index.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { buildLivePayload } from "@/lib/usage/livePayload";
 import { historicalKey, liveMember, usageScope } from "@/lib/usage/scope.js";

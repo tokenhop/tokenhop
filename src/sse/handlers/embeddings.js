@@ -15,7 +15,7 @@ import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
+import { saveRequestUsageUnscoped } from "@/lib/db/index.js";
 import {
   estimateBodyTokens,
   grantRateLimitResponse,

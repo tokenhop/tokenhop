@@ -31,8 +31,8 @@ vi.mock("@/lib/db/repos/combosRepo.js", () => ({ getComboByName: mocks.getComboB
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getSettings: async () => ({}),
+  saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped,
 }));
-vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped }));
 vi.mock("../../src/sse/services/tokenRefresh.js", () => ({
   checkAndRefreshToken: async (_provider, credentials) => credentials,
   updateProviderCredentials: vi.fn(),

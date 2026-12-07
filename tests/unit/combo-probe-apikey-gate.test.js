@@ -26,7 +26,7 @@ vi.mock("../../open-sse/utils/stream.js", () => ({
   createPassthroughStreamWithLogger: vi.fn(() => new TransformStream()),
 }));
 
-vi.mock("@/lib/usageDb.js", async (importOriginal) => {
+vi.mock("@/lib/db/index.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -130,7 +130,7 @@ describe("probe live-routes exclusion", () => {
   });
 
   it("probe fallback hops never reach the fallback ring; real traffic still records", async () => {
-    const usageDb = await import("@/lib/usageDb.js");
+    const { recordFallbackHop } = await import("@/lib/db/index.js");
     const { handleComboChat } = await import("../../open-sse/services/combo.js");
     const errResponse = (status, message) =>
       new Response(JSON.stringify({ error: { message } }), {
@@ -155,7 +155,6 @@ describe("probe live-routes exclusion", () => {
     expect(global._fallbackHops.filter((h) => h.comboName === "probe-gate")).toHaveLength(0);
 
     // Real-traffic shape: onFallback recorder attached (as chat.js does).
-    const { recordFallbackHop } = usageDb;
     global._fallbackHops = [];
     await handleComboChat({
       body: {},

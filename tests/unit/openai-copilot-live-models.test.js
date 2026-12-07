@@ -19,7 +19,7 @@ import { buildModelsList } from "@/app/api/v1/models/route.js";
 import {
   createProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
-} from "@/models/index.js";
+} from "@/lib/db/index.js";
 import { getProviderAlias } from "@/shared/constants/providers";
 import { clearLiveModelsCache } from "@/lib/providerModels/liveResolvers.js";
 import { clearCopilotModelCache } from "open-sse/services/copilotModels.js";

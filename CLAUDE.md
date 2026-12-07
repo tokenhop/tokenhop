@@ -111,7 +111,7 @@ State is **no longer `db.json`**. It's a SQLite layer under `src/lib/db/` with a
 
 - Persistence lives in `src/lib/db/index.js`; per-entity logic lives in `src/lib/db/repos/*`. Schema/migrations in `src/lib/db/migrations/`.
 - DB file location resolves via `src/lib/db/paths.js` (`DATA_DIR`, else `~/.tokenhop/`, or a legacy data dir that already exists; see `src/lib/dataDir.js`).
-- Usage and request logs live in the same SQLite DB under `DATA_DIR` — `src/lib/usageDb.js` is just a shim re-exporting `@/lib/db/index.js`. `usage.json` is only a legacy one-time migration source; `log.txt` no longer exists.
+- Import persistence APIs, including usage and request logs, from `@/lib/db/index.js`. They use the same SQLite DB under `DATA_DIR`. `usage.json` is a one-time migration source for legacy installs.
 
 ### RTK token saver (`open-sse/rtk/`)
 

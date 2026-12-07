@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 // Capture the fallback request-log entry finalizeStream() writes when there is
 // no usage — its status must not be polluted by routing-only tail errors.
 const { requestLogCalls } = vi.hoisted(() => ({ requestLogCalls: [] }));
-vi.mock("@/lib/usageDb.js", async (importOriginal) => {
+vi.mock("@/lib/db/index.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -17,7 +17,7 @@ vi.mock("@/lib/usageDb.js", async (importOriginal) => {
     }),
   };
 });
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 import { createSSEStream } from "../../open-sse/utils/stream.js";
 import { hasMeaningfulToken } from "../../open-sse/utils/streamHelpers.js";

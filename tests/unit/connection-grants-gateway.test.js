@@ -143,7 +143,7 @@ describe("gateway grant resolution", () => {
   });
 
   it("stores grantId on usage rows", async () => {
-    const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+    const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
     await saveRequestUsageUnscoped({
       provider: "openai",
       model: "gpt-5",

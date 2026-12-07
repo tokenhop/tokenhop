@@ -9,8 +9,7 @@ import {
   gatewayKeyContext,
   resolveGatewayAuth,
 } from "@/lib/auth/gatewayAuth.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
-import { getEffectivePreferences } from "@/lib/db/index.js";
+import { saveRequestUsageUnscoped, getEffectivePreferences } from "@/lib/db/index.js";
 import { getGatewayCombos } from "@/lib/auth/gatewayResources.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { AI_PROVIDERS, resolveProviderId } from "@/shared/constants/providers.js";

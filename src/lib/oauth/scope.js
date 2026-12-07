@@ -4,8 +4,11 @@
 // principal's personal one; `?workspaceId=` must be a workspace where they
 // hold `workspace.connections.manage`.
 import { NextResponse } from "next/server";
-import { createConnection, listWorkspaces } from "@/lib/db/index.js";
-import { createProviderConnectionUnscoped } from "@/models";
+import {
+  createConnection,
+  listWorkspaces,
+  createProviderConnectionUnscoped,
+} from "@/lib/db/index.js";
 import { isLocalRequest } from "@/dashboardGuard.js";
 import { can } from "@/lib/users/principal.js";
 import { principalScope } from "@/lib/users/workspaceScope.js";

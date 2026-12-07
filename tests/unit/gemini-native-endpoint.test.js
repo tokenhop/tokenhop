@@ -8,11 +8,6 @@ vi.mock("@/lib/auth/gatewayAuth.js", () => ({
   gatewayKeyContext: () => ({}),
 }));
 
-// YAN-372: native TTS records usage so budgets settle.
-vi.mock("@/lib/usageDb.js", () => ({
-  saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped,
-}));
-
 const mocks = vi.hoisted(() => ({
   handleChat: vi.fn(),
   getSettings: vi.fn(),
@@ -39,6 +34,7 @@ vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getSettings: mocks.getSettings,
   getComboByNameUnscoped: vi.fn(async () => null),
+  saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped,
 }));
 
 const { GET } = await import("../../src/app/api/v1beta/models/route.js");

@@ -17,15 +17,15 @@ vi.mock("../../open-sse/utils/proxyFetch.js", () => ({
   default: vi.fn(),
   proxyAwareFetch: mocks.proxyAwareFetch,
 }));
-vi.mock("@/models", () => ({
-  getProxyPoolById: mocks.getProxyPoolById,
-  getProviderConnectionByIdUnscoped: mocks.getProviderConnectionByIdUnscoped,
-}));
 vi.mock("open-sse/services/cursorModels.js", async (importOriginal) => ({
   ...(await importOriginal()),
   resolveCursorModels: mocks.resolveCursorModels,
 }));
-vi.mock("@/lib/db/index.js", () => ({ getConnection: vi.fn() }));
+vi.mock("@/lib/db/index.js", () => ({
+  getConnection: vi.fn(),
+  getProxyPoolById: mocks.getProxyPoolById,
+  getProviderConnectionByIdUnscoped: mocks.getProviderConnectionByIdUnscoped,
+}));
 vi.mock("@/lib/users/workspaceScope.js", () => ({
   principalScope: vi.fn(async () => null),
   denyRow: vi.fn(() => null),

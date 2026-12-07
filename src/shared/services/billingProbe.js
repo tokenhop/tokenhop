@@ -14,12 +14,15 @@
 // concurrent disable / re-lock / delete always wins.
 import "open-sse/index.js";
 
-import { getPricingForModel, getProviderConnectionByIdUnscoped } from "@/lib/db/index.js";
+import {
+  getPricingForModel,
+  getProviderConnectionByIdUnscoped,
+  saveRequestDetailUnscoped,
+} from "@/lib/db/index.js";
 import {
   getProviderConnectionsMetadataUnscoped,
   mutateBillingLockUnscoped,
 } from "@/lib/db/repos/connectionsRepo.js";
-import { saveRequestDetailUnscoped } from "@/lib/usageDb.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { proxyOptionsFromConfig } from "@/lib/network/proxyOptions";
 import { getExecutor } from "open-sse/executors/index.js";

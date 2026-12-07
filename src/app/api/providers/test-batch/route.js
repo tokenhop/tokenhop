@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProviderConnectionsUnscoped } from "@/models";
-import { listConnections } from "@/lib/db/index.js";
+import { getProviderConnectionsUnscoped, listConnections } from "@/lib/db/index.js";
 import { workspaceScope } from "@/lib/users/workspaceScope.js";
 import {
   FREE_PROVIDERS,

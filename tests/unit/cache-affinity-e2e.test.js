@@ -19,7 +19,7 @@ vi.mock("../../open-sse/utils/requestLogger.js", () => ({
   }),
 }));
 
-vi.mock("@/lib/usageDb.js", async (importOriginal) => {
+vi.mock("@/lib/db/index.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,

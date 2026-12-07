@@ -37,8 +37,8 @@ vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   getSettings: async () => ({}),
   getCombosUnscoped: vi.fn(async () => []),
   getProviderConnectionByIdUnscoped: vi.fn(async () => null),
+  saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped,
 }));
-vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped }));
 vi.mock("@/lib/auth/gatewayResources.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getGatewayCombos: mocks.combos,

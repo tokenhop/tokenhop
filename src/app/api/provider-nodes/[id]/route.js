@@ -6,8 +6,6 @@ import {
   getProviderNodeByIdUnscoped,
   updateProviderConnectionUnscoped,
   updateProviderNodeUnscoped,
-} from "@/models";
-import {
   deleteNode,
   getNode,
   listConnections,

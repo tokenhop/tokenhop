@@ -33,7 +33,7 @@ export async function createSessionConnection(binding, data) {
     }
     return createConnection(ctx, binding.workspaceId, data);
   }
-  const { createProviderConnectionUnscoped } = await import("@/models");
+  const { createProviderConnectionUnscoped } = await import("@/lib/db/index.js");
   return createProviderConnectionUnscoped(data);
 }
 

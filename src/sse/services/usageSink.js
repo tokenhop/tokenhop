@@ -1,12 +1,12 @@
 // App-side usage/request-log writers for open-sse/services/usageSink.js.
 // Installed once at startup from src/instrumentation.js, never as an import side
-// effect, so tests that mock "@/lib/usageDb.js" do not get a real sink.
+// effect, so tests that mock "@/lib/db/index.js" do not get a real sink.
 import {
   appendRequestLog,
   saveRequestDetailUnscoped,
   saveRequestUsageUnscoped,
   trackPendingRequest,
-} from "@/lib/usageDb.js";
+} from "@/lib/db/index.js";
 import { setUsageSink } from "open-sse/services/usageSink.js";
 
 export function installUsageSink() {

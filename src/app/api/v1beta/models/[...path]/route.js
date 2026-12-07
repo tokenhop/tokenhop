@@ -4,7 +4,7 @@ import {
   resolveGatewayAuth,
 } from "@/lib/auth/gatewayAuth.js";
 import { extractClientApiKey } from "@/lib/auth/clientApiKey.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
+import { saveRequestUsageUnscoped } from "@/lib/db/index.js";
 import { handleChat } from "@/sse/handlers/chat.js";
 import {
   clearAccountError,

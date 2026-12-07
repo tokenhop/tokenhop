@@ -22,7 +22,7 @@ async function setupTestContext(nodeData) {
 
   const { POST } = await import("@/app/api/providers/route.js");
   const { createProviderNodeUnscoped, getProviderConnectionsUnscoped } = await import(
-    "@/models/index.js"
+    "@/lib/db/index.js"
   );
 
   const node = await createProviderNodeUnscoped(nodeData);
@@ -182,7 +182,7 @@ describe("compatible provider connections API", () => {
     expect((await ctx.POST(makeRequest(ctx.node.id))).status).toBe(201);
 
     const { PUT } = await import("@/app/api/provider-nodes/[id]/route.js");
-    const { getProviderNodeByIdUnscoped } = await import("@/models/index.js");
+    const { getProviderNodeByIdUnscoped } = await import("@/lib/db/index.js");
     const res = await PUT(
       new Request(`https://tokenhop.local/api/provider-nodes/${ctx.node.id}`, {
         method: "PUT",

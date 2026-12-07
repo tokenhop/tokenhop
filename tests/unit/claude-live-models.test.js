@@ -18,7 +18,7 @@ vi.mock("@/sse/services/tokenRefresh", async (importOriginal) => ({
 }));
 
 import { GET } from "@/app/api/providers/[id]/models/route.js";
-import { createProviderConnectionUnscoped } from "@/models/index.js";
+import { createProviderConnectionUnscoped } from "@/lib/db/index.js";
 import { clearLiveModelsCache } from "@/lib/providerModels/liveResolvers.js";
 
 const LIVE_MODELS = {

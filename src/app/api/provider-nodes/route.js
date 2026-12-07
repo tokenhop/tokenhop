@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProviderNodeUnscoped } from "@/models";
-import { createNode } from "@/lib/db/index.js";
+import { createProviderNodeUnscoped, createNode } from "@/lib/db/index.js";
 import { getProviderNodesMetadataUnscoped, listNodesMetadata } from "@/lib/db/repos/nodesRepo.js";
 import { workspaceScope } from "@/lib/users/workspaceScope.js";
 import {

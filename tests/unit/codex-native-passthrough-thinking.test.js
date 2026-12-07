@@ -23,7 +23,7 @@ vi.mock("../../open-sse/utils/requestLogger.js", () => ({
   }),
 }));
 
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   trackPendingRequest: vi.fn(),
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMitmAlias, setMitmAliasAll } from "@/models";
+import { getMitmAlias, setMitmAliasAll } from "@/lib/db/index.js";
 import { MITM_TOOLS } from "@/shared/constants/cliTools";
 import { writeAliasForTool } from "@/lib/mitmAliasCache";
 

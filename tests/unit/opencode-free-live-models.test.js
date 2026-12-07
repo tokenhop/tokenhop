@@ -6,7 +6,7 @@ import { buildModelsList } from "@/app/api/v1/models/route.js";
 import {
   createProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
-} from "@/models/index.js";
+} from "@/lib/db/index.js";
 import { clearLiveModelsCache } from "@/lib/providerModels/liveResolvers.js";
 import { parseOpencodeFreeModels } from "@/lib/providerModels/apiKeyModels.js";
 import { OPENCODE_PUBLIC_HEADERS } from "../../open-sse/executors/opencode.js";

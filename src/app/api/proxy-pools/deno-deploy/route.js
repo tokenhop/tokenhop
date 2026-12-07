@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProxyPool } from "@/models";
+import { createProxyPool } from "@/lib/db/index.js";
 import { DENO_RELAY_CODE } from "@/lib/network/relayTemplates";
 import { UPSTREAM_CLIENT_IDS } from "@/shared/brand";
 

@@ -3,14 +3,14 @@
 import { describe, it, expect, vi } from "vitest";
 
 const { details, requestLogs } = vi.hoisted(() => ({ details: [], requestLogs: [] }));
-vi.mock("@/lib/usageDb.js", async (importOriginal) => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   saveRequestDetailUnscoped: vi.fn(async (d) => details.push(d)),
   saveUsageStats: vi.fn(async () => {}),
   appendRequestLog: vi.fn(async (e) => requestLogs.push(e)),
   trackPendingRequest: vi.fn(),
 }));
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 import { hasAnswerToken, hasMeaningfulToken } from "../../open-sse/utils/streamHelpers.js";
 import { createSSEStream } from "../../open-sse/utils/stream.js";

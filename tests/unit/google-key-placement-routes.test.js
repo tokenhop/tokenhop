@@ -24,7 +24,7 @@ vi.mock("next/server", () => ({
   NextResponse: { json: mocks.json },
 }));
 
-vi.mock("@/models", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   getProviderNodeByIdUnscoped: vi.fn(),
 }));
 

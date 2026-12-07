@@ -62,7 +62,7 @@ vi.mock("../../open-sse/utils/requestLogger.js", () => ({
   }),
 }));
 
-vi.mock("@/lib/usageDb.js", async (importOriginal) => {
+vi.mock("@/lib/db/index.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -76,11 +76,11 @@ vi.mock("@/lib/usageDb.js", async (importOriginal) => {
   };
 });
 
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const db = await import("@/lib/db/index.js");
 const { handleChat } = await import("../../src/sse/handlers/chat.js");
-const { saveRequestDetailUnscoped } = await import("@/lib/usageDb.js");
+const { saveRequestDetailUnscoped } = await import("@/lib/db/index.js");
 
 const usage = { prompt_tokens: 20, completion_tokens: 3 };
 const served = ({ stream }) => ({

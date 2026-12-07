@@ -3,12 +3,12 @@
 import { describe, it, expect, vi } from "vitest";
 
 const { details } = vi.hoisted(() => ({ details: [] }));
-vi.mock("@/lib/usageDb.js", async (importOriginal) => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   saveRequestDetailUnscoped: vi.fn(async (d) => details.push(d)),
   saveUsageStats: vi.fn(async () => {}),
 }));
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const { buildOnStreamComplete } = await import(
   "../../open-sse/handlers/chatCore/streamingHandler.js"

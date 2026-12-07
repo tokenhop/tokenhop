@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProxyPool } from "@/models";
+import { createProxyPool } from "@/lib/db/index.js";
 import { CLOUDFLARE_RELAY_CODE } from "@/lib/network/relayTemplates";
 
 // POST /api/proxy-pools/cloudflare-deploy

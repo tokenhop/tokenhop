@@ -9,8 +9,7 @@ import {
   gatewayKeyContext,
   resolveGatewayAuth,
 } from "@/lib/auth/gatewayAuth.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
-import { getEffectivePreferences } from "@/lib/db/index.js";
+import { saveRequestUsageUnscoped, getEffectivePreferences } from "@/lib/db/index.js";
 import { getModelInfo, getComboModels, getComboByName } from "../services/model.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { handleImageGenerationCore } from "open-sse/handlers/imageGenerationCore.js";

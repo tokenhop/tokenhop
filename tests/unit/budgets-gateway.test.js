@@ -70,7 +70,7 @@ const call = (p, res = () => new Response("ok")) =>
   guard.budgeted(p, { provider: "openai", model: "gpt-x", nonToken: true }, async () => res());
 
 async function usage(p, extra = {}) {
-  const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+  const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
   await saveRequestUsageUnscoped({
     provider: "openai",
     model: "gpt-x",

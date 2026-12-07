@@ -2,7 +2,7 @@
 //   GET /api/providers/[connectionId]/models  →  resolveZedModels  →  UI rows
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { GET } from "@/app/api/providers/[id]/models/route.js";
-import { createProviderConnectionUnscoped } from "@/models/index.js";
+import { createProviderConnectionUnscoped } from "@/lib/db/index.js";
 
 // Transport stub BELOW resolveZedModels: proxyAwareFetch captures the native
 // fetch at import time, so stubbing globalThis.fetch cannot intercept it.

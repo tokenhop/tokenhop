@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
-// sever the DB import chain (usageDb -> @/lib/db/*) — not under test
-vi.mock("@/lib/usageDb.js", () => ({
+// Keep persistence out of the usage extraction test.
+vi.mock("@/lib/db/index.js", () => ({
   saveRequestUsageUnscoped: vi.fn(),
   appendRequestLog: vi.fn(),
   saveRequestDetailUnscoped: vi.fn(),

@@ -1,4 +1,4 @@
-import { getProxyPoolById } from "@/models";
+import { getProxyPoolById } from "@/lib/db/index.js";
 import { boundedMap } from "open-sse/utils/boundedMap.js";
 import { proxyOptionsFromConfig } from "./proxyOptions.js";
 

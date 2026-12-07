@@ -2,14 +2,14 @@
 // OpenAI chat first (Claude SSE has no `choices`) and must keep refusals.
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
   saveRequestUsageUnscoped: vi.fn(async () => {}),
   trackPendingRequest: vi.fn(async () => {}),
 }));
 
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const { FORMATS } = await import("../../open-sse/translator/formats.js");
 const { parseSSEToOpenAIResponse, handleForcedSSEToJson } = await import(
@@ -250,7 +250,7 @@ describe("streaming OpenAI upstream → Claude client", () => {
 
 // ---- Review follow-ups (YAN-1028) ----
 
-const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
 
 const cachedStart = {
   type: "message_start",

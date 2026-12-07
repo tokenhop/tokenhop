@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProxyPoolById, updateProxyPool } from "@/models";
+import { getProxyPoolById, updateProxyPool } from "@/lib/db/index.js";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 import { fetch as undiciFetch } from "undici";
 import { probeRelayVersion, RELAY_TEMPLATE_VERSION } from "open-sse/utils/proxyFetch.js";
