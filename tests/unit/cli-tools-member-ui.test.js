@@ -457,18 +457,19 @@ describe("switch off: labels and fetches unchanged", () => {
 
 // React effect harness executes the real shared status hook. Presentation and
 // unrelated imports are inert; no source regex can accidentally pass this gate.
-describe("useSetupCard status requests (behavior)", () => {
+describe("useSetupCard requests (behavior)", () => {
   let scope;
   let access;
   let hook;
   let fetchMock;
+  let rememberEndpoint;
   const flush = async () => {
     for (let i = 0; i < 12; i++) await Promise.resolve();
   };
-  const render = () => {
+  const render = (options) => {
     rt.state.index = 0;
     rt.state.pending = [];
-    const view = hook({ statusUrl: "/api/cli-tools/demo", toolId: "demo" });
+    const view = hook({ statusUrl: "/api/cli-tools/demo", toolId: "demo", ...options });
     for (const run of rt.state.pending) run();
     return view;
   };
@@ -476,6 +477,7 @@ describe("useSetupCard status requests (behavior)", () => {
     rt.state.slots = [];
     scope = { ready: false, canHostOps: true };
     access = { localOnly: false, noHost: false, generation: 0 };
+    rememberEndpoint = vi.fn();
     fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ installed: true }) }));
     vi.stubGlobal("fetch", fetchMock);
     const compiled = transformSync(readSrc("components/setupCard.js"), {
@@ -497,6 +499,7 @@ describe("useSetupCard status requests (behavior)", () => {
       },
       "@/shared/utils/localOnly": { isLocalOnlyResponse: async () => false },
       "@/shared/utils/workspaceUrl": { withWorkspace },
+      "./cliEndpointPresets": { rememberEndpoint },
     };
     const output = {};
     new Function("require", "exports", compiled.code)((name) => dependencies[name] ?? {}, output);
@@ -547,6 +550,62 @@ describe("useSetupCard status requests (behavior)", () => {
     release({ ok: true, json: async () => ({ installed: true }) });
     await flush();
     expect(render().status).toBeNull();
+  });
+
+  it("applies the card's body, remembers the endpoint, and refreshes status", async () => {
+    scope = { ready: true, canHostOps: true };
+    const options = {
+      tunnelPublicUrl: "https://tunnel.example",
+      tailscaleUrl: "https://mesh.example",
+      getApplySuccessMessage: (data) => data.message || "Applied",
+    };
+    const view = render(options);
+    await flush();
+    fetchMock.mockClear();
+    const post = deferred();
+    fetchMock.mockReturnValueOnce(post.promise);
+    const body = { baseUrl: "https://gateway.example/v1", models: ["demo"] };
+
+    const applying = view.apply(body);
+    expect(render(options).applying).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/cli-tools/demo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    post.resolve({ ok: true, json: async () => ({ message: "Reload the tool" }) });
+    await applying;
+
+    expect(rememberEndpoint).toHaveBeenCalledWith(body.baseUrl, {
+      tunnelPublicUrl: options.tunnelPublicUrl,
+      tailscaleUrl: options.tailscaleUrl,
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/cli-tools/demo");
+    expect(render(options)).toMatchObject({
+      applying: false,
+      message: { type: "success", text: "Reload the tool" },
+    });
+  });
+
+  it("reports reset success and failure to the card", async () => {
+    scope = { ready: true, canHostOps: true };
+    const view = render();
+    await flush();
+    fetchMock.mockClear();
+
+    expect(await view.reset()).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/cli-tools/demo", { method: "DELETE" });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/cli-tools/demo");
+    expect(render().message).toEqual({ type: "success", text: "Settings reset successfully." });
+
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Reset refused" }) });
+    expect(await view.reset()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(render()).toMatchObject({
+      restoring: false,
+      message: { type: "error", text: "Reset refused" },
+    });
   });
 });
 

@@ -21,7 +21,6 @@ import {
   NotInstalledBlock,
   SetupRow,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
   toManualConfigs,
 } from "./setupCard";
@@ -66,7 +65,14 @@ export default function CoworkToolCard({
   onStatusUpdate,
   hashedContext = false,
 }) {
-  const card = useSetupCard({ statusUrl: ENDPOINT, onStatusUpdate, toolId: "cowork" });
+  const card = useSetupCard({
+    statusUrl: ENDPOINT,
+    onStatusUpdate,
+    toolId: "cowork",
+    tunnelPublicUrl,
+    tailscaleUrl,
+    getApplySuccessMessage: () => "Settings applied. Quit & reopen Claude Desktop to load.",
+  });
   const noHost = useCliAccessStore((s) => s.noHost);
   const { scope } = useSettingsScope();
   const platform = useManualPlatform();
@@ -137,64 +143,19 @@ export default function CoworkToolCard({
   const currentBaseUrl = status?.cowork?.baseUrl || "";
   const getEffectiveBaseUrl = () => ensureV1(setup.endpoint || baseUrl);
 
-  const handleApply = async () => {
-    card.setMessage(null);
+  const handleApply = () => {
     if (selectedModels.length === 0) {
       card.setMessage({ type: "error", text: "Please select at least one model." });
       return;
     }
-    card.setApplying(true);
-    try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-          models: selectedModels,
-          plugins,
-          localPlugins,
-          customPlugins,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({
-          type: "success",
-          text: "Settings applied. Quit & reopen Claude Desktop to load.",
-        });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
+    return card.apply({
+      baseUrl: getEffectiveBaseUrl(),
+      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      models: selectedModels,
+      plugins,
+      localPlugins,
+      customPlugins,
+    });
   };
 
   const handleCreateCombo = async ({ name, models }) => {
@@ -258,7 +219,7 @@ export default function CoworkToolCard({
         onApply={handleApply}
         applyDisabled={selectedModels.length === 0}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetDisabled={!status?.hasTokenhop}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}

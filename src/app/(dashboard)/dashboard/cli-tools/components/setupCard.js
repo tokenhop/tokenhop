@@ -32,14 +32,17 @@ import { useCliScope } from "../hooks/useCliScope";
 
 /**
  * Shared hook for the panel-style setup cards. Owns status fetching,
- * busy/message state and model aliases. Per-tool cards own their model
- * state, persisted fields (`useSetupSettings`) and POST bodies.
+ * apply/reset requests, feedback and model aliases. Per-tool cards own their
+ * model state, persisted fields (`useSetupSettings`) and POST bodies.
  */
 export function useSetupCard({
   statusUrl,
   aliasesUrl = "/api/models/alias",
   onStatusUpdate,
   toolId,
+  tunnelPublicUrl,
+  tailscaleUrl,
+  getApplySuccessMessage = () => "Settings applied successfully.",
 }) {
   const { ready, canHostOps, scope } = useCliScope();
   const workspaceId = scope?.workspaceId ?? null;
@@ -84,6 +87,52 @@ export function useSetupCard({
       setStatus({ installed: false, error: err.message });
     } finally {
       setChecking(false);
+    }
+  };
+
+  const apply = async (body) => {
+    setApplying(true);
+    setMessage(null);
+    try {
+      const res = await fetch(statusUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        rememberEndpoint(body.baseUrl, { tunnelPublicUrl, tailscaleUrl });
+        setMessage({ type: "success", text: getApplySuccessMessage(data) });
+        fetchStatus();
+      } else {
+        setMessage({ type: "error", text: data.error || "Failed to apply settings." });
+      }
+    } catch (err) {
+      setMessage({ type: "error", text: err.message });
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const reset = async () => {
+    setRestoring(true);
+    setMessage(null);
+    try {
+      const res = await fetch(statusUrl, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        // Saved card preferences stay; "Reset to defaults" clears those.
+        setMessage({ type: "success", text: "Settings reset successfully." });
+        fetchStatus();
+      } else {
+        setMessage({ type: "error", text: data.error || "Failed to reset settings." });
+      }
+      return res.ok;
+    } catch (err) {
+      setMessage({ type: "error", text: err.message });
+      return false;
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -132,6 +181,8 @@ export function useSetupCard({
     status: allowed ? status : null,
     setStatus,
     fetchStatus,
+    apply,
+    reset,
     checking: !ready || (canHostOps && checking),
     applying,
     setApplying,
