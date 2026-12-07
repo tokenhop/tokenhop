@@ -70,6 +70,24 @@ describe("YAN-313 config export/import routes", () => {
     expect(again.diff.settings.changed).toBe(0);
   });
 
+  it("applies an older config while ignoring its retired tunnel provider", async () => {
+    const { updateSettings } = await import("@/lib/db/index.js");
+    await updateSettings({ tunnelProvider: "cloudflare" });
+    expect(await readStored()).not.toHaveProperty("tunnelProvider");
+
+    const doc = await (await exportConfig()).json();
+    expect(doc.settings).not.toHaveProperty("tunnelProvider");
+    const res = await importConfig(
+      { ...doc, settings: { tunnelProvider: "tailscale", stickyRoundRobinLimit: 7 } },
+      { mode: "apply" },
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).warnings).toContain('Retired setting "tunnelProvider" ignored');
+    const settings = await readStored();
+    expect(settings.stickyRoundRobinLimit).toBe(7);
+    expect(settings).not.toHaveProperty("tunnelProvider");
+  });
+
   it("preserves stored credentials on URL round trip", async () => {
     // A credential-laden URL in storage: export masks it, import skips
     // tombstones (with warning), so the stored URL is never lost.

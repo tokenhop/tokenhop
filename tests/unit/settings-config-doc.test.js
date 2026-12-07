@@ -56,7 +56,7 @@ describe("YAN-313 config doc pure logic", () => {
     const { SETTINGS_SECTIONS } = await import("@/app/(dashboard)/dashboard/settings/registry.js");
     const keys = deriveKnownSettingKeys({
       defaults: { requireLogin: true },
-      stored: { tunnelEnabled: false, storedExtra: 1 },
+      stored: { tunnelEnabled: false, tunnelProvider: "cloudflare", storedExtra: 1 },
       sections: SETTINGS_SECTIONS,
     });
     // Registry rows flow through: YAN-311/312 keys are importable after rebase.
@@ -72,7 +72,7 @@ describe("YAN-313 config doc pure logic", () => {
     ]) {
       expect(keys.has(key)).toBe(true);
     }
-    // UI actions, pseudo-rows and env pins are not importable settings.
+    // UI actions, pseudo-rows, env pins and retired keys are excluded.
     for (const key of [
       "theme",
       "language",
@@ -84,6 +84,7 @@ describe("YAN-313 config doc pure logic", () => {
       "logout",
       "shutdown",
       "SEARXNG_URL",
+      "tunnelProvider",
     ]) {
       expect(keys.has(key)).toBe(false);
     }

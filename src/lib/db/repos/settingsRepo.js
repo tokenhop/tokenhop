@@ -30,7 +30,6 @@ const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787"
 export const DEFAULT_SETTINGS = {
   tunnelEnabled: false,
   tunnelUrl: "",
-  tunnelProvider: "cloudflare",
   tailscaleEnabled: false,
   tailscaleUrl: "",
   stickyRoundRobinLimit: 3,
@@ -287,6 +286,8 @@ const RELIABILITY_LEAF_KEYS = {
 export function mergeWithDefaults(input) {
   // Fresh object graph per call: callers (and request snapshots) may mutate freely.
   const raw = cloneJson(input || {});
+  // Hide the retired setting on installs that still have it stored.
+  delete raw.tunnelProvider;
   const merged = { ...DEFAULT_SETTINGS, ...raw };
   // The shallow spread shares DEFAULT_SETTINGS' nested values; give every key the
   // stored blob did not override its own copy (only these, not the whole table).

@@ -265,12 +265,6 @@ export const CORE_SECTIONS = [
         keywords: "tailscale mesh vpn private funnel",
       },
       {
-        key: "tunnelProvider",
-        label: "Tunnel provider",
-        description: "Active tunnel backend. Read-only.",
-        keywords: "tunnel provider backend cloudflare read-only",
-      },
-      {
         key: "SEARXNG_URL",
         label: "Web search backend",
         description: "SearXNG instance used by web search. Read-only.",
