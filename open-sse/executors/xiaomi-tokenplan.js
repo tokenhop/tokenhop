@@ -1,7 +1,5 @@
 import { DefaultExecutor } from "./default.js";
 import { resolveXiaomiTokenplanBaseUrl } from "../config/providers.js";
-// import { getModelTargetFormat } from "../config/providerModels.js";
-// import { FORMATS } from "../translator/formats.js";
 
 export class XiaomiTokenplanExecutor extends DefaultExecutor {
   constructor() {
