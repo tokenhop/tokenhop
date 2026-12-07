@@ -19,7 +19,6 @@ import {
   SingleModelRow,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
 } from "./setupCard";
 import { findClientEntry, splitModelRef } from "@/lib/cliToolBrand";
@@ -48,7 +47,13 @@ export default function OpenCodeToolCard({
   onStatusUpdate,
   hashedContext = false,
 }) {
-  const card = useSetupCard({ statusUrl: ENDPOINT, onStatusUpdate, toolId: "opencode" });
+  const card = useSetupCard({
+    statusUrl: ENDPOINT,
+    onStatusUpdate,
+    toolId: "opencode",
+    tunnelPublicUrl,
+    tailscaleUrl,
+  });
   const noHost = useCliAccessStore((s) => s.noHost);
   const { status } = card;
   const [subagentModalOpen, setSubagentModalOpen] = useState(false);
@@ -164,57 +169,15 @@ export default function OpenCodeToolCard({
     }
   };
 
-  const handleApply = async () => {
-    card.setApplying(true);
-    card.setMessage(null);
-    try {
-      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          ...(hashed && keyToUse === undefined ? {} : { apiKey: keyToUse }),
-          models,
-          activeModel: activeModel === "" ? "" : activeModel || models[0],
-          subagentModel,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({ type: "success", text: "Settings applied successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
+  const handleApply = () => {
+    const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
+    return card.apply({
+      baseUrl: getEffectiveBaseUrl(),
+      ...(hashed && keyToUse === undefined ? {} : { apiKey: keyToUse }),
+      models,
+      activeModel: activeModel === "" ? "" : activeModel || models[0],
+      subagentModel,
+    });
   };
 
   const getManualConfigs = () =>
@@ -251,7 +214,7 @@ export default function OpenCodeToolCard({
         onApply={handleApply}
         applyDisabled={models.length === 0}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetDisabled={!status?.hasTokenhop}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}

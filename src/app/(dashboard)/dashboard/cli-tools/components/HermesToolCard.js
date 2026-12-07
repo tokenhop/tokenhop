@@ -15,7 +15,6 @@ import {
   SingleModelRow,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
 } from "./setupCard";
 import { buildHermesConfig } from "@/lib/cliToolConfigs/hermes";
@@ -38,7 +37,13 @@ export default function HermesToolCard({
   onStatusUpdate,
   hashedContext = false,
 }) {
-  const card = useSetupCard({ statusUrl: ENDPOINT, onStatusUpdate, toolId: "hermes" });
+  const card = useSetupCard({
+    statusUrl: ENDPOINT,
+    onStatusUpdate,
+    toolId: "hermes",
+    tunnelPublicUrl,
+    tailscaleUrl,
+  });
   const { status } = card;
   // YAN-363: this route reports storage/credentialConfigured directly; the
   // shared context only breaks ties. Hashed: pasted key or omission — the
@@ -72,54 +77,12 @@ export default function HermesToolCard({
     return u.endsWith("/v1") ? u : `${u}/v1`;
   };
 
-  const handleApply = async () => {
-    card.setApplying(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-          model: setup.model,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({ type: "success", text: "Settings applied successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
+  const handleApply = () => {
+    return card.apply({
+      baseUrl: getEffectiveBaseUrl(),
+      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      model: setup.model,
+    });
   };
 
   const getManualConfigs = () =>
@@ -154,7 +117,7 @@ export default function HermesToolCard({
         onApply={handleApply}
         applyDisabled={!setup.model}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetDisabled={!status?.hasTokenhop}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}

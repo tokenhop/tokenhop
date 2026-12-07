@@ -18,7 +18,6 @@ import {
   ModelTextAdd,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
 } from "./setupCard";
 import { CLIENT_NAME, isClientKey } from "@/lib/cliToolBrand";
@@ -45,7 +44,14 @@ export default function CopilotToolCard({
   onStatusUpdate,
   hashedContext = false,
 }) {
-  const card = useSetupCard({ statusUrl: ENDPOINT, onStatusUpdate, toolId: "copilot" });
+  const card = useSetupCard({
+    statusUrl: ENDPOINT,
+    onStatusUpdate,
+    toolId: "copilot",
+    tunnelPublicUrl,
+    tailscaleUrl,
+    getApplySuccessMessage: (data) => data.message || "Settings applied. Reload VS Code.",
+  });
   const noHost = useCliAccessStore((s) => s.noHost);
   const platform = useManualPlatform();
   const { status } = card;
@@ -102,57 +108,12 @@ export default function CopilotToolCard({
     }).catch(() => {});
   };
 
-  const handleApply = async () => {
-    card.setApplying(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-          models,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({
-          type: "success",
-          text: data.message || "Settings applied. Reload VS Code.",
-        });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
+  const handleApply = () => {
+    return card.apply({
+      baseUrl: getEffectiveBaseUrl(),
+      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      models,
+    });
   };
 
   const getManualConfigs = () =>
@@ -176,7 +137,7 @@ export default function CopilotToolCard({
         onApply={handleApply}
         applyDisabled={models.length === 0}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetDisabled={!status?.hasTokenhop}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}
