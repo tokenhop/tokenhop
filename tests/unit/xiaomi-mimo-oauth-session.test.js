@@ -27,7 +27,8 @@ vi.mock("@/lib/oauth/providers", () => ({
   pollForToken: vi.fn(),
 }));
 
-vi.mock("@/lib/db/index.js", () => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   createProviderConnectionUnscoped: vi.fn(async (d) => ({ id: "conn-1", ...d })),
 }));
 
