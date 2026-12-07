@@ -2790,6 +2790,7 @@
   "and click": "و کلیک کنید",
   "and removes the 9Router configuration from it.": "و پیکربندی 9Router را از آن حذف می‌‌کند.",
   "and removes the tokenhop configuration from it.": "و پیکربندی tokenhop را از آن حذف می‌‌کند.",
+  "anthropic/claude-sonnet-4, openai/gpt-4o": "anthropic/claude-sonnet-4، openai/gpt-4o",
   "apiKey": "apiKey",
   "attention": "توجه",
   "authentication": "احراز هویت",
