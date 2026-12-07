@@ -220,9 +220,12 @@ export NODE_ENV="production"
 
 ```
 ~/.tokenhop/
-  ├── db.json           # Database (providers, combos, usage)
-  ├── api-keys.json     # API keys
-  └── logs/             # Request logs (if enabled)
+  ├── db/
+  │   ├── data.sqlite   # Cơ sở dữ liệu chính: nhà cung cấp, combo, cài đặt, mức sử dụng, nhật ký yêu cầu
+  │   └── backups/      # Bản sao lưu tự động trước khi di chuyển, nhập và đổi khóa
+  ├── keys/master       # Khóa chính cho thông tin xác thực đã mã hóa (khi bật người dùng và nhóm)
+  ├── mitm/             # CA gốc và chứng chỉ MITM
+  └── logs/             # Nhật ký MITM
 ```
 
 **Đổi vị trí:**

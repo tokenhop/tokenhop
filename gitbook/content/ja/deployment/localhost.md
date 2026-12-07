@@ -142,14 +142,18 @@ chmod 755 ~/.tokenhop
 
 ```
 ~/.tokenhop/
-├── db.json           # メインデータベース (プロバイダー、コンボ、設定)
-├── logs/             # アプリケーションログ
-└── cache/            # 一時キャッシュファイル
+├── db/
+│   ├── data.sqlite   # メインデータベース (プロバイダー、コンボ、設定、使用量、リクエストログ)
+│   └── backups/      # 移行・インポート・キー変更の前に作成される自動バックアップ
+├── keys/master       # 暗号化された認証情報のマスターキー (ユーザーとチーム有効時)
+├── mitm/             # MITM ルート CA と証明書
+└── logs/             # MITM ログ
 ```
 
 **データのバックアップ:**
 
 ```bash
+# 先に tokenhop を停止: SQLite は最近の書き込みを data.sqlite-wal に保持します
 # バックアップ
 cp -r ~/.tokenhop ~/.tokenhop.backup
 

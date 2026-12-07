@@ -220,9 +220,12 @@ export NODE_ENV="production"
 
 ```
 ~/.tokenhop/
-  ├── db.json           # 数据库(提供商、组合、使用)
-  ├── api-keys.json     # API keys
-  └── logs/             # 请求日志(若启用)
+  ├── db/
+  │   ├── data.sqlite   # 主数据库:提供商、组合、设置、使用量、请求日志
+  │   └── backups/      # 迁移、导入和密钥变更前自动创建的备份
+  ├── keys/master       # 加密凭据的主密钥(启用用户与团队时)
+  ├── mitm/             # MITM 根 CA 与证书
+  └── logs/             # MITM 日志
 ```
 
 **修改位置:**
