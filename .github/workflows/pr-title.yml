@@ -7,10 +7,36 @@
 #
 # The PR title becomes the squash-merge commit subject verbatim and lands in
 # CHANGELOG.md / git log as-is — that's why this check is required to merge.
+#
+# Runs on `pull_request`, not `pull_request_target`: the public repository's
+# Actions policy blocks `pull_request_target`, and those runs ended in
+# startup_failure before any job started (YAN-3206).
+#
+# Two jobs, in order:
+#
+#   1. normalize — same-repository PRs only. Fixes the title that coding agents
+#      often open PRs with, using the job's GITHUB_TOKEN:
+#        a. Strip placeholder prefixes ("[WIP]", "Draft:", "Initial plan", …)
+#           and convert the PR to draft to keep the WIP intent.
+#        b. Rewrite "Type X" as "type: X" and lowercase "Type(scope): X". This
+#           pass never forces draft.
+#      Both passes are idempotent, so a clean title is a no-op.
+#   2. lint — every PR, forks included. Validates the current title; the action
+#      re-reads it from the API, so it sees what normalize wrote. Its job name is
+#      the required status check on master: keep it exactly.
+#
+# Both jobs live in one workflow because a title edit made with GITHUB_TOKEN does
+# not trigger another workflow run: a separate validator would keep the result it
+# got for the old title.
+#
+# Fork PRs: `pull_request` gives fork runs a read-only token, so normalize is
+# skipped and only lint runs. A fork author fixes a failing title by editing it,
+# which re-runs this workflow. First-time contributors' runs wait for maintainer
+# approval, as for every other `pull_request` workflow.
 name: PR title
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [master]
     types: [opened, edited, reopened, synchronize]
 
@@ -22,8 +48,101 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  normalize:
+    name: Normalize PR title
+    # Trusted events only: a same-repository head branch, whose author already
+    # has write access. Dependabot's token is read-only, and its titles are
+    # generated.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Normalize title
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          # Read the live title and draft state, not the event payload: the PR
+          # can change between the event and this job.
+          pr_json="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")"
+          PR_TITLE="$(jq -r '.title' <<<"$pr_json")"
+          PR_DRAFT="$(jq -r '.draft' <<<"$pr_json")"
+
+          # Pass 1: strip known placeholder leaders, plus any trailing
+          # colon/whitespace. Case-insensitive. An unbracketed leader must end
+          # at a space, a colon or the end of the title, so "Drafting …" and
+          # "Wipe …" stay as they are.
+          cleaned="$(
+            printf '%s' "$PR_TITLE" | sed -E \
+              's/^[[:space:]]*(\[WIP\]|\[Draft\]|(WIP|Draft|Initial plan( for #?[0-9]+)?)([[:space:]:]|$))[[:space:]:]*//I'
+          )"
+          stripped_placeholder=false
+          if [[ "$cleaned" != "$PR_TITLE" ]]; then
+            stripped_placeholder=true
+          fi
+
+          if [[ -z "${cleaned// }" ]]; then
+            echo "Title was entirely a placeholder; not clearing it. Converting to draft and commenting."
+            if [[ "$PR_DRAFT" != "true" ]]; then
+              gh pr ready "$PR_NUMBER" --undo
+            fi
+            gh pr comment "$PR_NUMBER" --body \
+              "This PR title (\`$PR_TITLE\`) is a placeholder. The PR title is the squash-merge commit subject and lands in \`CHANGELOG.md\` verbatim — please rewrite it as a Conventional Commit (e.g. \`feat(scope): …\`). The PR has been marked as draft."
+            exit 0
+          fi
+
+          # Pass 2a: "Type X" (type word + whitespace, no colon) -> "type: X".
+          # Matches the types the lint job accepts. Does not match "Type:" /
+          # "Type(scope):" because the character after the type word must be
+          # whitespace.
+          cleaned="$(
+            printf '%s' "$cleaned" | sed -E \
+              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style)[[:space:]]+([^[:space:]].*)$/\L\1\E: \2/I'
+          )"
+
+          # Pass 2b: lowercase a leading capitalized type prefix with colon,
+          # e.g. "Refactor: X" -> "refactor: X", "Feat(auth): X" -> "feat(auth): X".
+          cleaned="$(
+            printf '%s' "$cleaned" | sed -E \
+              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style)(\([^)]+\))?(!?):/\L\1\E\2\3:/I'
+          )"
+
+          if [[ "$cleaned" == "$PR_TITLE" ]]; then
+            echo "Title already clean; nothing to do."
+            exit 0
+          fi
+
+          # Convert to draft before the title edit: if the conversion fails, the
+          # placeholder stays in the title and a re-run still finds it.
+          if [[ "$stripped_placeholder" == "true" && "$PR_DRAFT" != "true" ]]; then
+            gh pr ready "$PR_NUMBER" --undo
+          fi
+
+          echo "Rewriting title: '$PR_TITLE' -> '$cleaned'"
+          gh api --silent -X PATCH "repos/$GH_REPO/pulls/$PR_NUMBER" -f title="$cleaned"
+
+          if [[ "$stripped_placeholder" == "true" ]]; then
+            gh pr comment "$PR_NUMBER" --body \
+              "Auto-stripped placeholder prefix and converted to draft. Original: \`$PR_TITLE\` → \`$cleaned\`. Mark ready for review when the title and content are final."
+          else
+            gh pr comment "$PR_NUMBER" --body \
+              "Auto-normalized PR title to Conventional Commit format. Original: \`$PR_TITLE\` → \`$cleaned\`."
+          fi
+
   lint:
     name: Validate Conventional Commit PR title
+    needs: normalize
+    # Run after normalize, also when it was skipped (fork PRs) or failed: a
+    # failed normalize must not hide the title result.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
