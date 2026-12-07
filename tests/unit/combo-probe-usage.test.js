@@ -6,12 +6,12 @@ describe("probe usage exclusion (YAN-299)", () => {
   it("skips saveRequestUsageUnscoped for the probe endpoint only", async () => {
     vi.resetModules();
     const calls = [];
-    vi.doMock("@/lib/usageDb.js", () => ({
+    vi.doMock("@/lib/db/index.js", () => ({
       saveRequestUsageUnscoped: async (entry) => calls.push(entry),
       appendRequestLog: async () => {},
       saveRequestDetailUnscoped: async () => {},
     }));
-    vi.doMock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+    vi.doMock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
     const { saveUsageStats } = await import("../../open-sse/handlers/chatCore/requestDetail.js");
 
     saveUsageStats({

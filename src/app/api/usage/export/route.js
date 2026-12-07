@@ -21,7 +21,7 @@
 // streamed as `[row,row,...]`; CSV is RFC 4180 with spreadsheet
 // formula-injection neutralization (see exportFormat.js).
 import { NextResponse } from "next/server";
-import { streamDailyRows, streamRequestRows } from "@/lib/usageDb";
+import { streamDailyRows, streamRequestRows } from "@/lib/db/index.js";
 import { exportWindow } from "@/lib/usage/exportWindow.js";
 import {
   DAILY_COLUMNS,

@@ -35,8 +35,9 @@ import { buildModelsList as realBuildModelsList } from "@/app/api/v1/models/rout
 import {
   createProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
-} from "@/models/index.js";
-import { disableModelsUnscoped, enableModelsUnscoped } from "@/lib/db/index.js";
+  disableModelsUnscoped,
+  enableModelsUnscoped,
+} from "@/lib/db/index.js";
 import { getAdapter } from "@/lib/db/driver.js";
 
 const NODE_ID = "openai-compatible-completions-11111111-2222-3333-4444-555555555555";

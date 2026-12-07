@@ -24,7 +24,7 @@ vi.mock("../../open-sse/services/tokenRefresh.js", async (importOriginal) => ({
   refreshTokenByProvider: mocks.refreshTokenByProvider,
 }));
 // Only the pool lookup is mocked; the real connectionProxyOptions runs.
-vi.mock("@/models", () => ({ getProxyPoolById: mocks.getProxyPoolById }));
+vi.mock("@/lib/db/index.js", () => ({ getProxyPoolById: mocks.getProxyPoolById }));
 vi.mock("@/sse/services/tokenRefresh", async (importOriginal) => ({
   ...(await importOriginal()),
   refreshGoogleToken: mocks.refreshGoogleToken,

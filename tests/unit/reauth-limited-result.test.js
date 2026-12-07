@@ -17,6 +17,9 @@ vi.mock("@/lib/db/index.js", () => ({
   mutateProviderConnectionUnscoped: vi.fn(),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
   getPricingForModel: vi.fn(async () => null),
+  recordFallbackHop: vi.fn(async () => {}),
+  trackPendingRequest: vi.fn(),
+  appendRequestLog: vi.fn(async () => {}),
 }));
 
 vi.mock("@/lib/auth/gatewayResources.js", () => ({
@@ -34,14 +37,7 @@ vi.mock("@/shared/constants/providers.js", () => ({
   resolveProviderId: (provider) => provider,
 }));
 
-vi.mock("@/lib/usageDb.js", () => ({
-  recordFallbackHop: vi.fn(async () => {}),
-  trackPendingRequest: vi.fn(),
-  appendRequestLog: vi.fn(async () => {}),
-  saveRequestDetailUnscoped: vi.fn(async () => {}),
-}));
-
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 vi.mock("@/lib/auth/gatewayAuth.js", () => ({
   ALLOW_KEYLESS_SETTING: "allowKeylessGatewayRequests",

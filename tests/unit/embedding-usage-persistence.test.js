@@ -19,6 +19,7 @@ vi.mock("../../src/sse/services/auth.js", () => ({
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getSettings: async () => ({ requireApiKey: false }),
+  saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped,
 }));
 // Legacy-storage auth: pass through with no principal, so extractApiKey keeps
 // supplying the client key and usage rows keep their legacy shape.
@@ -49,7 +50,6 @@ vi.mock("../../src/sse/services/tokenRefresh.js", () => ({
   updateProviderCredentials: vi.fn(),
   checkAndRefreshToken: async (_provider, credentials) => credentials,
 }));
-vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsageUnscoped: mocks.saveRequestUsageUnscoped }));
 
 import { handleEmbeddings } from "../../src/sse/handlers/embeddings.js";
 

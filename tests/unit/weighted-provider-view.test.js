@@ -19,6 +19,11 @@ vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getProviderConnectionByIdUnscoped: mocks.getProviderConnectionByIdUnscoped,
   updateProviderConnectionUnscoped: vi.fn(),
+  getProviderConnectionsUnscoped: mocks.getProviderConnectionsUnscoped,
+  getProviderNodesUnscoped: vi.fn(async () => []),
+  createProviderConnectionUnscoped: vi.fn(),
+  getProviderNodeByIdUnscoped: vi.fn(),
+  getProxyPoolById: vi.fn(),
 }));
 vi.mock("open-sse/services/usage.js", () => ({ getUsageForProvider: mocks.getUsageForProvider }));
 vi.mock("open-sse/executors/index.js", () => ({
@@ -38,13 +43,6 @@ vi.mock("@/sse/services/quotaSnapshotSync", async (importOriginal) => {
 
 vi.mock("next/server", () => ({
   NextResponse: { json: (body, init) => ({ status: init?.status || 200, body }) },
-}));
-vi.mock("@/models", () => ({
-  getProviderConnectionsUnscoped: mocks.getProviderConnectionsUnscoped,
-  getProviderNodesUnscoped: vi.fn(async () => []),
-  createProviderConnectionUnscoped: vi.fn(),
-  getProviderNodeByIdUnscoped: vi.fn(),
-  getProxyPoolById: vi.fn(),
 }));
 
 const { GET } = await import("@/app/api/providers/route.js");

@@ -18,6 +18,9 @@ vi.mock("open-sse/utils/proxyFetch.js", async (importOriginal) => ({
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getApiKeys: vi.fn(async () => [{ key: "test-key", isActive: true }]),
+  appendRequestLog: vi.fn(async () => {}),
+  saveRequestDetailUnscoped: vi.fn(async () => {}),
+  saveRequestUsageUnscoped: vi.fn(async () => {}),
 }));
 vi.mock("@/shared/constants/appConfig.js", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -26,14 +29,8 @@ vi.mock("@/shared/constants/appConfig.js", async (importOriginal) => ({
 vi.mock("@/shared/utils/machineId", () => ({
   getConsistentMachineId: vi.fn(async () => "cli-token"),
 }));
-// requestDetail.js imports from @/lib/usageDb.js too, so one mock covers both
-// the handler and its usage/detail helpers.
-vi.mock("@/lib/usageDb.js", () => ({
-  appendRequestLog: vi.fn(async () => {}),
-  saveRequestDetailUnscoped: vi.fn(async () => {}),
-  saveRequestUsageUnscoped: vi.fn(async () => {}),
-}));
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+// Bind the engine sink to the same mock used by the app DB consumers.
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const { pingModelByKind } = await import("../../src/app/api/models/test/ping.js");
 const { handleNonStreamingResponse } = await import(
@@ -44,7 +41,7 @@ const { handleNonStreamingResponse } = await import(
 // to the client (addBufferToUsage), so response-body usage is input + 2000.
 // The usage recorded via saveRequestUsageUnscoped is the unbuffered extraction —
 // asserting on it proves the unwrap ran before usage extraction.
-const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
 
 describe("cline free-models {success,data} envelope", () => {
   let fetchMock;

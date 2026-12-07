@@ -59,7 +59,7 @@ describe("owner bootstrap with a pending Default", () => {
         `INSERT INTO budgets(id, workspaceId, scopeType, scopeId, window, limitRequests, createdAt) VALUES(?, ?, ?, ?, 'day', 1, ?)`,
         [id, pending, scopeType, scopeId, NOW],
       );
-    const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+    const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
     await saveRequestUsageUnscoped({
       provider: "openai",
       model: "gpt-x",

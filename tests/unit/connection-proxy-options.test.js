@@ -5,7 +5,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getProxyPoolById: vi.fn() }));
 
-vi.mock("@/models", () => ({ getProxyPoolById: mocks.getProxyPoolById }));
+vi.mock("@/lib/db/index.js", () => ({ getProxyPoolById: mocks.getProxyPoolById }));
 
 import { connectionProxyOptions } from "../../src/lib/network/connectionProxy.js";
 

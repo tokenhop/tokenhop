@@ -35,6 +35,8 @@ vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getSettings: mocks.getSettings,
   validateApiKey: mocks.validateApiKey,
+  getMitmAlias: vi.fn(),
+  setMitmAliasAll: vi.fn(),
 }));
 
 vi.mock("@/shared/utils/machineId", () => ({
@@ -49,11 +51,6 @@ vi.mock("@/lib/users/featureSwitch", () => ({
 
 vi.mock("@/lib/auth/dashboardSession", () => ({
   verifyDashboardAuthToken: mocks.verifyDashboardAuthToken,
-}));
-
-vi.mock("@/models", () => ({
-  getMitmAlias: vi.fn(),
-  setMitmAliasAll: vi.fn(),
 }));
 
 vi.mock("@/lib/mitmAliasCache", () => ({

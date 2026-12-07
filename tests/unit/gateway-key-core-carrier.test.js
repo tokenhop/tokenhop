@@ -8,13 +8,13 @@ const mocks = vi.hoisted(() => ({
   forceStream: false,
   loggerSecrets: null,
 }));
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   trackPendingRequest: vi.fn(),
   appendRequestLog: mocks.appendLog,
   saveRequestUsageUnscoped: mocks.usage,
   saveRequestDetailUnscoped: mocks.detail,
 }));
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 vi.mock("../../open-sse/executors/index.js", () => ({
   getExecutor: () => ({ execute: mocks.execute, supportsRefresh: false }),
 }));

@@ -47,7 +47,7 @@ const {
   createProviderConnectionUnscoped,
   getProviderConnectionByIdUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
-} = await import("@/models/index.js");
+} = await import("@/lib/db/index.js");
 const { getProviderAlias } = await import("@/shared/constants/providers");
 const { clearLiveModelsCache } = await import("@/lib/providerModels/liveResolvers.js");
 const { parseKimiModels, resolveKimi } = await import("@/lib/providerModels/kimiModels.js");

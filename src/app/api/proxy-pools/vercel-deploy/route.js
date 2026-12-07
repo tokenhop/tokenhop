@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProxyPool, getProxyPoolById, updateProxyPool } from "@/models";
+import { createProxyPool, getProxyPoolById, updateProxyPool } from "@/lib/db/index.js";
 import { VERCEL_RELAY_CODE } from "@/lib/network/relayTemplates";
 
 const VERCEL_API = "https://api.vercel.com";

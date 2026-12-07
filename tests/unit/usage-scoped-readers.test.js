@@ -49,7 +49,7 @@ async function as(seeded, handler, url, opts = {}) {
 
 // One usageHistory + rollup row per (workspace, user, model) via the real writer.
 async function writeUsage({ workspaceId, userId, model }) {
-  const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+  const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
   await saveRequestUsageUnscoped({
     provider: "openai",
     model,
@@ -221,7 +221,7 @@ describe("switch on: usage readers follow the caller's scope", () => {
     expect(canSeeBodies(aOutsider, { userId: b.user.id, workspaceId: t.shared.id })).toBe(false);
     expect(canSeeBodies(null, { userId: b.user.id })).toBe(false); // switch off: always redacted
 
-    const { getRequestDetailById } = await import("@/lib/usageDb.js");
+    const { getRequestDetailById } = await import("@/lib/db/index.js");
     const scopeForB = { workspaceId: t.shared.id, userId: b.user.id };
     expect(await getRequestDetailById(scopeForB, "det-b")).toMatchObject({ id: "det-b" });
     expect(await getRequestDetailById(scopeForB, "det-a-pers")).toBeNull(); // cross-workspace

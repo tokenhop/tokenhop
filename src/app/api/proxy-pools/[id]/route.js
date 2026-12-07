@@ -4,7 +4,7 @@ import {
   getProviderConnectionsUnscoped,
   getProxyPoolById,
   updateProxyPool,
-} from "@/models";
+} from "@/lib/db/index.js";
 
 function normalizeProxyPoolUpdate(body = {}) {
   const updates = {};

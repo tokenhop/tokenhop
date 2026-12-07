@@ -29,13 +29,13 @@ vi.mock("../../open-sse/utils/stream.js", () => ({
   COLORS: { red: "", reset: "" },
   createPassthroughStreamWithLogger: vi.fn(() => new TransformStream()),
 }));
-vi.mock("@/lib/usageDb.js", async (importOriginal) => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   trackPendingRequest: vi.fn(),
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
 }));
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 import { POST as chatPost } from "@/app/api/v1/chat/completions/route.js";
 import { spentFor } from "@/sse/services/budgetGuard.js";

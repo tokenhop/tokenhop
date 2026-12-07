@@ -3,8 +3,9 @@ import {
   createProviderConnectionUnscoped,
   getProviderNodeByIdUnscoped,
   getProxyPoolById,
-} from "@/models";
-import { createConnection, getNode } from "@/lib/db/index.js";
+  createConnection,
+  getNode,
+} from "@/lib/db/index.js";
 import {
   getProviderConnectionsMetadataUnscoped,
   listConnectionsMetadata,

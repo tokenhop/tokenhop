@@ -4,8 +4,10 @@ import {
   getProxyPoolById,
   updateProviderConnectionUnscoped,
   deleteProviderConnectionUnscoped,
-} from "@/models";
-import { deleteConnection, getConnection, updateConnection } from "@/lib/db/index.js";
+  deleteConnection,
+  getConnection,
+  updateConnection,
+} from "@/lib/db/index.js";
 import { loadScoped, redactConnection } from "@/lib/users/workspaceScope.js";
 import { mutateBillingLockUnscoped } from "@/lib/db/repos/connectionsRepo.js";
 import { getBillingLock } from "open-sse/services/accountFallback.js";

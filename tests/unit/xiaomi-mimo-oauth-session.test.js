@@ -27,7 +27,8 @@ vi.mock("@/lib/oauth/providers", () => ({
   pollForToken: vi.fn(),
 }));
 
-vi.mock("@/models", () => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   createProviderConnectionUnscoped: vi.fn(async (d) => ({ id: "conn-1", ...d })),
 }));
 
@@ -137,7 +138,7 @@ describe("xiaomi-mimo OAuth session lifecycle", () => {
   });
 
   it("persists the Desktop passToken onto the connection (Preview models need it)", async () => {
-    const { createProviderConnectionUnscoped } = await import("@/models");
+    const { createProviderConnectionUnscoped } = await import("@/lib/db/index.js");
     sessions.set("st3", { status: "done", result: { uid: "u1", accessToken: "sk-x" } });
 
     await exchange("st3");

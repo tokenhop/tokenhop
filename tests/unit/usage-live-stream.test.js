@@ -293,15 +293,14 @@ describe("budget notice toast dedupe (YAN-1830)", () => {
 describe("/api/usage/stream", () => {
   it("sends slim frames built from getLiveSnapshot", async () => {
     vi.resetModules();
-    vi.doMock("@/lib/usageDb", async (original) => {
+    vi.doMock("@/lib/db/index.js", async (original) => {
       const actual = await original();
       return { ...actual, getLiveSnapshot: vi.fn() };
     });
     const route = await import("../../src/app/api/usage/stream/route.js");
     const { GET } = route;
-    const { statsEmitter } = await import("@/lib/db/index.js");
-    const usageDb = await import("@/lib/usageDb");
-    usageDb.getLiveSnapshot.mockResolvedValue({
+    const { statsEmitter, getLiveSnapshot } = await import("@/lib/db/index.js");
+    getLiveSnapshot.mockResolvedValue({
       activeRequests: [{ provider: "openai", count: 1 }],
       lastProvider: "openai",
       errorProvider: "",
@@ -329,7 +328,7 @@ describe("/api/usage/stream", () => {
       ]);
       expect(first).not.toHaveProperty("totalRequests");
       // The whole frame comes from getLiveSnapshot alone.
-      expect(usageDb.getLiveSnapshot).toHaveBeenCalled();
+      expect(getLiveSnapshot).toHaveBeenCalled();
       expect(first).toEqual({
         activeRequests: [{ provider: "openai", count: 1 }],
         lastProvider: "openai",
@@ -338,7 +337,7 @@ describe("/api/usage/stream", () => {
 
       statsEmitter.emit("pending");
       const second = await readFrame();
-      expect(usageDb.getLiveSnapshot.mock.calls.length).toBeGreaterThan(1);
+      expect(getLiveSnapshot.mock.calls.length).toBeGreaterThan(1);
       expect(Object.keys(second).sort()).toEqual([
         "activeRequests",
         "errorProvider",

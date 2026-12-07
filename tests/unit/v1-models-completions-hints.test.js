@@ -19,7 +19,7 @@ import {
   createProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
   addCustomModelUnscoped,
-} from "@/models/index.js";
+} from "@/lib/db/index.js";
 
 const NODE_ID = "openai-compatible-completions-11111111-2222-3333-4444-555555555555";
 

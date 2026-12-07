@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProviderNodeByIdUnscoped } from "@/models";
-import { getNode } from "@/lib/db/index.js";
+import { getProviderNodeByIdUnscoped, getNode } from "@/lib/db/index.js";
 import { principalScope } from "@/lib/users/workspaceScope.js";
 import {
   isOpenAICompatibleProvider,

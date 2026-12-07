@@ -42,9 +42,9 @@ describe("open-sse stays free of the app's db layer", () => {
       return e.isDirectory() ? walk(p) : p.endsWith(".js") ? [p] : [];
     });
 
-  it("imports neither usageDb nor the db layer", () => {
+  it("keeps database imports out of the engine", () => {
     const offenders = walk(root).filter((f) =>
-      /(from|import\()\s*["'](@\/lib\/(usageDb|db\/|localDb)|(\.\.\/)+src\/lib\/db\/)/.test(
+      /(from|import\()\s*["'](@\/lib\/(db(?:\/|["'])|localDb)|(\.\.\/)+src\/lib\/db\/)/.test(
         fs.readFileSync(f, "utf8"),
       ),
     );

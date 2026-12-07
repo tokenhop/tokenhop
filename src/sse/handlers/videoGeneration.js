@@ -5,13 +5,16 @@ import {
   extractApiKey,
   isValidApiKey,
 } from "../services/auth.js";
-import { getSettings, getProviderConnectionByIdUnscoped } from "@/lib/db/index.js";
+import {
+  getSettings,
+  getProviderConnectionByIdUnscoped,
+  saveRequestUsageUnscoped,
+} from "@/lib/db/index.js";
 import {
   authorizeGatewayTarget,
   gatewayKeyContext,
   resolveGatewayAuth,
 } from "@/lib/auth/gatewayAuth.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
 import { getGatewayConnections } from "@/lib/auth/gatewayResources.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { resolveAbsorbedConnectionId } from "@/lib/db/helpers/absorbedConnections.js";

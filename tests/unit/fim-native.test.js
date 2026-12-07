@@ -22,7 +22,7 @@ vi.mock("../../open-sse/utils/requestLogger.js", () => ({
   }),
 }));
 
-vi.mock("@/lib/usageDb.js", async (importOriginal) => {
+vi.mock("@/lib/db/index.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -32,7 +32,7 @@ vi.mock("@/lib/usageDb.js", async (importOriginal) => {
   };
 });
 
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const db = await import("@/lib/db/index.js");
 const { getUsageHistory } = await import("@/lib/db/index.js");

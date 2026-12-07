@@ -4,14 +4,14 @@
 // arguments that finished, never a fabricated `{}` for completed arguments.
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
   saveRequestUsageUnscoped: vi.fn(async () => {}),
   trackPendingRequest: vi.fn(async () => {}),
 }));
 
-vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/usageDb.js"));
+vi.mock("open-sse/services/usageSink.js", async () => import("@/lib/db/index.js"));
 
 const { FORMATS } = await import("../../open-sse/translator/formats.js");
 const { handleForcedSSEToJson } = await import(
@@ -20,7 +20,7 @@ const { handleForcedSSEToJson } = await import(
 const { handleNonStreamingResponse } = await import(
   "../../open-sse/handlers/chatCore/nonStreamingHandler.js"
 );
-const { saveRequestUsageUnscoped, saveRequestDetailUnscoped } = await import("@/lib/usageDb.js");
+const { saveRequestUsageUnscoped, saveRequestDetailUnscoped } = await import("@/lib/db/index.js");
 const { openAICompletionToClientFormat } = await import(
   "../../open-sse/handlers/chatCore/completionToClient.js"
 );

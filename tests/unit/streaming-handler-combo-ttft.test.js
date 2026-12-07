@@ -4,8 +4,8 @@ import { handleStreamingResponse } from "../../open-sse/handlers/chatCore/stream
 import { FORMATS } from "../../open-sse/translator/formats.js";
 import { createStreamController } from "../../open-sse/utils/streamHandler.js";
 
-// Sever the DB import chain (usageDb -> @/lib/db/*) — persistence is not under test.
-vi.mock("@/lib/usageDb.js", () => ({
+// Keep persistence out of the streaming test.
+vi.mock("@/lib/db/index.js", () => ({
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
   saveRequestUsageUnscoped: vi.fn(async () => {}),

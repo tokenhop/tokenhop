@@ -60,7 +60,7 @@ export async function POST(request) {
 
     // Dedup stays inside the target workspace when scoped.
     const { getProviderConnectionsUnscoped, updateProviderConnectionUnscoped } = await import(
-      "@/models"
+      "@/lib/db/index.js"
     );
     const candidates = scope
       ? await listConnections(scope.ctx, scope.workspaceId, { provider: "xiaomi-mimo" })

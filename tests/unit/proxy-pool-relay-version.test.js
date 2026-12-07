@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/server", () => ({
   NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) },
 }));
-vi.mock("@/models", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   getProxyPoolById: mocks.getProxyPoolById,
   updateProxyPool: mocks.updateProxyPool,
 }));

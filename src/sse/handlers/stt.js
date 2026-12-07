@@ -4,7 +4,7 @@ import {
   gatewayKeyContext,
   resolveGatewayAuth,
 } from "@/lib/auth/gatewayAuth.js";
-import { saveRequestUsageUnscoped } from "@/lib/usageDb.js";
+import { saveRequestUsageUnscoped } from "@/lib/db/index.js";
 import { getModelInfo } from "../services/model.js";
 import { handleSttCore } from "open-sse/handlers/sttCore.js";
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";

@@ -150,7 +150,7 @@ describe("pristine install, switch off", () => {
     const id = budget("key", "key-a", ws, { requests: 1 });
     const res = await call(null, RAW_A);
     await res.text(); // consumed: the reservation drops once usage settles
-    const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+    const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
     await saveRequestUsageUnscoped({
       provider: "openai",
       model: "gpt-x",
@@ -188,7 +188,7 @@ describe("pristine install, switch off", () => {
 
   it("no pending Default yet: legacy usage stays ownerless", async () => {
     await load("off");
-    const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+    const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
     await saveRequestUsageUnscoped({ provider: "openai", model: "gpt-x", apiKey: RAW_A, cost: 1 });
     expect(db.get(`SELECT workspaceId FROM usageHistory`).workspaceId).toBeNull();
   });

@@ -202,7 +202,7 @@ beforeEach(async () => {
         `${tag}-key`,
       ],
     );
-    const { saveRequestUsageUnscoped } = await import("@/lib/usageDb.js");
+    const { saveRequestUsageUnscoped } = await import("@/lib/db/index.js");
     await saveRequestUsageUnscoped({
       provider: "openai",
       model: `${tag}-private-model`,

@@ -3,7 +3,7 @@
 // `refusal` content part and an incomplete (content_filter) response.
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   appendRequestLog: vi.fn(async () => {}),
   saveRequestDetailUnscoped: vi.fn(async () => {}),
   saveRequestUsageUnscoped: vi.fn(async () => {}),

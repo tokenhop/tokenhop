@@ -27,7 +27,7 @@ vi.mock("../../open-sse/utils/requestLogger.js", () => ({
     logError: vi.fn(),
   }),
 }));
-vi.mock("@/lib/usageDb.js", async (importOriginal) => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   trackPendingRequest: vi.fn(),
   appendRequestLog: vi.fn(async () => {}),

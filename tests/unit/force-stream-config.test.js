@@ -97,7 +97,7 @@ vi.mock("../../open-sse/utils/error.js", () => ({
   parseUpstreamError: vi.fn(),
 }));
 
-vi.mock("@/lib/usageDb.js", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   trackPendingRequest: vi.fn(),
   appendRequestLog: vi.fn(() => Promise.resolve()),
   saveRequestDetailUnscoped: vi.fn(() => Promise.resolve()),

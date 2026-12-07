@@ -10,7 +10,8 @@ vi.mock("next/server", () => ({
   NextResponse: { json: mocks.json },
 }));
 
-vi.mock("@/models", () => ({
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   getProviderNodeByIdUnscoped: vi.fn(),
   getProviderConnectionByIdUnscoped: mocks.getProviderConnectionByIdUnscoped,
   getProxyPoolById: vi.fn(),

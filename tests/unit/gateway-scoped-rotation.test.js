@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   getProxyPoolById: vi.fn(async (id) => ({ id, proxyUrl: `http://p/${id}` })),
 }));
 
-vi.mock("@/models", () => ({
+vi.mock("@/lib/db/index.js", () => ({
   getProxyPoolById: mocks.getProxyPoolById,
 }));
 

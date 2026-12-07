@@ -19,7 +19,7 @@ describe("Kiro external_idp (CLIProxyAPI) import and refresh", () => {
 
   afterEach(() => {
     vi.doUnmock("next/server");
-    vi.doUnmock("@/models");
+    vi.doUnmock("@/lib/db/index.js");
     vi.doUnmock("../../open-sse/utils/proxyFetch.js");
     global.fetch = originalFetch;
   });
@@ -151,7 +151,8 @@ describe("Kiro external_idp (CLIProxyAPI) import and refresh", () => {
         },
       },
     }));
-    vi.doMock("@/models", () => ({
+    vi.doMock("@/lib/db/index.js", async (importOriginal) => ({
+      ...(await importOriginal()),
       createProviderConnectionUnscoped: vi.fn(async (data) => {
         const connection = { id: "conn-1", ...data };
         createdConnections.push(connection);

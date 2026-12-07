@@ -10,7 +10,7 @@ import {
   handleAntigravityQuotaError,
   clearAntigravityStrikes,
 } from "../services/antigravityQuota.js";
-import { getSettings, getEffectivePreferences } from "@/lib/db/index.js";
+import { getSettings, getEffectivePreferences, recordFallbackHop } from "@/lib/db/index.js";
 import { createChatLookups } from "./chatLookups.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { comboAffinityKey } from "open-sse/services/comboAffinityOrder.js";
@@ -32,7 +32,6 @@ import {
   getActiveAdapterStrategy,
 } from "open-sse/services/capacityAdapter.js";
 import { handleBypassRequest } from "open-sse/utils/bypassHandler.js";
-import { recordFallbackHop } from "@/lib/usageDb.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { FORMATS, detectFormatByEndpoint, isFimFormat } from "open-sse/translator/formats.js";
 import * as log from "../utils/logger.js";

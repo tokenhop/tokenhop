@@ -4,7 +4,7 @@ import {
   getRollupRangeTotals,
   getUsageStats,
   getUsageTotals,
-} from "@/lib/usageDb";
+} from "@/lib/db/index.js";
 import {
   isCustomPeriod,
   isPeriod,

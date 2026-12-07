@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProxyPool, getProviderConnectionsUnscoped, getProxyPools } from "@/models";
+import { createProxyPool, getProviderConnectionsUnscoped, getProxyPools } from "@/lib/db/index.js";
 
 function toBoolean(value) {
   if (value === "true") return true;

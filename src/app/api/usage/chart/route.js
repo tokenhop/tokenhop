@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getChartData } from "@/lib/usageDb";
+import { getChartData } from "@/lib/db/index.js";
 import { isCustomPeriod, isPeriod, localTodayKey, parseDateRange } from "@/shared/utils/period";
 import { usageScope } from "@/lib/usage/scope.js";
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getRecentLogs } from "@/lib/usageDb";
+import { getRecentLogs } from "@/lib/db/index.js";
 import { usageScope } from "@/lib/usage/scope.js";
 
 export async function GET(request) {
