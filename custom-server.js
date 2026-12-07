@@ -159,13 +159,18 @@ http.createServer = (...args) => {
     };
     if (received >= contentLength) serve();
     else {
-      socket.on("data", function readBody(chunk) {
+      // Node 26 delivers an upgrade request's Content-Length body through `req`;
+      // earlier majors leave it in `head` and on the raw socket. Read both.
+      const readBody = (chunk) => {
         chunks.push(chunk);
         received += chunk.length;
         if (received < contentLength) return;
+        req.off("data", readBody);
         socket.off("data", readBody);
         serve();
-      });
+      };
+      req.on("data", readBody);
+      socket.on("data", readBody);
       socket.resume();
     }
     delete req.headers.upgrade;
