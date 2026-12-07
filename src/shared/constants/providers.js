@@ -60,23 +60,6 @@ const byCategory = (cat) =>
 export const FREE_PROVIDERS = byCategory("free");
 export const FREE_TIER_PROVIDERS = byCategory("freeTier");
 
-// Thinking config definitions
-// options: list of selectable modes ("auto" = no override from server)
-// defaultMode: fallback when user hasn't configured
-// extended: claude-style thinking (thinking.type + budget_tokens) — used by most providers
-// effort: openai-style reasoning_effort — only openai + codex
-export const THINKING_CONFIG = {
-  extended: {
-    options: ["auto", "on", "off"],
-    defaultMode: "auto",
-    defaultBudgetTokens: 10000,
-  },
-  effort: {
-    options: ["auto", "none", "low", "medium", "high"],
-    defaultMode: "auto",
-  },
-};
-
 export const OAUTH_PROVIDERS = byCategory("oauth");
 export const APIKEY_PROVIDERS = byCategory("apikey");
 
@@ -143,12 +126,6 @@ export function getProviderAlias(providerId) {
 // Alias to ID mapping (for quick lookup)
 export const ALIAS_TO_ID = Object.values(AI_PROVIDERS).reduce((acc, p) => {
   acc[p.alias] = p.id;
-  return acc;
-}, {});
-
-// ID to Alias mapping
-export const ID_TO_ALIAS = Object.values(AI_PROVIDERS).reduce((acc, p) => {
-  acc[p.id] = p.alias;
   return acc;
 }, {});
 

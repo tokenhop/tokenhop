@@ -14,7 +14,6 @@ const {
   isSudoAvailable,
   isSudoPasswordRequired,
 } = require("./dns/dnsConfig");
-const { isAdmin } = require("./winElevated.js");
 const { ACTIVE } = require("../shared/brand/index.cjs");
 
 const IS_WIN = process.platform === "win32";
@@ -381,18 +380,6 @@ async function restoreToolDNS(sudoPassword) {
       err(`DNS ${tool}: restore failed — ${e.message}`);
     }
   }
-}
-
-/**
- * Check if user has privilege to mutate hosts file.
- * Win: needs admin. Mac/Linux: root OR cached/encrypted sudo password.
- */
-async function hasDnsPrivilege() {
-  if (IS_WIN) return isAdmin();
-  if (isAdmin()) return true;
-  if (!isSudoPasswordRequired()) return true;
-  const pwd = getCachedPassword() || (await loadEncryptedPassword());
-  return !!pwd;
 }
 
 function checkPort443Free() {
@@ -1275,9 +1262,8 @@ async function trustCert(sudoPassword) {
   if (password) setCachedPassword(password);
 }
 
-// Legacy aliases for backward compatibility
+// Legacy alias for backward compatibility
 const startMitm = startServer;
-const stopMitm = stopServer;
 
 module.exports = {
   getMitmStatus,
@@ -1288,11 +1274,9 @@ module.exports = {
   trustCert,
   // Legacy
   startMitm,
-  stopMitm,
   getCachedPassword,
   setCachedPassword,
   loadEncryptedPassword,
-  clearEncryptedPassword,
   isSudoPasswordRequired,
   initDbHooks,
   initMitmCredentialHooks,
@@ -1301,6 +1285,5 @@ module.exports = {
   getMitmCredentialStatus,
   hasManualRemoteBinding,
   restoreToolDNS,
-  hasDnsPrivilege,
   removeAllDNSEntriesSync,
 };

@@ -1,5 +1,4 @@
 import {
-  AI_PROVIDERS,
   APIKEY_PROVIDERS,
   FREE_PROVIDERS,
   FREE_TIER_PROVIDERS,
@@ -104,9 +103,4 @@ export function providerAliases(providerId, providerNode, isCompatible) {
     storageAlias,
     displayAlias: isCompatible ? providerNode?.prefix || providerId : getProviderAlias(providerId),
   };
-}
-
-/** Region-aware provider config for credential modals. */
-export function providerRegionConfig(providerId) {
-  return AI_PROVIDERS?.[providerId] || null;
 }
