@@ -28,6 +28,18 @@ import { assertIsolatedHome } from "../helpers/isolatedHome.js";
 const loadActivate = () => import("../../src/lib/db/activateCredentialEncryption.js");
 const loadRotation = () => import("../../src/lib/security/keyRotation.js");
 
+function collectChildResult(child) {
+  return new Promise((resolve, reject) => {
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
+    child.once("error", reject);
+    // A child can exit while output is still buffered in its pipes.
+    child.once("close", (exitCode, signal) => resolve({ exitCode, signal, out: stdout + stderr }));
+  });
+}
+
 const NOW = "2026-10-06T00:00:00.000Z";
 const MASTER = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) % 256));
 const NEW_MASTER = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 23 + 9) % 256));
@@ -517,7 +529,8 @@ const res = await activateCredentialEncryption(db, {
   enabled: true, beforeServing: true, root,
   crashAfter: process.env.CRASH_AT || undefined,
 });
-if (!process.env.CRASH_AT) console.log("STATUS=" + res.status);
+if (res.status === "crash-pending-cleanup") process.kill(process.pid, "SIGKILL");
+console.log("STATUS=" + res.status);
 db.close();
 `;
 
@@ -530,8 +543,8 @@ db.close();
       CRASH_AT: crashAt ?? "",
       // Child inherits the isolated HOME/DATA_DIR from this test process.
     };
-    return new Promise((resolve) => {
-      const child = spawn(
+    return collectChildResult(
+      spawn(
         process.execPath,
         [
           "--input-type=module",
@@ -544,18 +557,16 @@ db.close();
           env,
           stdio: ["ignore", "pipe", "pipe"],
         },
-      );
-      let out = "";
-      child.stdout.on("data", (d) => (out += d));
-      child.stderr.on("data", (d) => (out += d));
-      child.on("exit", (exitCode, signal) => resolve({ exitCode, signal, out }));
-    });
+      ),
+    );
   }
 
   it("kill at the activation-commit-before-VACUUM boundary: restart finishes cleanup before readiness", async () => {
-    await childRun({ crashAt: "commit-before-cleanup" });
+    const first = await childRun({ crashAt: "commit-before-cleanup" });
+    expect(first).toMatchObject({ exitCode: null, signal: "SIGKILL" });
     // Recovery run without a crash boundary must finish cleanup and be ready.
     const second = await childRun({});
+    expect(second).toMatchObject({ exitCode: 0, signal: null });
     expect(second.out).toContain("STATUS=ready");
     // Independent reopen here verifies state and decryption.
     const reopened = await createSqlJsAdapter(path.join(tempDir, "act.sqlite"));
@@ -1004,8 +1015,8 @@ function matrixChild({ mode, driver, fixtureDb, crashAt = null, hardKill = false
     CRASH_AT: crashAt ?? "",
     HARD_KILL: hardKill ? "1" : "",
   };
-  return new Promise((resolve) => {
-    const proc = spawn(
+  return collectChildResult(
+    spawn(
       process.execPath,
       [
         "--input-type=module",
@@ -1015,12 +1026,8 @@ function matrixChild({ mode, driver, fixtureDb, crashAt = null, hardKill = false
         child,
       ],
       { env, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let out = "";
-    proc.stdout.on("data", (d) => (out += d));
-    proc.stderr.on("data", (d) => (out += d));
-    proc.on("exit", (exitCode, signal) => resolve({ exitCode, signal, out }));
-  });
+    ),
+  );
 }
 
 const cases = [
