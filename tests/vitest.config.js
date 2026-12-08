@@ -29,6 +29,13 @@ export default defineConfig({
     setupFiles: [resolve(__dirname, "setup/isolateDataDir.js")],
     // The HOME override only reaches os.homedir() in child processes.
     pool: "forks",
+    // Many tests call vi.resetModules() and then import a route + DB graph
+    // inside the test or hook, so every case pays a cold import. Under a full
+    // run on a busy machine that alone passes vitest's 5s/10s defaults, and
+    // the files that time out change from run to run (YAN-917). Real
+    // failures still fail fast; only a hang waits for these limits.
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
     // Allow many it.concurrent cases (real provider smoke runs ~50 providers in parallel)
     maxConcurrency: 60,
     // Suppress noisy console output from handlers under test
