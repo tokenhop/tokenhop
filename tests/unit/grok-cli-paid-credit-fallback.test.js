@@ -41,6 +41,7 @@ vi.mock("@/lib/db/repos/quotaHistoryRepo.js", () => ({
 }));
 
 const { getProviderCredentials, resetAccountSelection } = await import("@/sse/services/auth.js");
+const { selectWeightedConnection } = await import("@/sse/services/accountSelection.js");
 const { recordUsageSnapshot } = await import("@/sse/services/quotaSnapshotSync.js");
 
 const resetAt = () => new Date(Date.now() + 3_600_000).toISOString();
@@ -83,7 +84,11 @@ describe("paidCreditAvailableFor", () => {
       }),
     ).toBe(false);
     expect(paidCreditAvailableFor("grok-cli", { "Monthly included": MONTHLY_FULL() })).toBe(false);
-    expect(paidCreditAvailableFor("grok-cli", null)).toBe(false);
+  });
+
+  it("is undefined for an error-only probe with no quota rows", () => {
+    expect(paidCreditAvailableFor("grok-cli", null)).toBeUndefined();
+    expect(paidCreditAvailableFor("grok-cli", {})).toBeUndefined();
   });
 
   it("is undefined for providers without paid-credit rows", () => {
@@ -170,6 +175,20 @@ describe("grok-cli snapshot with exhausted included window and paid credit left"
     expect(after.windows).toEqual(first.windows);
   });
 
+  it("keeps the last flag when a probe fails with no quota rows", async () => {
+    await recordUsageSnapshot({
+      connectionId: "grok-503",
+      provider: "grok-cli",
+      usage: { quotas: { "Monthly included": MONTHLY_FULL(), Prepaid: PREPAID_LEFT } },
+    });
+    const after = await recordUsageSnapshot({
+      connectionId: "grok-503",
+      provider: "grok-cli",
+      usage: { message: "Grok billing API unavailable" },
+    });
+    expect(after.paidCreditAvailable).toBe(true);
+  });
+
   it("keeps the probe's flag across header records and replaces it on the next probe", () => {
     recordProbeWindows("g", "grok-cli", [{ kind: "month", usedFraction: 1 }], {
       paidCreditAvailable: true,
@@ -219,5 +238,47 @@ describe("getProviderCredentials paid-credit fallback", () => {
     exhaust("dry", false);
     const result = await credentialsFor({ paidCreditFallback: true });
     expect(result?.connectionId).not.toBe("dry");
+  });
+});
+
+describe("weighted selection with a paid-credit fallback account", () => {
+  const NOW = Date.now();
+  const month = (usedFraction) => ({
+    provider: "grok-cli",
+    windows: [
+      {
+        kind: "month",
+        usedFraction,
+        observedAt: NOW,
+        resetsAt: NOW + 3_600_000,
+        source: "probe",
+      },
+    ],
+    paidCreditAvailable: true,
+  });
+  const paid = {
+    id: "paid",
+    provider: "grok-cli",
+    providerSpecificData: { paidCreditFallback: true },
+  };
+  const pick = (connections, snapshots) =>
+    selectWeightedConnection({
+      connections,
+      provider: "grok-cli",
+      model: "grok-4",
+      stickyLimit: 1,
+      getSnapshot: (id) => snapshots[id] ?? null,
+      now: NOW,
+    }).connection?.id;
+
+  it("prefers an account with included quota left, even below the weight floor", () => {
+    const snapshots = { paid: month(1), low: month(0.96) };
+    for (let i = 0; i < 5; i++) {
+      expect(pick([paid, { id: "low", provider: "grok-cli" }], snapshots)).toBe("low");
+    }
+  });
+
+  it("uses the paid-credit account once every included window is exhausted", () => {
+    expect(pick([paid], { paid: month(1) })).toBe("paid");
   });
 });

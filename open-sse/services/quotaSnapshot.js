@@ -511,14 +511,18 @@ export function getExhaustedUntil(snapshot, model, nowMs = Date.now()) {
 /**
  * Whether a usage probe's quotas show paid or prepaid credit left (YAN-2449).
  * Returns undefined for providers without paid-credit rows, so their snapshots
- * never carry the flag. A row counts only with a positive remaining share;
+ * never carry the flag, and for a probe with no quota rows (e.g. a billing API
+ * error), so a failed probe keeps the last known value. A row counts only with a positive remaining share;
  * zero-total rows (shown as unlimited at 0%) do not. Never throws.
  */
 export function paidCreditAvailableFor(provider, quotas) {
   try {
     const keys = PAID_CREDIT_QUOTA_KEYS.get(provider);
     if (!keys) return undefined;
-    if (!quotas || typeof quotas !== "object") return false;
+    // An error-only probe (no quota rows) says nothing about paid credit.
+    if (!quotas || typeof quotas !== "object" || Object.keys(quotas).length === 0) {
+      return undefined;
+    }
     for (const [quotaKey, quota] of Object.entries(quotas)) {
       if (!keys.has(quotaKey.trim().toLowerCase()) || !quota || typeof quota !== "object") continue;
       const remainingPct = finiteNumber(quota.remainingPercentage);

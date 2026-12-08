@@ -1,4 +1,8 @@
-import { computeEffectiveWeight, getSnapshot } from "open-sse/services/quotaSnapshot.js";
+import {
+  computeEffectiveWeight,
+  getExhaustedUntil,
+  getSnapshot,
+} from "open-sse/services/quotaSnapshot.js";
 import { pickSmoothWeighted } from "open-sse/services/weightedRoundRobin.js";
 
 // OAuth subscription accounts: per-request rotation risks anti-abuse flags.
@@ -56,7 +60,9 @@ export function selectWeightedConnection({
   const weighted = connections.map((connection) => {
     const snapshot = snapshotFor(connection.id, now);
     const { weight } = effectiveWeightFor(connection, { provider, model, snapshot });
-    return { connection, weight };
+    // YAN-2449: an exhausted account only reaches here through paid-credit fallback.
+    const exhausted = snapshot ? getExhaustedUntil(snapshot, model, now) > 0 : false;
+    return { connection, weight, exhausted };
   });
 
   const current = weighted.reduce((latest, entry) => {
@@ -67,9 +73,13 @@ export function selectWeightedConnection({
     return { connection: current.connection, nextState: state ?? new Map(), continued: true };
   }
 
+  // All-zero rescue: accounts with included quota left go before paid-credit
+  // fallback accounts (YAN-2449); those are rescued only when nothing else is.
+  const withIncluded = weighted.filter(({ exhausted }) => !exhausted);
+  const rescue = withIncluded.length > 0 ? withIncluded : weighted;
   const eligible = weighted.some(({ weight }) => weight > 0)
     ? weighted.filter(({ weight }) => weight > 0)
-    : weighted.map(({ connection }) => ({ connection, weight: 1 }));
+    : rescue.map(({ connection }) => ({ connection, weight: 1 }));
   const { id, currentWeights } = pickSmoothWeighted(
     eligible.map(({ connection, weight }) => ({ id: connection.id, weight })),
     state,
