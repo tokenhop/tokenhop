@@ -350,14 +350,15 @@ export async function releaseCodexResetLocks(connectionId, usage, before) {
   const readings = new Map();
   const byKind = new Map();
   for (const key of ["session", "weekly"]) {
-    const quota = usage.quotas?.[key];
+    if (!Object.hasOwn(usage.quotas ?? {}, key)) continue;
+    const quota = usage.quotas[key];
     const usedFraction = usedFractionFor(quota);
+    readings.set(key, usedFraction);
     if (usedFraction === null) continue;
     const kind = kindForName("codex", key, quota);
-    readings.set(key, usedFraction);
     byKind.set(kind, Math.max(byKind.get(kind) ?? 0, usedFraction));
   }
-  if (readings.size === 0) return;
+  if (byKind.size === 0) return;
   const windows = Array.from(byKind, ([kind, usedFraction]) => ({ kind, usedFraction }));
   await clearQuotaOwnedLocks(connectionId, { before, windows, readings });
 }

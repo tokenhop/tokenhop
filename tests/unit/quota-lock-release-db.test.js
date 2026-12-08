@@ -441,7 +441,19 @@ describe("quota lock release on a positive poll", () => {
     expect(after["modelLockMeta_gpt-5"] ?? null).toBeNull();
   });
 
-  it("clears only locks on restored main allowances after a reset-credit spend", async () => {
+  it.each([
+    {
+      shape: "session and weekly",
+      quotas: {
+        session: { used: 0, total: 100, windowMinutes: 300 },
+        weekly: { used: 0, total: 100, windowMinutes: 10080 },
+      },
+    },
+    {
+      shape: "weekly-only primary",
+      quotas: { session: { used: 0, total: 100, windowMinutes: 10080 } },
+    },
+  ])("clears only restored allowance locks after a reset with $shape", async ({ quotas }) => {
     const conn = await codexConn();
     await auth.markAccountUnavailable(
       conn.id,
@@ -462,17 +474,11 @@ describe("quota lock release on a positive poll", () => {
     );
     await auth.markAccountUnavailable(conn.id, 503, "Service unavailable", "codex", "gpt-4o");
     const locked = await row(conn.id);
-    await release.clearQuotaOwnedLocks(conn.id, {
-      before: Date.now() + 1,
-      windows: [
-        { kind: "5h", usedFraction: 0 },
-        { kind: "7d", usedFraction: 0 },
-      ],
-      readings: new Map([
-        ["session", 0],
-        ["weekly", 0],
-      ]),
-    });
+    await sync.releaseCodexResetLocks(
+      conn.id,
+      { quotas: { ...quotas, spark_session: { used: 100, total: 100 } } },
+      Date.now() + 1,
+    );
     const after = await row(conn.id);
     expect(after["modelLock_gpt-5"] ?? null).toBeNull();
     expect(after["modelLockMeta_gpt-5"] ?? null).toBeNull();
