@@ -8,7 +8,7 @@ import {
   recordProbeWindows,
   sanitizePlanTier,
 } from "open-sse/services/quotaSnapshot.js";
-import { QUOTA_SNAPSHOT } from "open-sse/config/quotaSnapshot.js";
+import { CODEX_SPARK_WINDOW_KINDS, QUOTA_SNAPSHOT } from "open-sse/config/quotaSnapshot.js";
 import { recordQuotaSample } from "@/lib/quota/forecastStore.js";
 import { fetchClaudePlanTier } from "open-sse/services/usage/claude.js";
 import { cursorPlanTier } from "open-sse/services/usage/cursor.js";
@@ -54,7 +54,7 @@ function usedFractionFor(quota) {
 /**
  * Adapter: USAGE_HANDLERS quota key → snapshot window kind (null = skip).
  * - claude: `session (5h)`→5h; `weekly <model> (7d)`→model:<model> (checked first); `weekly (7d)`→7d
- * - codex: review_*→model:review, spark_<rest>→model:spark-<rest>; session/weekly classified by
+ * - codex: review_*→model:review, spark_session/weekly→separate Spark model windows; session/weekly classified by
  *   quota.windowMinutes (≥6000→7d, ≤300→5h, else day), key name only as fallback
  * - gemini-cli/antigravity: bucket modelId→model:<id>; family weekly overlays
  *   (gemini_weekly→model:gemini, claude_gpt_weekly→model:claude); remaining ≥100% = unknown
@@ -91,7 +91,9 @@ export function kindForName(provider, quotaKey, quota) {
       // ponytail: review_* collapses to one window (tightest wins via dedupe); split if
       // phase 2 needs per-window review headroom.
       if (lower.startsWith("review_")) return "model:review";
-      if (lower.startsWith("spark_")) return `model:spark-${lower.slice("spark_".length)}`;
+      if (lower.startsWith("spark_")) {
+        return CODEX_SPARK_WINDOW_KINDS.get(lower) ?? `model:spark-${lower.slice("spark_".length)}`;
+      }
       const minutes = toFinite(quota?.windowMinutes);
       if (minutes !== null) {
         if (minutes >= 6000) return "7d";

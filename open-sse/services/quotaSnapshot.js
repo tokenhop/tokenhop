@@ -1,5 +1,9 @@
 import { getActiveReliabilityPolicy } from "../config/reliabilityPolicy.js";
-import { PLAN_CAPACITY, QUOTA_SNAPSHOT } from "../config/quotaSnapshot.js";
+import {
+  CODEX_SPARK_WINDOW_KINDS,
+  PLAN_CAPACITY,
+  QUOTA_SNAPSHOT,
+} from "../config/quotaSnapshot.js";
 import { isDurationString } from "../utils/duration.js";
 
 // Pin the store on globalThis so Next.js route bundles share one in-process
@@ -10,6 +14,7 @@ if (!(globalThis[SNAPSHOTS_KEY] instanceof Map)) {
 }
 const snapshots = globalThis[SNAPSHOTS_KEY];
 const HEADER_OBSERVER_KEY = "__tokenhopQuotaHeaderObserver";
+const CODEX_SPARK_KINDS = new Set(CODEX_SPARK_WINDOW_KINDS.values());
 const GLOBAL_WINDOW_KINDS = new Set([
   "5h",
   "7d",
@@ -388,17 +393,21 @@ function modelWindowMatches(windowModel, modelLower) {
   return false;
 }
 
-function windowApplies(kind, modelLower) {
+function windowApplies(provider, kind, modelLower) {
   if (GLOBAL_WINDOW_KINDS.has(kind)) return true;
-  if (kind.toLowerCase().startsWith("model:") && modelLower) {
-    const windowModel = kind.slice(kind.indexOf(":") + 1).toLowerCase();
+  const kindLower = kind.toLowerCase();
+  if (kindLower.startsWith("model:") && modelLower) {
+    const windowModel =
+      provider === "codex" && CODEX_SPARK_KINDS.has(kindLower)
+        ? "spark"
+        : kindLower.slice("model:".length);
     return modelWindowMatches(windowModel, modelLower);
   }
   return false;
 }
 
 /** Find minimum applicable quota headroom for a snapshot and optional model. */
-export function getHeadroom(_provider, snapshot, model) {
+export function getHeadroom(provider, snapshot, model) {
   try {
     if (!snapshot || typeof snapshot !== "object") {
       return { headroom: 1, source: "static", stale: true };
@@ -412,7 +421,7 @@ export function getHeadroom(_provider, snapshot, model) {
       const usedFraction = normalizeUsedFraction(window.usedFraction, "used01");
       if (!kind || usedFraction === null) continue;
 
-      if (!windowApplies(kind, modelLower)) continue;
+      if (!windowApplies(snapshot.provider ?? provider, kind, modelLower)) continue;
 
       const headroom = 1 - usedFraction;
       if (!binding || headroom < binding.headroom) {
@@ -449,7 +458,10 @@ export function getExhaustedUntil(snapshot, model, nowMs = Date.now()) {
       const observedAt = finiteNumber(window.observedAt);
       if (!kind || usedFraction === null || usedFraction < 1 || observedAt === null) continue;
       const resetsAt = finiteNumber(window.resetsAt) ?? 0;
-      if (!isLiveWindow({ resetsAt, observedAt }, now) || !windowApplies(kind, modelLower)) {
+      if (
+        !isLiveWindow({ resetsAt, observedAt }, now) ||
+        !windowApplies(snapshot.provider, kind, modelLower)
+      ) {
         continue;
       }
 

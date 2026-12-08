@@ -34,6 +34,12 @@ export const QUOTA_SNAPSHOT = {
   shortWindowKinds: ["requests", "tokens", "input-tokens", "output-tokens"],
 };
 
+// Keep the two snapshot kinds distinct so each Spark window keeps its own reset.
+export const CODEX_SPARK_WINDOW_KINDS = new Map([
+  ["spark_session", "model:spark-session"],
+  ["spark_weekly", "model:spark-weekly"],
+]);
+
 /**
  * Relative capacity per provider plan tier. Values are estimates; `_verify`
  * marks rows needing runtime confirmation. Tiers lowercased/trimmed at use.
