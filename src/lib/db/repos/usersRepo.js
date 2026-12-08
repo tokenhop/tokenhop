@@ -51,22 +51,9 @@ function requireRow(db, id) {
   return row;
 }
 
-// Self only; other users are read through the admin *Unscoped functions.
-export async function getUser(ctx, id) {
-  assertCtx(ctx);
-  if (ctx.userId !== id) return null;
-  const db = await getAdapter();
-  return getRow(db, id);
-}
-
 export async function getUserUnscoped(id) {
   const db = await getAdapter();
   return getRow(db, id);
-}
-
-export async function listUsersUnscoped() {
-  const db = await getAdapter();
-  return db.all(`SELECT ${COLS} FROM users ORDER BY createdAt ASC`);
 }
 
 // Public admin-list projection: no passwordHash, sessionVersion or instanceRoleSource.

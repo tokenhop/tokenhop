@@ -1,5 +1,6 @@
 // YAN-360 invitation accept, password path: happy path and failure guarantees.
 import { beforeEach, describe, expect, it } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 let repo;
 let db;
@@ -16,7 +17,7 @@ beforeEach(async () => {
 
 async function tenancy() {
   const owner = await repo.createUserUnscoped({ email: "o@i.test", instanceRole: "owner" });
-  const shared = await repo.createSharedWorkspace(ctxOf(owner), { name: "S" });
+  const shared = await createSharedWorkspace(ctxOf(owner), { name: "S" });
   return { owner, shared };
 }
 

@@ -5,6 +5,7 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { callRoute, seedTenancy } from "../setup/tenancyHarness.js";
 import { resolveRoutePolicy } from "@/lib/auth/routePolicy";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const savedEnv = process.env[ENV];
@@ -66,7 +67,7 @@ describe("GET /api/workspaces", () => {
   it("admin sees shared workspaces only, with member counts, sorted by name", async () => {
     await load("on");
     const db = await import("@/lib/db/index.js");
-    await db.createSharedWorkspace(t.a.ctx, { name: "Alpha" });
+    await createSharedWorkspace(t.a.ctx, { name: "Alpha" });
     const res = await as(t.a);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");

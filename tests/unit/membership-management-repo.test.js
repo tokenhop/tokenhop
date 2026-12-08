@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 let db, repo, members, owner, manager, member, ws;
 const ctx = (u) => ({
@@ -15,7 +16,7 @@ beforeEach(async () => {
   owner = await repo.createUserUnscoped({ instanceRole: "owner" });
   manager = await repo.createUserUnscoped({ instanceRole: "user" });
   member = await repo.createUserUnscoped({ instanceRole: "user" });
-  ws = await repo.createSharedWorkspace(
+  ws = await createSharedWorkspace(
     { userId: owner.id, instanceRole: "owner", workspaceIds: [], activeWorkspaceId: null },
     { name: "Team" },
   );

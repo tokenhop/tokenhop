@@ -16,8 +16,6 @@ describe("workspaces: B cannot read, list, update or delete A's", () => {
     const { a, b } = t;
     expect(await denied(db.getWorkspace(b.ctx, a.personal))).toBe(true);
     expect((await db.listWorkspaces(b.ctx)).map((w) => w.id)).not.toContain(a.personal);
-    expect(await denied(db.renameWorkspace(b.ctx, a.personal, "x"))).toBe(true);
-    expect(await denied(db.deleteWorkspace(b.ctx, a.personal))).toBe(true);
     expect(await denied(db.listMemberships(b.ctx, a.personal))).toBe(true);
   });
 

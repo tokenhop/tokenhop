@@ -121,7 +121,7 @@ describe("DB Concurrency — atomic safety", () => {
     const aliases = await db.getModelAliasesUnscoped();
     expect(Object.keys(aliases).filter((k) => k.startsWith("a-")).length).toBe(50);
 
-    const disabled = await db.getDisabledByProviderUnscoped("openai");
+    const disabled = (await db.getDisabledModelsUnscoped())["openai"] ?? [];
     expect(disabled.length).toBeGreaterThanOrEqual(50);
 
     const stats = await db.getUsageStats(null, "24h");

@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deleteWorkspaceAsAdmin } from "../helpers/workspaceFixture.js";
 import { createSqlJsAdapter } from "@/lib/db/adapters/sqljsAdapter.js";
 import { runMigrationOnce } from "@/lib/db/migrate.js";
 import { readCredentialEncryptionState } from "@/lib/db/credentialEncryptionState.js";
@@ -351,11 +352,7 @@ describe("workspace deletion, Default protection and cache purge (C7/D5/D7)", ()
     const stored = JSON.parse(
       db.get(`SELECT data FROM providerConnections WHERE id = 'conn-other'`).data,
     );
-    // Adapter-passed twin: tenancy-guard lint requires deleteWorkspace to take ctx.
-    const { deleteWorkspaceUnscoped: deleteWorkspace } = await import(
-      "../../src/lib/db/repos/workspacesRepo.js"
-    );
-    await deleteWorkspace(db, OTHER_WS, { actor: { id: "owner-1", instanceRole: "owner" } });
+    await deleteWorkspaceAsAdmin(db, OTHER_WS, "owner-1");
     expect(
       db.get(`SELECT COUNT(*) AS c FROM workspaceKeys WHERE workspaceId = ?`, [OTHER_WS]).c,
     ).toBe(0);
@@ -382,14 +379,11 @@ describe("workspace deletion, Default protection and cache purge (C7/D5/D7)", ()
 
   it("Default deletion is always refused with 409 DEFAULT_WORKSPACE_PROTECTED, secrets or not (D5)", async () => {
     await activated();
-    // Adapter-passed twin: tenancy-guard lint requires deleteWorkspace to take ctx.
-    const { deleteWorkspaceUnscoped: deleteWorkspace } = await import(
-      "../../src/lib/db/repos/workspacesRepo.js"
-    );
     const before = db.snapshot();
-    await expect(
-      deleteWorkspace(db, DEFAULT_WS, { actor: { id: "owner-1", instanceRole: "owner" } }),
-    ).rejects.toMatchObject({ code: "DEFAULT_WORKSPACE_PROTECTED", status: 409 });
+    await expect(deleteWorkspaceAsAdmin(db, DEFAULT_WS, "owner-1")).rejects.toMatchObject({
+      code: "DEFAULT_WORKSPACE_PROTECTED",
+      status: 409,
+    });
     expect(db.snapshot().equals(before)).toBe(true);
     expect(
       db.get(`SELECT COUNT(*) AS c FROM workspaceKeys WHERE workspaceId = ?`, [DEFAULT_WS]).c,
@@ -399,9 +393,10 @@ describe("workspace deletion, Default protection and cache purge (C7/D5/D7)", ()
       JSON.stringify({ displayName: "instance" }),
     ]);
     const before2 = db.snapshot();
-    await expect(
-      deleteWorkspace(db, DEFAULT_WS, { actor: { id: "owner-1", instanceRole: "owner" } }),
-    ).rejects.toMatchObject({ code: "DEFAULT_WORKSPACE_PROTECTED", status: 409 });
+    await expect(deleteWorkspaceAsAdmin(db, DEFAULT_WS, "owner-1")).rejects.toMatchObject({
+      code: "DEFAULT_WORKSPACE_PROTECTED",
+      status: 409,
+    });
     expect(db.snapshot().equals(before2)).toBe(true);
   });
 });

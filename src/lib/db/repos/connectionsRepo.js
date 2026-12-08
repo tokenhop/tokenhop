@@ -5,7 +5,6 @@ import { recordAbsorbed } from "../helpers/codexDuplicateMerge.js";
 import { prepareCredentialCtx } from "../helpers/connectionCredentialCtx.js";
 import {
   connectionFilter,
-  reorderInTx,
   rowToConn,
   rowToConnMetadata,
   upsert,
@@ -170,17 +169,6 @@ export async function deleteProviderConnectionsByProviderUnscoped(providerId) {
   ]);
   db.run(`DELETE FROM providerConnections WHERE provider = ?`, [providerId]);
   return before?.n || 0;
-}
-
-export async function reorderProviderConnectionsUnscoped(providerId) {
-  const db = await getAdapter();
-  db.transaction(() => {
-    const parts = db.all(
-      `SELECT DISTINCT workspaceId FROM providerConnections WHERE provider = ?`,
-      [providerId],
-    );
-    for (const { workspaceId } of parts) reorderInTx(db, providerId, workspaceId);
-  });
 }
 
 export async function cleanupProviderConnectionsUnscoped() {

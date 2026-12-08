@@ -34,7 +34,6 @@ describe("connectionsRepo facade", () => {
       "mutateBillingLockUnscoped",
       "mutateProviderConnectionUnscoped",
       "prepareCredentialCtx",
-      "reorderProviderConnectionsUnscoped",
       "updateConnection",
       "updateProviderConnectionUnscoped",
     ]);
@@ -150,39 +149,6 @@ describe("connection maintenance (real SQLite)", () => {
     if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
     if (originalDataDir === undefined) delete process.env.DATA_DIR;
     else process.env.DATA_DIR = originalDataDir;
-  });
-
-  it("reorder makes priorities dense 1..N", async () => {
-    const mk = (name, priority) =>
-      db.createProviderConnectionUnscoped({
-        provider: "openai",
-        authType: "apikey",
-        name,
-        apiKey: `sk-${name}`,
-        priority,
-      });
-    await mk("r-a", 10);
-    await mk("r-b", 20);
-    await mk("r-c", 30);
-    // Create already reorders, so make the priorities sparse behind its back.
-    const { getAdapter } = await import("@/lib/db/driver.js");
-    const raw = await getAdapter();
-    for (const [name, p] of [
-      ["r-a", 10],
-      ["r-b", 20],
-      ["r-c", 30],
-    ]) {
-      raw.run(`UPDATE providerConnections SET priority = ? WHERE name = ?`, [p, name]);
-    }
-    const sparse = await db.getProviderConnectionsUnscoped({ provider: "openai" });
-    expect(sparse.map((c) => c.priority)).toEqual([10, 20, 30]);
-    await db.reorderProviderConnectionsUnscoped("openai");
-    const list = await db.getProviderConnectionsUnscoped({ provider: "openai" });
-    expect(list.map((c) => [c.name, c.priority])).toEqual([
-      ["r-a", 1],
-      ["r-b", 2],
-      ["r-c", 3],
-    ]);
   });
 
   it("cleanup drops null fields and an empty providerSpecificData", async () => {

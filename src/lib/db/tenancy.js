@@ -42,7 +42,7 @@ export const TABLE_CLASSES = {
   // YAN-424: pruned-history spend for budgets; written only by the retention job.
   usageBudgetCarry: { class: "scoped", scopeColumn: "workspaceId", note: "'' until bootstrap" },
   requestDetails: { class: "scoped", scopeColumn: "workspaceId" },
-  users: { class: "instance", note: "admin-managed; self reads go through getUser(ctx)" },
+  users: { class: "instance", note: "admin-managed; self reads go through the session principal" },
   identities: { class: "scoped", scopeColumn: "userId" },
   // YAN-751: per-device sessions; a user only ever sees/revokes their own rows.
   sessions: { class: "scoped", scopeColumn: "userId" },

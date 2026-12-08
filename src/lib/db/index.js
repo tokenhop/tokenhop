@@ -37,7 +37,6 @@ export {
   mutateProviderConnectionUnscoped,
   deleteProviderConnectionUnscoped,
   deleteProviderConnectionsByProviderUnscoped,
-  reorderProviderConnectionsUnscoped,
   cleanupProviderConnectionsUnscoped,
   listConnections,
   getConnection,
@@ -54,7 +53,6 @@ export {
   createProviderNodeUnscoped,
   updateProviderNodeUnscoped,
   deleteProviderNodeUnscoped,
-  listNodes,
   getNode,
   createNode,
   updateNode,
@@ -147,11 +145,9 @@ export {
 // Disabled models (YAN-364: scoped + Unscoped APIs)
 export {
   getDisabledModels,
-  getDisabledByProvider,
   disableModels,
   enableModels,
   getDisabledModelsUnscoped,
-  getDisabledByProviderUnscoped,
   disableModelsUnscoped,
   enableModelsUnscoped,
 } from "./repos/disabledModelsRepo.js";
@@ -207,9 +203,7 @@ export {
 // Users & teams identity and tenancy (YAN-353). Inert until the multi-user
 // switch is on; scoped functions take a Principal (`@/lib/users/principal.js`).
 export {
-  getUser,
   getUserUnscoped,
-  listUsersUnscoped,
   getOwnerUnscoped,
   countActiveUsersUnscoped,
   getSessionUserUnscoped,
@@ -226,7 +220,6 @@ export {
 } from "./repos/usersRepo.js";
 export {
   listIdentities,
-  unlinkIdentity,
   unlinkSsoIdentityGuarded,
   findIdentityUnscoped,
   listIdentitiesUnscoped,
@@ -247,9 +240,6 @@ export {
   listWorkspaces,
   getWorkspace,
   listWorkspacesUnscoped,
-  createSharedWorkspace,
-  renameWorkspace,
-  deleteWorkspace,
 } from "./repos/workspacesRepo.js";
 export { getMeta, setMeta } from "./helpers/metaStore.js";
 export * as auditRepo from "./repos/auditRepo.js"; // YAN-367

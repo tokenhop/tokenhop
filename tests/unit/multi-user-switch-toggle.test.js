@@ -1,6 +1,7 @@
 // YAN-1547: dedicated instance switch, authorization and startup-only activation.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute, seedTenancy } from "../setup/tenancyHarness.js";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const jar = vi.hoisted(() => ({ cookie: "", headers: {} }));
 vi.mock("next/headers", () => ({
@@ -39,7 +40,7 @@ async function load(env) {
   await db.updateSettings({ multiUserEnabled: false, requireLogin: true });
   t = await seedTenancy();
   adapter.run("DELETE FROM _meta WHERE key = 'defaultWorkspaceId'");
-  const defaultWs = await db.createSharedWorkspace(t.a.ctx, { name: "Default" });
+  const defaultWs = await createSharedWorkspace(t.a.ctx, { name: "Default" });
   await db.setMeta("defaultWorkspaceId", defaultWs.id);
   adapter.run("DELETE FROM auditEvents");
   route = await import("@/app/api/settings/route.js");

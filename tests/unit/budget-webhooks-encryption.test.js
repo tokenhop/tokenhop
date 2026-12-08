@@ -10,6 +10,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute, seedTenancy } from "../setup/tenancyHarness.js";
 import { collectFilesText } from "../helpers/secretScan.js";
 import { assertIsolatedHome } from "../helpers/isolatedHome.js";
+import { createSharedWorkspace, deleteWorkspaceAsAdmin } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const savedEnv = process.env[ENV];
@@ -147,8 +148,8 @@ describe("encrypted instance", () => {
   });
 
   it("create in a keyless workspace provisions only its DEK; ensureWorkspaceDekSync stays closed", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Fresh" })).id;
-    const other = (await db.createSharedWorkspace(t.a.ctx, { name: "Other" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Fresh" })).id;
+    const other = (await createSharedWorkspace(t.a.ctx, { name: "Other" })).id;
     expect(dekRow(ws)).toBeUndefined();
     const owner = {
       ...t.a,
@@ -212,7 +213,7 @@ describe("encrypted instance", () => {
   });
 
   it("a failed audit rolls back the webhook and the freshly minted DEK", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Rollback" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Rollback" })).id;
     const owner = { ...t.a, ctx: { ...t.a.ctx, workspaceIds: [...t.a.ctx.workspaceIds, ws] } };
     const run = a2.run.bind(a2);
     const spy = vi.spyOn(a2, "run").mockImplementation((sql, ...rest) => {
@@ -257,11 +258,10 @@ describe("lifecycle", () => {
   it("workspace delete and snapshot restore remove the row; DB files never hold the secret", async () => {
     await useHashedKeys();
     await activate();
-    const doomed = (await db.createSharedWorkspace(t.a.ctx, { name: "Doomed" })).id;
+    const doomed = (await createSharedWorkspace(t.a.ctx, { name: "Doomed" })).id;
     const owner = { ...t.a, ctx: { ...t.a.ctx, workspaceIds: [...t.a.ctx.workspaceIds, doomed] } };
     const { secret: s1 } = await (await put(owner, doomed, { url: URL_OK })).json();
-    const { deleteWorkspaceUnscoped } = await import("@/lib/db/repos/workspacesRepo.js");
-    await deleteWorkspaceUnscoped(a2, doomed);
+    await deleteWorkspaceAsAdmin(a2, doomed, t.a.user.id);
     expect(hookRow(doomed)).toBeUndefined();
 
     const snapshot = await db.exportDb();

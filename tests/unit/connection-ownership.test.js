@@ -147,9 +147,11 @@ describe("switch on: two users", () => {
     expect(await denied(db.getNode(b.ctx, na.id))).toBe(true);
     expect(await denied(db.updateNode(b.ctx, na.id, { name: "x" }))).toBe(true);
     expect(await denied(db.deleteNode(b.ctx, na.id))).toBe(true);
-    expect((await db.listNodes(b.ctx, b.personal)).map((n) => n.id)).toEqual([
-      "openai-compatible-b",
-    ]);
+    expect(
+      (
+        await (await import("@/lib/db/repos/nodesRepo.js")).listNodesMetadata(b.ctx, b.personal)
+      ).map((n) => n.id),
+    ).toEqual(["openai-compatible-b"]);
   });
 
   it("routes: B gets 404 on A's rows, a member gets 403 on manage, secrets never leak", async () => {

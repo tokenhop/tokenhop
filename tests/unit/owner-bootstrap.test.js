@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const saved = { switch: process.env[ENV], email: process.env.TOKENHOP_OWNER_EMAIL };
@@ -307,7 +308,7 @@ describe("switch on", () => {
     clearUsage();
     await b.ensureOwnerBootstrap();
     const owner = await db.getOwnerUnscoped();
-    const team = await db.createSharedWorkspace({ userId: owner.id }, { name: "Team" });
+    const team = await createSharedWorkspace({ userId: owner.id }, { name: "Team" });
     const now = new Date().toISOString();
     adapter.run(`INSERT INTO usageHistory(timestamp, provider, workspaceId) VALUES(?, 'team', ?)`, [
       now,
@@ -368,8 +369,8 @@ describe("switch on", () => {
     await legacy({});
     await b.ensureOwnerBootstrap();
     const owner = await db.getOwnerUnscoped();
-    await db.createSharedWorkspace({ userId: owner.id }, { name: "S1" });
-    await db.createSharedWorkspace({ userId: owner.id }, { name: "S2" });
+    await createSharedWorkspace({ userId: owner.id }, { name: "S1" });
+    await createSharedWorkspace({ userId: owner.id }, { name: "S2" });
     expect(count(`SELECT COUNT(*) AS c FROM users`)).toBe(1);
     expect(count(`SELECT COUNT(*) AS c FROM workspaces WHERE kind = 'shared'`)).toBe(3); // + Default
     expect(await b.multiUserActive()).toBe(false);

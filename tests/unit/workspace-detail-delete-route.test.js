@@ -5,6 +5,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { seedTenancy } from "../setup/tenancyHarness.js";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const savedEnv = process.env[ENV];
@@ -198,7 +199,7 @@ describe("DELETE /api/workspaces/:id", () => {
         sv: live.sessionVersion,
         workspaceId,
       });
-    const other = await (await import("@/lib/db/index.js")).createSharedWorkspace(t.a.ctx, {
+    const other = await createSharedWorkspace(t.a.ctx, {
       name: "Other",
     });
     const wrong = mk(other.id);

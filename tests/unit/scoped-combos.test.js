@@ -325,7 +325,7 @@ describe("kv adoption (bootstrap)", () => {
     await db.setModelAliasUnscoped("ws:foo", "openai/legacy");
     expect(await db.getModelAliasesUnscoped()).toMatchObject({ "ws:foo": "openai/legacy" });
     await db.disableModelsUnscoped("ws:foo", ["m1"]);
-    expect(await db.getDisabledByProviderUnscoped("ws:foo")).toEqual(["m1"]);
+    expect((await db.getDisabledModelsUnscoped())["ws:foo"] ?? []).toEqual(["m1"]);
   });
 });
 

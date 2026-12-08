@@ -254,19 +254,6 @@ function assertPrefixFree(db, workspaceId, prefix, exceptId = null) {
   if (taken) throw new TenancyError("PREFIX_TAKEN", "Prefix is already used in this workspace");
 }
 
-export async function listNodes(ctx, workspaceId, filter = {}) {
-  const db = await getAdapter();
-  memberWorkspaceId(ctx, db, workspaceId);
-  const credCtx = await prepareCredentialCtx(db);
-  const params = [workspaceId];
-  let sql = `SELECT * FROM providerNodes WHERE workspaceId = ?`;
-  if (filter.type) {
-    sql += " AND type = ?";
-    params.push(filter.type);
-  }
-  return db.all(sql, params).map((row) => rowToNode(db, row, credCtx));
-}
-
 /** Metadata list for responses (YAN-365): never decrypts; rows carry `configured` paths. */
 export async function listNodesMetadata(ctx, workspaceId, filter = {}) {
   const db = await getAdapter();

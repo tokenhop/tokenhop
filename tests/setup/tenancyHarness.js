@@ -3,6 +3,7 @@
 // into the per-file isolated DB, and calls route handlers as A, as B or with a
 // gateway key. Usage: tests/README.md "Tenancy isolation tests".
 import { NextRequest } from "next/server";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const TENANCY_TABLES = ["memberships", "identities", "workspaces", "sessions", "users"];
 
@@ -29,7 +30,7 @@ export async function seedTenancy() {
 
   const ua = await db.createUserUnscoped({ email: "a@tenancy.test", instanceRole: "owner" });
   const ub = await db.createUserUnscoped({ email: "b@tenancy.test", instanceRole: "user" });
-  const shared = await db.createSharedWorkspace(principal(ua, []), { name: "Shared" });
+  const shared = await createSharedWorkspace(principal(ua, []), { name: "Shared" });
   await db.addMembership(principal(ua, []), shared.id, { userId: ub.id, role: "member" });
 
   const seeded = (u) => ({
