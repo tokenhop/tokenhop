@@ -1,8 +1,8 @@
 import { getActiveReliabilityPolicy } from "../config/reliabilityPolicy.js";
 import {
-  CODEX_SPARK_WINDOW_KINDS,
   PLAN_CAPACITY,
   QUOTA_SNAPSHOT,
+  QUOTA_WINDOW_MODEL_FAMILIES,
 } from "../config/quotaSnapshot.js";
 import { isDurationString } from "../utils/duration.js";
 
@@ -14,7 +14,6 @@ if (!(globalThis[SNAPSHOTS_KEY] instanceof Map)) {
 }
 const snapshots = globalThis[SNAPSHOTS_KEY];
 const HEADER_OBSERVER_KEY = "__tokenhopQuotaHeaderObserver";
-const CODEX_SPARK_KINDS = new Set(CODEX_SPARK_WINDOW_KINDS.values());
 const GLOBAL_WINDOW_KINDS = new Set([
   "5h",
   "7d",
@@ -398,9 +397,7 @@ function windowApplies(provider, kind, modelLower) {
   const kindLower = kind.toLowerCase();
   if (kindLower.startsWith("model:") && modelLower) {
     const windowModel =
-      provider === "codex" && CODEX_SPARK_KINDS.has(kindLower)
-        ? "spark"
-        : kindLower.slice("model:".length);
+      QUOTA_WINDOW_MODEL_FAMILIES.get(provider)?.get(kindLower) ?? kindLower.slice("model:".length);
     return modelWindowMatches(windowModel, modelLower);
   }
   return false;

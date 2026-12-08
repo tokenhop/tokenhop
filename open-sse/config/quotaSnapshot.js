@@ -40,6 +40,11 @@ export const CODEX_SPARK_WINDOW_KINDS = new Map([
   ["spark_weekly", "model:spark-weekly"],
 ]);
 
+// Some model windows encode a period in their kind as well as a model family.
+export const QUOTA_WINDOW_MODEL_FAMILIES = new Map([
+  ["codex", new Map(Array.from(CODEX_SPARK_WINDOW_KINDS.values(), (kind) => [kind, "spark"]))],
+]);
+
 /**
  * Relative capacity per provider plan tier. Values are estimates; `_verify`
  * marks rows needing runtime confirmation. Tiers lowercased/trimmed at use.
