@@ -8,6 +8,7 @@ import {
   recordHeaderWindows,
   recordProbeWindows,
   sanitizePlanTier,
+  setSnapshotPaidCreditAvailable,
 } from "open-sse/services/quotaSnapshot.js";
 import { CODEX_SPARK_WINDOW_KINDS, QUOTA_SNAPSHOT } from "open-sse/config/quotaSnapshot.js";
 import { recordQuotaSample } from "@/lib/quota/forecastStore.js";
@@ -300,9 +301,15 @@ export async function recordUsageSnapshot({
         : getSnapshot(connectionId);
     }
     const detectedTier = planTierFor(provider, usage);
+    // YAN-2449: secret-free flag for opted-in paid-credit fallback; display windows unchanged.
+    const paidCreditAvailable = paidCreditAvailableFor(provider, usage.quotas);
     if (windows.length === 0 && !detectedTier) {
       // No fresh data: never bump updatedAt (would mask stale/429 state). A known
       // fallback tier only seeds a tier-only snapshot when none exists yet.
+      // A paid-only probe (e.g. after a top-up) still updates the paid-credit flag.
+      if (paidCreditAvailable !== undefined) {
+        setSnapshotPaidCreditAvailable(connectionId, paidCreditAvailable);
+      }
       const existing = getSnapshot(connectionId);
       const seedTier =
         provider === "codex" ? codexTier(fallbackTier) : sanitizePlanTier(fallbackTier);
@@ -313,8 +320,6 @@ export async function recordUsageSnapshot({
       detectedTier ??
       (provider === "codex" ? codexTier(fallbackTier) : sanitizePlanTier(fallbackTier));
 
-    // YAN-2449: secret-free flag for opted-in paid-credit fallback; display windows unchanged.
-    const paidCreditAvailable = paidCreditAvailableFor(provider, usage.quotas);
     const snapshot = recordProbeWindows(connectionId, provider, windows, {
       planTier,
       ...(paidCreditAvailable === undefined ? {} : { paidCreditAvailable }),

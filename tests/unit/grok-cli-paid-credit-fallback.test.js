@@ -152,6 +152,24 @@ describe("grok-cli snapshot with exhausted included window and paid credit left"
     expect(snapshot).not.toHaveProperty("paidCreditAvailable");
   });
 
+  it("records a top-up from a paid-only probe without refreshing the included window", async () => {
+    const first = await recordUsageSnapshot({
+      connectionId: "grok-topup",
+      provider: "grok-cli",
+      usage: { quotas: { "Weekly SuperGrok": MONTHLY_FULL(), "On-demand": ON_DEMAND_SPENT() } },
+    });
+    expect(first.paidCreditAvailable).toBe(false);
+
+    const after = await recordUsageSnapshot({
+      connectionId: "grok-topup",
+      provider: "grok-cli",
+      usage: { quotas: { Prepaid: PREPAID_LEFT } },
+    });
+    expect(after.paidCreditAvailable).toBe(true);
+    expect(after.updatedAt).toBe(first.updatedAt);
+    expect(after.windows).toEqual(first.windows);
+  });
+
   it("keeps the probe's flag across header records and replaces it on the next probe", () => {
     recordProbeWindows("g", "grok-cli", [{ kind: "month", usedFraction: 1 }], {
       paidCreditAvailable: true,

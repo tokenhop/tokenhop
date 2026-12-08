@@ -297,6 +297,21 @@ export function getSnapshot(connectionId, nowMs = Date.now()) {
   }
 }
 
+/**
+ * Update only the paid-credit flag of an existing snapshot (YAN-2449), for a probe
+ * that saw paid/prepaid rows but no included window. Windows and updatedAt keep
+ * their original freshness. No-op without a snapshot. Never throws.
+ */
+export function setSnapshotPaidCreditAvailable(connectionId, available) {
+  try {
+    const snapshot = snapshots.get(connectionId);
+    if (!snapshot || typeof available !== "boolean") return;
+    snapshots.set(connectionId, { ...snapshot, paidCreditAvailable: available });
+  } catch {
+    /* fail-open */
+  }
+}
+
 /** Clear all in-memory quota snapshots. Intended for tests and lifecycle reset. */
 export function clearQuotaSnapshots() {
   snapshots.clear();
