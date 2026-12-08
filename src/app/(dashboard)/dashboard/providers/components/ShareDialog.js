@@ -164,6 +164,9 @@ export default function ShareDialog({
     try {
       await revokeConnectionGrant(connection.id, grant.id);
       setGrants((prev) => prev.filter((g) => g.id !== grant.id));
+      // Re-read after the DELETE: it replaces any refresh this revoke
+      // invalidated (for example the post-share one), so a new grant shows.
+      loadGrants(connection.id);
       // Revoking the grant this dialog just created (budget step pending):
       // leave the partial-share state, so Retry budget never targets a
       // revoked grant and the form can share again.
