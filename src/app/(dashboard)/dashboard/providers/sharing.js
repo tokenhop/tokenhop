@@ -128,3 +128,34 @@ export function buildSharePayload({
   }
   return { payload, errors };
 }
+
+/**
+ * Active outgoing grants from GET /api/providers/[id]/grants (YAN-3177): the
+ * route lists revoked rows too, so the client keeps only live ones.
+ * @param {Array<{id: string, revokedAt?: string|null}>} grants
+ * @returns {Array}
+ */
+export function activeOutgoingGrants(grants) {
+  return (Array.isArray(grants) ? grants : []).filter((g) => g?.id && !g.revokedAt);
+}
+
+/**
+ * Display label for a grant's grantee. Grant rows carry ids only; names come
+ * from the caller's workspace list and any loaded member list.
+ * @param {{workspaceId?: string|null, userId?: string|null}} grant
+ * @param {{workspaces?: Array<{id: string, name?: string}>, members?: Array<{userId: string, displayName?: string|null}>}} [lookup]
+ * @returns {string}
+ */
+export function grantGranteeLabel(grant, { workspaces = [], members = [] } = {}) {
+  if (grant?.workspaceId) {
+    const ws = (Array.isArray(workspaces) ? workspaces : []).find(
+      (w) => w?.id === grant.workspaceId,
+    );
+    return `Workspace: ${ws?.name || grant.workspaceId}`;
+  }
+  if (grant?.userId) {
+    const member = (Array.isArray(members) ? members : []).find((m) => m?.userId === grant.userId);
+    return `Member: ${member?.displayName || grant.userId}`;
+  }
+  return "Unknown grantee";
+}

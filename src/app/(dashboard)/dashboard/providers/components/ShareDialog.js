@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Callout, Checkbox, Input, Modal, Select } from "@/shared/components";
 import { createBudget } from "@/shared/utils/createBudget.js";
 import { useNotificationStore } from "@/store/notificationStore";
+import { listConnectionGrants, revokeConnectionGrant } from "../grantsApi";
 import {
   buildSharePayload,
+  grantGranteeLabel,
   isPersonalConnection,
   memberGranteeOptions,
   shareableWorkspaceOptions,
@@ -72,6 +74,15 @@ export default function ShareDialog({
   const [policyAllowed, setPolicyAllowed] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState([]);
+  // YAN-3177: who already has access, with a Revoke action per grant.
+  const [grants, setGrants] = useState([]);
+  const [grantsError, setGrantsError] = useState("");
+  const [grantsLoading, setGrantsLoading] = useState(false);
+  const [revokingId, setRevokingId] = useState(null);
+  // Bumped by every list request and every revoke: only the latest request's
+  // response may replace the list, so a GET sent before a revoke can never
+  // bring the revoked row back.
+  const grantsSeq = useRef(0);
 
   const directoryOptions = useMemo(() => shareableWorkspaceOptions(workspaces), [workspaces]);
   const workspaceOptions = useMemo(
@@ -112,6 +123,66 @@ export default function ShareDialog({
       setWorkspaceId(workspaceOptions[0].value);
     }
   }, [isOpen, workspaceId, workspaceOptions]);
+
+  const connectionId = isOpen ? (connection?.id ?? null) : null;
+  const loadGrants = useCallback(async (id, isCancelled = () => false) => {
+    const seq = ++grantsSeq.current;
+    const stale = () => isCancelled() || seq !== grantsSeq.current;
+    setGrantsLoading(true);
+    setGrantsError("");
+    try {
+      const list = await listConnectionGrants(id);
+      if (!stale()) setGrants(list);
+    } catch (err) {
+      if (!stale()) {
+        setGrants([]);
+        setGrantsError(err?.message || "Could not load who has access.");
+      }
+    } finally {
+      if (!stale()) setGrantsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setGrants([]);
+    setGrantsError("");
+    setRevokingId(null);
+    if (!connectionId) return;
+    let cancelled = false;
+    loadGrants(connectionId, () => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [connectionId, loadGrants]);
+
+  const revoke = async (grant) => {
+    if (revokingId) return;
+    grantsSeq.current += 1; // drop any list response sent before this revoke
+    setGrantsLoading(false);
+    setRevokingId(grant.id);
+    setGrantsError("");
+    try {
+      await revokeConnectionGrant(connection.id, grant.id);
+      setGrants((prev) => prev.filter((g) => g.id !== grant.id));
+      // Re-read after the DELETE: it replaces any refresh this revoke
+      // invalidated (for example the post-share one), so a new grant shows.
+      loadGrants(connection.id);
+      // Revoking the grant this dialog just created (budget step pending):
+      // leave the partial-share state, so Retry budget never targets a
+      // revoked grant and the form can share again.
+      if (grant.id === createdGrantId) {
+        setCreatedGrantId(null);
+        setGrantDone(false);
+        setErrors([]);
+      }
+      notify.success("Stopped sharing");
+      onShared?.();
+    } catch (err) {
+      setGrantsError(err?.message || "Could not stop sharing.");
+    } finally {
+      setRevokingId(null);
+    }
+  };
 
   // Members of the selected shared workspace, only for a user grantee.
   // Personal workspaces never appear in workspaceOptions, so no call is made.
@@ -175,8 +246,10 @@ export default function ShareDialog({
   const noWorkspace = directoryOptions.length === 0;
   const shared = Boolean(createdGrantId) || grantDone;
   const wantsBudgetNow = budgetUsd.trim() !== "";
+  // A revoke in flight may target the grant a budget retry would use.
   const submitDisabled =
     submitting ||
+    Boolean(revokingId) ||
     grantDone ||
     (Boolean(createdGrantId) && !wantsBudgetNow) ||
     workspaceOptions.length === 0 ||
@@ -252,6 +325,8 @@ export default function ShareDialog({
         }
         // createGrant row id; budget scope needs it, not the connection id.
         grantId = data?.grant?.id;
+        // The dialog may stay open (budget step), so show the new grant.
+        loadGrants(connection.id);
         if (wantsBudget && !grantId) {
           setGrantDone(true);
           setErrors(["Connection shared, but budget was not saved. Add it from Usage → Budgets."]);
@@ -299,7 +374,11 @@ export default function ShareDialog({
             Cancel
           </Button>
           {shared && (
-            <Button variant="secondary" onClick={finish} disabled={submitting}>
+            <Button
+              variant="secondary"
+              onClick={finish}
+              disabled={submitting || Boolean(revokingId)}
+            >
               Keep share without budget
             </Button>
           )}
@@ -316,6 +395,47 @@ export default function ShareDialog({
           if (!submitDisabled) submit();
         }}
       >
+        <section aria-label="Shared with" className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">Shared with</h3>
+          {grantsLoading && grants.length === 0 ? (
+            <p className="text-sm text-muted">Loading…</p>
+          ) : grants.length === 0 && !grantsError ? (
+            <p className="text-sm text-muted">Not shared yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {grants.map((grant) => {
+                const label = grantGranteeLabel(grant, { workspaces, members });
+                return (
+                  <li key={grant.id} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-sm">
+                      {label}
+                      {Array.isArray(grant.allowedModels) && grant.allowedModels.length > 0
+                        ? ` (${grant.allowedModels.length} models)`
+                        : ""}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => revoke(grant)}
+                      loading={revokingId === grant.id}
+                      disabled={Boolean(revokingId) || submitting}
+                      aria-label={`Stop sharing with ${label}`}
+                    >
+                      Revoke
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {grantsError && (
+            <p role="alert" className="text-sm text-err">
+              {grantsError}
+            </p>
+          )}
+        </section>
+
         {noWorkspace ? (
           <Callout variant="warn">
             You manage no shared workspace. Only owners and managers of a shared workspace can share
