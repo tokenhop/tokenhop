@@ -117,6 +117,10 @@ const YAN377_CLI_ROUTES = new Set([
   "/api/workspaces",
   "/api/workspaces/[id]/members",
   "/api/workspaces/[id]/members/[userId]",
+  // YAN-3370: grant list/revoke admit the owner CLI (POST stays session-only
+  // in the handler).
+  "/api/providers/[id]/grants",
+  "/api/providers/[id]/grants/[grantId]",
 ]);
 const YAN358_PASSWORD_ROUTES = new Set(["/api/auth/change-password", "/api/users/[id]/password"]);
 
@@ -141,9 +145,8 @@ const YAN360_USER_ROUTES = new Set([
 const YAN360_SESSION_ONLY_ROUTES = new Set([
   "/api/workspaces/[id]/invitations",
   "/api/workspaces/[id]/invitations/[inviteId]",
-  // YAN-369 connection grants: browser session only.
-  "/api/providers/[id]/grants",
-  "/api/providers/[id]/grants/[grantId]",
+  // YAN-369 incoming grants: browser session only (YAN-3370 moved the
+  // per-connection list/revoke rows to YAN377_CLI_ROUTES).
   "/api/grants",
   // YAN-372 workspace and user budgets: browser session only.
   "/api/workspaces/[id]/budgets",

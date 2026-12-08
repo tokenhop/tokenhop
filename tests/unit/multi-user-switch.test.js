@@ -190,6 +190,7 @@ describe("multiUserEnabled setting", () => {
       // CLI strings document required server mode; they never read the switch.
       "cli/README.md",
       "cli/src/cli/commands/_runApi.js",
+      "cli/src/cli/commands/grants.js",
       "cli/src/cli/commands/keys.js",
       "cli/src/cli/commands/users.js",
       // UI declares/submits the control; only featureSwitch reads the raw store.

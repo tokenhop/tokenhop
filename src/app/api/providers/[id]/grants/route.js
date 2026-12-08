@@ -1,6 +1,7 @@
 // YAN-369: connection-grant management on a provider connection. GET lists a
 // connection's grants; POST creates one. Hidden (404) while the multi-user
-// switch is off. Full browser session only. The connection URL id is
+// switch is off. POST needs a full browser session; GET also admits the owner
+// CLI principal (YAN-3370), whose live manager authority the repo re-checks. The connection URL id is
 // authoritative; connectionGrantsRepo re-checks live manager authority in its
 // transaction and writes the connectionGrant.create audit row — none here.
 // ToS guardrails (personal sharing, instance toggle, instance owner/admin,
@@ -45,9 +46,10 @@ function fail(err) {
   return json({ error: "Internal error" }, 500);
 }
 
-// Switch, same-origin, JSON for mutators, full browser session. The workspace
-// comes from the connection row, so the capability is checked next.
-async function gate(request, { body = false } = {}) {
+// Switch, same-origin, JSON for mutators, full browser session (or, for
+// reads, the owner CLI principal). The workspace comes from the connection
+// row, so the capability is checked next.
+async function gate(request, { body = false, ownerCli = false } = {}) {
   const hidden = await requireMultiUser();
   if (hidden) return { res: hidden };
   if (isCrossSite(request)) {
@@ -57,7 +59,10 @@ async function gate(request, { body = false } = {}) {
     return { res: json({ error: "Unsupported media type", code: "invalid_request" }, 415) };
   }
   const principal = await getPrincipal();
-  if (principal?.via !== "session") return { res: json({ error: "Unauthorized" }, 401) };
+  const admitted =
+    principal?.via === "session" ||
+    (ownerCli && principal?.via === "cli" && principal.instanceRole === "owner");
+  if (!admitted) return { res: json({ error: "Unauthorized" }, 401) };
   return { principal };
 }
 
@@ -74,7 +79,7 @@ async function connectionToGrant(principal, id) {
 }
 
 export async function GET(request, { params }) {
-  const g = await gate(request);
+  const g = await gate(request, { ownerCli: true });
   if (g.res) return g.res;
   try {
     const { id } = await params;

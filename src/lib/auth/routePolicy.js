@@ -107,8 +107,8 @@ export const ROUTE_POLICY = {
   // loopback-only once 2+ users are active); the handlers re-check it.
   // The members rows were already CLI-admitted at the edge; their handler
   // guard now takes the same owner-CLI principal. SSO transfer, logout-all,
-  // workspace detail/delete/reauth, invitations, move, budgets, grants,
-  // export/import stay browser-session only.
+  // workspace detail/delete/reauth, invitations, move, budgets, grant
+  // creation, export/import stay browser-session only.
   "/api/users": multiUser({
     cap: { GET: "instance.users.manage" },
     alwaysProtected: true,
@@ -315,14 +315,17 @@ export const ROUTE_POLICY = {
   // workspace live (source workspace manager, or instance owner/admin via
   // ADMIN_ANY_WORKSPACE); the incoming route is any-session (self.session):
   // seeing what was shared with you needs no manage right.
+  // YAN-3370: list (GET) and revoke (DELETE) also admit the owner CLI
+  // principal, like the YAN-377 rows; the handlers re-check it and POST
+  // (grant creation, ToS acknowledgement) stays browser-session only.
   "/api/providers/[id]/grants": multiUser(
     scoped({
       cap: { GET: "workspace.grants.manage", POST: "workspace.grants.manage" },
-      cliAllowed: false,
+      alwaysProtected: true,
     }),
   ),
   "/api/providers/[id]/grants/[grantId]": multiUser(
-    scoped({ cap: { DELETE: "workspace.grants.manage" }, cliAllowed: false }),
+    scoped({ cap: { DELETE: "workspace.grants.manage" }, alwaysProtected: true }),
   ),
   "/api/grants": multiUser({ cap: SELF, cliAllowed: false }),
   "/api/provider-nodes": scoped(read(META, CONN)),

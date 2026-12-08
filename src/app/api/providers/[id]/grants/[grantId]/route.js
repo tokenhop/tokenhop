@@ -1,5 +1,6 @@
 // YAN-369: revoke a connection grant. DELETE only; hidden (404) while the
-// multi-user switch is off. Full browser session only. The connection URL id
+// multi-user switch is off. Full browser session or the owner CLI principal
+// (YAN-3370). The connection URL id
 // is authoritative: the grant must belong to it. connectionGrantsRepo
 // re-checks live manager authority in its transaction (foreign or unmanaged
 // grants read as not found) and writes the connectionGrant.revoke audit row —
@@ -33,7 +34,8 @@ export async function DELETE(request, { params }) {
   if (isCrossSite(request)) return json({ error: "Forbidden", code: "forbidden_origin" }, 403);
   try {
     const principal = await getPrincipal();
-    if (principal?.via !== "session") return json({ error: "Unauthorized" }, 401);
+    const ownerCli = principal?.via === "cli" && principal.instanceRole === "owner";
+    if (principal?.via !== "session" && !ownerCli) return json({ error: "Unauthorized" }, 401);
     const { id, grantId } = await params;
     const existing = await getGrantById(principal, grantId);
     if (!existing || existing.connectionId !== id) throw new TenancyError("NOT_FOUND");

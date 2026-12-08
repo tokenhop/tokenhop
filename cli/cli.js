@@ -88,6 +88,7 @@ const lifecycle = (() => {
   const [group, sub] = args;
   if (group === "users") return () => require("./src/cli/commands/users").runUsers(args.slice(1));
   if (group === "workspaces") return () => require("./src/cli/commands/users").runWorkspaces(args.slice(1));
+  if (group === "grants") return () => require("./src/cli/commands/grants").run(args.slice(1));
   if (group === "keys" && sub !== "rotate") return () => require("./src/cli/commands/keys").run(args.slice(1));
   if (group === "auth" && sub === "reset-mode") return () => require("./src/cli/commands/authResetMode").run(args.slice(2));
   return null;
@@ -183,6 +184,9 @@ Commands:
   auth setup-token [--port <port>]
                       Mint a one-time owner setup token for SSO owner linking
                       (see: ${APP_NAME} auth setup-token --help)
+  grants list <connectionId> | grants revoke <connectionId> <grantId>
+                      List or revoke a connection's grants (owner only)
+                      (see: ${APP_NAME} grants --help)
   keys rotate [--workspace <id>] [--port <port>] [--yes]
                       Rotate the instance master key or one workspace key (owner only)
                       (see: ${APP_NAME} keys rotate --help)${

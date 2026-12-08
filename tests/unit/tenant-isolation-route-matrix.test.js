@@ -164,11 +164,12 @@ const ALWAYS = set(`shutdown version/shutdown settings/database oauth/cursor/aut
   users/ownership-transfer/sso workspaces workspaces/[id] workspaces/[id]/reauth auth/sso/preview
   workspaces/[id]/members workspaces/[id]/members/[userId] users/[id]/budgets users/[id]/budgets/[budgetId]
   me/workspace me/identities me/identities/[id] me/sessions me/sessions/[id] me/reauth audit settings/keys/rotate
-  workspaces/[id]/keys/rotate workspaces/[id]/export workspaces/[id]/import`);
+  workspaces/[id]/keys/rotate workspaces/[id]/export workspaces/[id]/import
+  providers/[id]/grants providers/[id]/grants/[grantId]`);
 const NO_CLI = set(`auth/oidc/test auth/saml/test auth/change-password users/ownership-transfer/sso
   users/[id]/logout-all workspaces/[id] workspaces/[id]/reauth auth/sso/preview
-  workspaces/[id]/invitations workspaces/[id]/invitations/[inviteId] providers/[id]/grants
-  providers/[id]/grants/[grantId] grants workspaces/[id]/budgets workspaces/[id]/budgets/[budgetId]
+  workspaces/[id]/invitations workspaces/[id]/invitations/[inviteId]
+  grants workspaces/[id]/budgets workspaces/[id]/budgets/[budgetId]
   workspaces/[id]/budget-webhook workspaces/[id]/budget-keys
   workspaces/[id]/move users/[id]/budgets users/[id]/budgets/[budgetId] me/workspace
   me/identities me/identities/[id] me/sessions me/sessions/[id] me/reauth workspaces/[id]/export
