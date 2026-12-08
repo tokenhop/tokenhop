@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import { API_TYPE_OPTIONS, FIM_TEMPLATE_OPTIONS } from "../compatibleApiTypes.js";
 
 const VARIANT_CONFIG = {
@@ -39,6 +40,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
     baseUrl: config.defaultBaseUrl,
   });
 
+  const { scoped } = useWorkspaceUrl();
   const [formData, setFormData] = useState(initialFormData);
   const [submitting, setSubmitting] = useState(false);
   const [checkKey, setCheckKey] = useState("");
@@ -72,7 +74,8 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
     setSubmitting(true);
     try {
-      const res = await fetch("/api/provider-nodes", {
+      // YAN-3178: create the node in the active workspace, not Default.
+      const res = await fetch(scoped("/api/provider-nodes"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

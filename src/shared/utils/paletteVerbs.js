@@ -2,6 +2,7 @@
 // existing contract and resolves to { level, message } for toast + live region.
 import { readTunnelStatus } from "@/app/(dashboard)/dashboard/endpoint/remoteAccessLogic";
 import { canExposeRemote } from "@/app/(dashboard)/dashboard/endpoint/endpointLogic";
+import { withWorkspace } from "@/shared/utils/workspaceUrl";
 
 const ok = (message) => ({ level: "success", message });
 const fail = (message) => ({ level: "error", message });
@@ -10,10 +11,13 @@ async function readJson(res) {
   return res.json().catch(() => ({}));
 }
 
-/** POST /api/providers/test-batch { mode: "all" } */
-export async function testAllProviders(fetchImpl = fetch) {
+/**
+ * POST /api/providers/test-batch { mode: "all" } in the active workspace
+ * (YAN-3178: without `?workspaceId=` the server tests Default's connections).
+ */
+export async function testAllProviders(fetchImpl = fetch, { workspaceId = null } = {}) {
   try {
-    const res = await fetchImpl("/api/providers/test-batch", {
+    const res = await fetchImpl(withWorkspace("/api/providers/test-batch", workspaceId), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode: "all" }),

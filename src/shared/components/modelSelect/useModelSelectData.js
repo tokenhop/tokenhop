@@ -15,6 +15,7 @@ import {
 } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { mergeLiveWithStatic } from "@/shared/utils/liveModels";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 import {
   filterActiveProviders,
   filterCombos,
@@ -98,11 +99,12 @@ function useLiveProviderCatalogs(isOpen, activeProviders) {
 }
 
 // Fetch `data[key]` from `path` each time the picker opens. `fallback` is empty `[]` or `{}`.
+// A null `path` (workspace not resolved yet) skips the fetch.
 function usePickerJson(isOpen, path, key, fallback) {
   const [value, setValue] = useState(fallback);
   const [initial] = useState(fallback);
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !path) return;
     let alive = true;
     readJson(path, key, initial).then((data) => {
       if (alive) setValue(data);
@@ -125,10 +127,13 @@ export function useModelSelectData({
   addedModelValues,
   getCaps,
 }) {
-  const combos = usePickerJson(isOpen, "/api/combos", "combos", []);
-  const providerNodes = usePickerJson(isOpen, "/api/provider-nodes", "nodes", []);
-  const customModels = usePickerJson(isOpen, "/api/models/custom", "models", []);
-  const disabledModels = usePickerJson(isOpen, "/api/models/disabled", "disabled", {});
+  // YAN-3178: the picker lists the active workspace's combos, nodes and models.
+  const { ready, scoped } = useWorkspaceUrl();
+  const at = (path) => (ready ? scoped(path) : null);
+  const combos = usePickerJson(isOpen, at("/api/combos"), "combos", []);
+  const providerNodes = usePickerJson(isOpen, at("/api/provider-nodes"), "nodes", []);
+  const customModels = usePickerJson(isOpen, at("/api/models/custom"), "models", []);
+  const disabledModels = usePickerJson(isOpen, at("/api/models/disabled"), "disabled", {});
   const liveCatalogs = useLiveProviderCatalogs(isOpen, activeProviders);
 
   const filteredActiveProviders = useMemo(

@@ -244,7 +244,8 @@ export default function ProviderDetailSidePanel({
     if (lockKeys.length === 0) return;
     const model = lockKeys[0].slice("modelLock_".length);
     try {
-      const res = await fetch("/api/models/availability", {
+      // YAN-3178: clear the lock on the active workspace's connections.
+      const res = await fetch(withWorkspace("/api/models/availability", scope?.workspaceId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "clearCooldown", provider: entry.id, model }),

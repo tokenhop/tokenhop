@@ -5,6 +5,7 @@ import Modal from "./Modal";
 import Input from "./Input";
 import Button from "./Button";
 import Badge from "./Badge";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 
@@ -14,6 +15,7 @@ const DEFAULT_BASE_URL = "https://api.openai.com/v1";
  */
 export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, onSaved, node }) {
   const isEdit = !!node;
+  const { scoped } = useWorkspaceUrl();
   const [formData, setFormData] = useState({
     name: "",
     prefix: "",
@@ -45,7 +47,8 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
     setSubmitting(true);
     try {
-      const url = isEdit ? `/api/provider-nodes/${node.id}` : "/api/provider-nodes";
+      // YAN-3178: a new node lands in the active workspace, not Default.
+      const url = isEdit ? `/api/provider-nodes/${node.id}` : scoped("/api/provider-nodes");
       const method = isEdit ? "PUT" : "POST";
       const payload = {
         name: formData.name,

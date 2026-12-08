@@ -32,6 +32,15 @@ describe("palette verbs", () => {
     expect(request).toHaveBeenCalledWith("/api/auth/logout", { method: "POST" });
   });
 
+  it("tests the active workspace's providers (YAN-3178)", async () => {
+    const request = vi.fn().mockResolvedValue(response({ summary: { total: 0 } }));
+    await testAllProviders(request, { workspaceId: "ws-team" });
+    expect(request).toHaveBeenCalledWith(
+      "/api/providers/test-batch?workspaceId=ws-team",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ mode: "all" }) }),
+    );
+  });
+
   it("refuses tunnel start when security settings cannot be loaded or are unsafe", async () => {
     const unavailable = vi.fn().mockResolvedValue(response({}, false));
     expect((await setTunnel(true, unavailable)).level).toBe("error");
