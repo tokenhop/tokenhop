@@ -173,6 +173,30 @@ describe("hashed item routes via CLI token", () => {
     );
   });
 
+  // YAN-1099: a delegated target outside the workspace is a coded 404, so the
+  // CLI can tell it from the codeless hidden-route 404 (switch off).
+  it("a delegated user key for a non-member target is a coded 404", async () => {
+    const headers = await loopbackCli();
+    const users = await import("@/lib/db/index.js");
+    const outsider = await users.createUserUnscoped({
+      email: "out@keys.test",
+      instanceRole: "user",
+    });
+    for (const userId of [outsider.id, "no-such-user"]) {
+      const res = await callCollection("POST", {
+        headers,
+        body: { name: "x", type: "user", userId },
+      });
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "Not found", code: "target_not_member" });
+    }
+    const ok = await callCollection("POST", {
+      headers,
+      body: { name: "x", type: "user", userId: seeded.memberId },
+    });
+    expect(ok.status).toBe(201);
+  });
+
   it("an invalid CLI token resolves no principal: 401, not 403", async () => {
     const headers = { [cliToken.CLI_TOKEN_HEADER]: "forged", "x-9r-peer-token": PEER };
     for (const [method, body] of [

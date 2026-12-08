@@ -252,6 +252,22 @@ describe("keys", () => {
     expect(err.join()).toMatch(/Forbidden/);
   });
 
+  it("a coded non-member 404 reads as such; a codeless 404 still reads as switch off", async () => {
+    const { run } = load("commands/keys.js");
+    const args = ["create", "ci", "--user", "u9", "--workspace", "w1", "--port", String(port())];
+    routes["POST/api/keys?workspaceId=w1"] = {
+      status: 404,
+      body: { error: "Not found", code: "target_not_member" },
+    };
+    expect(await run(args)).toBe(1);
+    expect(err.join()).toMatch(/not an active member of the workspace/);
+    expect(err.join()).not.toMatch(/multi-user is not enabled/);
+    err.length = 0;
+    routes["POST/api/keys?workspaceId=w1"] = { status: 404, body: { error: "Not found" } };
+    expect(await run(args)).toBe(1);
+    expect(err.join()).toMatch(/multi-user is not enabled/);
+  });
+
   it("list and revoke pass workspaceId", async () => {
     routes["GET/api/keys?workspaceId=w1"] = {
       status: 200,

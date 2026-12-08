@@ -25,6 +25,7 @@ Multi-user key storage also requires TOKENHOP_MULTI_USER=on.
 `;
 
 function describe(res, port) {
+  if (res.code === "target_not_member") return run_.describeError(res, port);
   if (res.statusCode === 404 && !res.code)
     return "multi-user is not enabled on this server (TOKENHOP_MULTI_USER=on)";
   if (/^Network error/.test(res.error || "")) return run_.describeError(res, port);
