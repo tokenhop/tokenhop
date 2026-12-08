@@ -47,9 +47,13 @@ const LISTEN_MARKER_SERVER = `const fs = require("node:fs");
 const http = require("node:http");
 http
   .createServer((req, res) => res.end("ok"))
-  .listen(0, "127.0.0.1", () =>
-    fs.writeFileSync(process.env.YAN378_MARKER, "listening"),
-  );
+  .listen(0, "127.0.0.1", () => {
+    const marker = process.env.YAN378_MARKER;
+    const pendingMarker = marker + ".tmp";
+    fs.writeFileSync(pendingMarker, "listening");
+    // Publish only after the contents are ready for the parent to read.
+    fs.renameSync(pendingMarker, marker);
+  });
 `;
 
 const stubInstrumentation = (registerBody) =>
