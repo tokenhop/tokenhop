@@ -5,9 +5,11 @@
 // breaks startup; overlapping runs are skipped. Survives Next.js hot reload
 // via the shared singleton (see initializeApp.js).
 //
-// No VACUUM on purpose: SQLite reuses the freed pages for new rows, so the
-// file stops growing; VACUUM would block the database while it runs and, under
-// the sql.js fallback, rewrites the whole file.
+// No full VACUUM on purpose: it would block the database while it runs and,
+// under the sql.js fallback, rewrites the whole file. After a sweep that
+// deleted rows, databases in auto_vacuum INCREMENTAL mode give the freed pages
+// back in small steps (YAN-1243, src/lib/db/compaction.js); others reuse them
+// for new rows, so the file stops growing.
 global.__appSingleton ??= {};
 const g = global.__appSingleton;
 
@@ -47,6 +49,13 @@ export async function runUsageHistoryRetention() {
       console.log(
         `[UsageRetention] pruned ${result.deleted} row(s) in ${result.batches} batch(es) older than ${days}d`,
       );
+      const { getAdapter } = await import("@/lib/db/driver.js");
+      const { incrementalVacuum } = await import("@/lib/db/compaction.js");
+      const vacuum = await incrementalVacuum(await getAdapter());
+      result.vacuum = vacuum;
+      if (vacuum.freedPages > 0) {
+        console.log(`[UsageRetention] released ${vacuum.freedPages} free page(s) to the OS`);
+      }
     }
     // Skipped legacy days / non-canonical rows repeat every run: log on change only.
     const skipKey = `${result.skippedDays}/${result.nonCanonicalRows}`;

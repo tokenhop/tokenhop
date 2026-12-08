@@ -342,6 +342,67 @@ describe("carry follows deleted workspaces and users", () => {
     ).toEqual([{ workspaceId: "", userId: user, usd: 3, tokens: 30, requests: 3, notionalUsd: 1 }]);
   });
 
+  // YAN-1243: no carry row may name a removed user, in any workspace.
+  it("merges a removed user's carry into the unknown attribution in every workspace", async () => {
+    const ws = t.shared.id;
+    const b = t.b.user.id;
+    const bPersonal = t.b.user.personalWorkspaceId;
+    db.run(
+      `INSERT INTO usageBudgetCarry(day, workspaceId, userId, apiKeyId, grantId, usd, tokens, requests, notionalUsd) VALUES
+        ('2026-10-01', ?, ?, 'k', '', 2, 20, 2, 1),
+        ('2026-10-01', ?, '', 'k', '', 1, 10, 1, 0),
+        ('2026-10-02', ?, ?, '', 'g', 4, 40, 4, 0),
+        ('2026-10-01', ?, ?, 'k', '', 8, 80, 8, 0)`,
+      [ws, b, ws, ws, b, bPersonal, b],
+    );
+    const { deleteUserUnscoped } = await import("@/lib/db/repos/usersRepo.js");
+    await expect(deleteUserUnscoped(b)).resolves.toBe(true);
+
+    expect(db.all(`SELECT * FROM usageBudgetCarry WHERE userId = ?`, [b])).toEqual([]);
+    expect(
+      db.all(
+        `SELECT day, workspaceId, userId, apiKeyId, grantId, usd, tokens, requests, notionalUsd
+         FROM usageBudgetCarry ORDER BY day, workspaceId`,
+      ),
+    ).toEqual([
+      // The personal workspace's row loses both its workspace and its user.
+      {
+        day: "2026-10-01",
+        workspaceId: "",
+        userId: "",
+        apiKeyId: "k",
+        grantId: "",
+        usd: 8,
+        tokens: 80,
+        requests: 8,
+        notionalUsd: 0,
+      },
+      // Merged into the existing '' row (same PK) without a conflict.
+      {
+        day: "2026-10-01",
+        workspaceId: ws,
+        userId: "",
+        apiKeyId: "k",
+        grantId: "",
+        usd: 3,
+        tokens: 30,
+        requests: 3,
+        notionalUsd: 1,
+      },
+      {
+        day: "2026-10-02",
+        workspaceId: ws,
+        userId: "",
+        apiKeyId: "",
+        grantId: "g",
+        usd: 4,
+        tokens: 40,
+        requests: 4,
+        notionalUsd: 0,
+      },
+    ]);
+  });
+
   it("migration 019 is idempotent", async () => {
     const m019 = (await import("@/lib/db/migrations/019-usage-budget-carry.js")).default;
     db.run(

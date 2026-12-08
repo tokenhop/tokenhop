@@ -1,4 +1,7 @@
+// auto_vacuum comes first: it only takes effect on a database with no tables
+// yet (new installs). Existing databases keep their mode (YAN-1243).
 export const PRAGMA_SQL = `
+PRAGMA auto_vacuum = INCREMENTAL;
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA temp_store = MEMORY;
