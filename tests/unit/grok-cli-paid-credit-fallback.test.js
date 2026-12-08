@@ -1,0 +1,205 @@
+// YAN-2449: per-connection opt-in (off by default) to keep a grok-cli account
+// routable on paid/prepaid credit after an included window is exhausted.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  allowsPaidCreditFallback,
+  clearQuotaSnapshots,
+  getExhaustedUntil,
+  getSnapshot,
+  paidCreditAvailableFor,
+  recordHeaderWindows,
+  recordProbeWindows,
+} from "open-sse/services/quotaSnapshot.js";
+
+const mocks = vi.hoisted(() => ({
+  getProviderConnectionsUnscoped: vi.fn(),
+  getSettings: vi.fn(),
+  updateProviderConnectionUnscoped: vi.fn(),
+}));
+
+vi.mock("@/lib/db/index.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  getProviderConnectionsUnscoped: mocks.getProviderConnectionsUnscoped,
+  getSettings: mocks.getSettings,
+  getProxyPools: vi.fn(),
+  validateApiKey: vi.fn(),
+  updateProviderConnectionUnscoped: mocks.updateProviderConnectionUnscoped,
+  getEffectivePreferences: mocks.getSettings,
+}));
+vi.mock("@/lib/network/connectionProxy", () => ({
+  resolveConnectionProxyConfig: vi.fn(async () => ({})),
+  pickProxyPoolId: vi.fn(),
+}));
+vi.mock("@/shared/constants/providers.js", () => ({
+  FREE_PROVIDERS: {},
+  resolveProviderId: (provider) => provider,
+}));
+vi.mock("@/sse/utils/logger.js", () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn() }));
+vi.mock("@/lib/quota/forecastStore.js", () => ({ recordQuotaSample: vi.fn() }));
+vi.mock("@/lib/db/repos/quotaHistoryRepo.js", () => ({
+  recordQuotaHistorySamplesUnscoped: vi.fn(async () => {}),
+}));
+
+const { getProviderCredentials, resetAccountSelection } = await import("@/sse/services/auth.js");
+const { recordUsageSnapshot } = await import("@/sse/services/quotaSnapshotSync.js");
+
+const resetAt = () => new Date(Date.now() + 3_600_000).toISOString();
+const MONTHLY_FULL = () => ({
+  used: 100,
+  total: 100,
+  remainingPercentage: 0,
+  resetAt: resetAt(),
+  unlimited: false,
+});
+const PREPAID_LEFT = {
+  used: 0,
+  total: 25,
+  remainingPercentage: 100,
+  resetAt: null,
+  unlimited: false,
+};
+const ON_DEMAND_SPENT = () => ({
+  used: 10,
+  total: 10,
+  remainingPercentage: 0,
+  resetAt: resetAt(),
+  unlimited: false,
+});
+
+describe("paidCreditAvailableFor", () => {
+  it("is true when a grok-cli paid or prepaid row has credit left", () => {
+    expect(paidCreditAvailableFor("grok-cli", { Prepaid: PREPAID_LEFT })).toBe(true);
+    expect(paidCreditAvailableFor("grok-cli", { "On-demand": { used: 2, total: 10 } })).toBe(true);
+    expect(
+      paidCreditAvailableFor("grok-cli", { Credits: { remainingPercentage: 40, total: 5 } }),
+    ).toBe(true);
+  });
+
+  it("is false when paid rows are spent, zero-total, or absent", () => {
+    expect(paidCreditAvailableFor("grok-cli", { "On-demand": ON_DEMAND_SPENT() })).toBe(false);
+    expect(
+      paidCreditAvailableFor("grok-cli", {
+        "On-demand": { used: 0, total: 0, remainingPercentage: 0, unlimited: true },
+      }),
+    ).toBe(false);
+    expect(paidCreditAvailableFor("grok-cli", { "Monthly included": MONTHLY_FULL() })).toBe(false);
+    expect(paidCreditAvailableFor("grok-cli", null)).toBe(false);
+  });
+
+  it("is undefined for providers without paid-credit rows", () => {
+    expect(paidCreditAvailableFor("claude", { Prepaid: PREPAID_LEFT })).toBeUndefined();
+  });
+});
+
+describe("allowsPaidCreditFallback", () => {
+  const snapshot = { provider: "grok-cli", windows: [], paidCreditAvailable: true };
+
+  it("is off by default", () => {
+    expect(allowsPaidCreditFallback({ id: "a" }, snapshot)).toBe(false);
+    expect(allowsPaidCreditFallback({ providerSpecificData: {} }, snapshot)).toBe(false);
+    expect(
+      allowsPaidCreditFallback({ providerSpecificData: { paidCreditFallback: "true" } }, snapshot),
+    ).toBe(false);
+  });
+
+  it("needs the opt-in, paid credit left, and a supported provider", () => {
+    const optedIn = { providerSpecificData: { paidCreditFallback: true } };
+    expect(allowsPaidCreditFallback(optedIn, snapshot)).toBe(true);
+    expect(allowsPaidCreditFallback(optedIn, { ...snapshot, paidCreditAvailable: false })).toBe(
+      false,
+    );
+    expect(allowsPaidCreditFallback(optedIn, { provider: "grok-cli", windows: [] })).toBe(false);
+    expect(allowsPaidCreditFallback(optedIn, { ...snapshot, provider: "claude" })).toBe(false);
+    expect(allowsPaidCreditFallback(optedIn, null)).toBe(false);
+  });
+});
+
+describe("grok-cli snapshot with exhausted included window and paid credit left", () => {
+  beforeEach(() => clearQuotaSnapshots());
+
+  it("keeps the exact month value for display and records paid credit separately", async () => {
+    const snapshot = await recordUsageSnapshot({
+      connectionId: "grok-paid",
+      provider: "grok-cli",
+      usage: { quotas: { "Monthly included": MONTHLY_FULL(), Prepaid: PREPAID_LEFT } },
+    });
+
+    expect(snapshot.windows).toEqual([
+      expect.objectContaining({ kind: "month", usedFraction: 1, used: 100, limit: 100 }),
+    ]);
+    expect(snapshot.paidCreditAvailable).toBe(true);
+    // Exhaustion itself is unchanged; only opted-in routing ignores it.
+    expect(getExhaustedUntil(snapshot, "grok-4", snapshot.updatedAt)).toBeGreaterThan(
+      snapshot.updatedAt,
+    );
+  });
+
+  it("records no paid credit when on-demand is spent", async () => {
+    const snapshot = await recordUsageSnapshot({
+      connectionId: "grok-dry",
+      provider: "grok-cli",
+      usage: { quotas: { "Monthly included": MONTHLY_FULL(), "On-demand": ON_DEMAND_SPENT() } },
+    });
+    expect(snapshot.paidCreditAvailable).toBe(false);
+  });
+
+  it("never adds the flag to other providers' snapshots", async () => {
+    const snapshot = await recordUsageSnapshot({
+      connectionId: "claude-1",
+      provider: "claude",
+      usage: { quotas: { "session (5h)": { remainingPercentage: 0, resetAt: resetAt() } } },
+    });
+    expect(snapshot).not.toHaveProperty("paidCreditAvailable");
+  });
+
+  it("keeps the probe's flag across header records and replaces it on the next probe", () => {
+    recordProbeWindows("g", "grok-cli", [{ kind: "month", usedFraction: 1 }], {
+      paidCreditAvailable: true,
+    });
+    recordHeaderWindows("g", "grok-cli", [{ kind: "7d", usedFraction: 0.5 }]);
+    expect(getSnapshot("g").paidCreditAvailable).toBe(true);
+    recordProbeWindows("g", "grok-cli", [{ kind: "month", usedFraction: 1 }], {
+      paidCreditAvailable: false,
+    });
+    expect(getSnapshot("g").paidCreditAvailable).toBe(false);
+  });
+});
+
+describe("getProviderCredentials paid-credit fallback", () => {
+  const exhaust = (id, paidCreditAvailable) =>
+    recordProbeWindows(id, "grok-cli", [{ kind: "month", usedFraction: 1, resetsAt: resetAt() }], {
+      paidCreditAvailable,
+    });
+  const credentialsFor = async (psd) => {
+    mocks.getProviderConnectionsUnscoped.mockResolvedValue([
+      { id: "dry", provider: "grok-cli", providerSpecificData: psd },
+    ]);
+    return getProviderCredentials("grok-cli", null, "grok-4");
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearQuotaSnapshots();
+    resetAccountSelection();
+    mocks.getSettings.mockResolvedValue({});
+  });
+
+  it("skips an exhausted account that did not opt in, even with paid credit left", async () => {
+    exhaust("dry", true);
+    const result = await credentialsFor(undefined);
+    expect(result?.connectionId).not.toBe("dry");
+  });
+
+  it("routes an opted-in exhausted account that has paid credit left", async () => {
+    exhaust("dry", true);
+    await expect(credentialsFor({ paidCreditFallback: true })).resolves.toMatchObject({
+      connectionId: "dry",
+    });
+  });
+
+  it("skips an opted-in exhausted account with no paid credit left", async () => {
+    exhaust("dry", false);
+    const result = await credentialsFor({ paidCreditFallback: true });
+    expect(result?.connectionId).not.toBe("dry");
+  });
+});

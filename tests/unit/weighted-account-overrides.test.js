@@ -154,6 +154,40 @@ describe("weighted account overrides", () => {
     expect(mocks.updateProviderConnectionUnscoped).not.toHaveBeenCalled();
   });
 
+  // YAN-2449: per-connection paid-credit opt-in, off by default.
+  it("accepts and clears paidCreditFallback on grok-cli only", async () => {
+    mocks.getProviderConnectionByIdUnscoped.mockResolvedValue({
+      id: "g1",
+      provider: "grok-cli",
+      providerSpecificData: {},
+    });
+    const params = { params: Promise.resolve({ id: "g1" }) };
+
+    expect((await PUT(putRequest("g1", { paidCreditFallback: "yes" }), params)).status).toBe(400);
+    expect(mocks.updateProviderConnectionUnscoped).not.toHaveBeenCalled();
+
+    await PUT(putRequest("g1", { paidCreditFallback: true }), params);
+    expect(mocks.updateProviderConnectionUnscoped).toHaveBeenLastCalledWith("g1", {
+      providerSpecificData: { paidCreditFallback: true },
+    });
+    await PUT(putRequest("g1", { paidCreditFallback: null }), params);
+    expect(mocks.updateProviderConnectionUnscoped).toHaveBeenLastCalledWith("g1", {
+      providerSpecificData: { paidCreditFallback: null },
+    });
+
+    mocks.updateProviderConnectionUnscoped.mockClear();
+    mocks.getProviderConnectionByIdUnscoped.mockResolvedValue({
+      id: "c1",
+      provider: "claude",
+      providerSpecificData: {},
+    });
+    const response = await PUT(putRequest("c1", { paidCreditFallback: true }), {
+      params: Promise.resolve({ id: "c1" }),
+    });
+    expect(response.status).toBe(400);
+    expect(mocks.updateProviderConnectionUnscoped).not.toHaveBeenCalled();
+  });
+
   it("does not refresh a blocked snapshot from a fallback tier alone", async () => {
     const observedAt = Date.now() - 60_000;
     store.recordProbeWindows(

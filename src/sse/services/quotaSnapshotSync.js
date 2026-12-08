@@ -4,6 +4,7 @@
 import {
   computeEffectiveWeight,
   getSnapshot,
+  paidCreditAvailableFor,
   recordHeaderWindows,
   recordProbeWindows,
   sanitizePlanTier,
@@ -312,7 +313,12 @@ export async function recordUsageSnapshot({
       detectedTier ??
       (provider === "codex" ? codexTier(fallbackTier) : sanitizePlanTier(fallbackTier));
 
-    const snapshot = recordProbeWindows(connectionId, provider, windows, { planTier });
+    // YAN-2449: secret-free flag for opted-in paid-credit fallback; display windows unchanged.
+    const paidCreditAvailable = paidCreditAvailableFor(provider, usage.quotas);
+    const snapshot = recordProbeWindows(connectionId, provider, windows, {
+      planTier,
+      ...(paidCreditAvailable === undefined ? {} : { paidCreditAvailable }),
+    });
     // Persist rate-limited history samples (YAN-422); fail-open, never breaks probe path.
     if (historySamples.length > 0) {
       try {
