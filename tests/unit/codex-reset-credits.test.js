@@ -284,6 +284,15 @@ describe("Codex reset credits", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       return { ok: true, status: 200, code: "reset", windowsReset: 2 };
     });
+    mocks.proxyAwareFetch.mockResolvedValueOnce(
+      Response.json({
+        rate_limit: {
+          primary_window: { used_percent: 0, limit_window_seconds: 18000 },
+          secondary_window: { used_percent: 0, limit_window_seconds: 604800 },
+        },
+        spark_rate_limit: { primary_window: { used_percent: 100 } },
+      }),
+    );
 
     const { POST } = await import(
       "../../src/app/api/usage/[connectionId]/codex-reset-credits/route.js"
@@ -298,9 +307,52 @@ describe("Codex reset credits", () => {
     expect(mocks.clearQuotaOwnedLocks).toHaveBeenCalledTimes(1);
     const [id, opts] = mocks.clearQuotaOwnedLocks.mock.calls[0];
     expect(id).toBe("conn_1");
+    expect(opts.windows).toEqual([
+      { kind: "5h", usedFraction: 0 },
+      { kind: "7d", usedFraction: 0 },
+    ]);
+    expect(opts.readings).toEqual(
+      new Map([
+        ["session", 0],
+        ["weekly", 0],
+      ]),
+    );
     expect(opts.before).toBeGreaterThanOrEqual(before);
     // Captured before the spend: a lock written during/after the spend survives.
     expect(opts.before).toBeLessThanOrEqual(consumeStartedAt);
+  });
+
+  it("POST returns the successful spend when the usage probe cannot verify headroom", async () => {
+    mocks.getProviderConnectionByIdUnscoped.mockResolvedValue({
+      id: "conn_1",
+      provider: "codex",
+      authType: "access_token",
+      accessToken: "token",
+      providerSpecificData: {},
+    });
+    mocks.consumeCodexRateLimitResetCredit.mockResolvedValue({
+      ok: true,
+      status: 200,
+      code: "reset",
+      windowsReset: 1,
+    });
+    mocks.proxyAwareFetch.mockResolvedValueOnce(
+      Response.json({
+        rate_limit: { primary_window: { limit_window_seconds: 18000 } },
+      }),
+    );
+
+    const { POST } = await import(
+      "../../src/app/api/usage/[connectionId]/codex-reset-credits/route.js"
+    );
+    const response = await POST(
+      new Request("http://localhost/api/usage/conn_1/codex-reset-credits", { method: "POST" }),
+      { params: Promise.resolve({ connectionId: "conn_1" }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ reset: true, windows_reset: 1 });
+    expect(mocks.clearQuotaOwnedLocks).not.toHaveBeenCalled();
   });
 
   it("POST leaves locks alone when no credit was spent", async () => {

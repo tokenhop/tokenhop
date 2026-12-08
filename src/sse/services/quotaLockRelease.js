@@ -212,30 +212,18 @@ export async function releaseQuotaLocksFromPoll({
 }
 
 /**
- * Clear every quota-owned lock written before `before` (e.g. after a Codex
- * reset-credit spend). Locks without quota metadata stay.
+ * Clear pre-spend locks whose main Codex allowances show headroom after a reset.
+ * The caller supplies readings from the main allowances only.
  * @param {string} connectionId
- * @param {{ before?: number }} [opts]
+ * @param {{ before: number, windows: Array<{kind: string, usedFraction: number}>, readings: Map<string, number> }} opts
  * @returns {Promise<{ released: string[] }>}
  */
-export async function clearQuotaOwnedLocks(connectionId, { before = Date.now() } = {}) {
-  if (!connectionId) return { released: [] };
-  let released = [];
-  const { applied } = await mutateProviderConnectionUnscoped(connectionId, (live) => {
-    const patch = {};
-    released = [];
-    for (const [metaKey, meta] of Object.entries(live)) {
-      if (!metaKey.startsWith(MODEL_LOCK_META_PREFIX)) continue;
-      if (isQuotaLockMeta(meta) && !(meta.lockedAt < before)) continue;
-      const lockKey = getModelLockKeyForMeta(metaKey);
-      patch[metaKey] = null;
-      if (isQuotaLockMeta(meta) && lockIsSet(live, lockKey)) {
-        patch[lockKey] = null;
-        released.push(lockKey);
-      }
-    }
-    if (Object.keys(patch).length === 0) return null;
-    return withHealthReset(live, released, patch);
-  });
-  return { released: applied ? released : [] };
+export async function clearQuotaOwnedLocks(connectionId, { before, windows, readings }) {
+  if (!connectionId || windows.length === 0) return { released: [] };
+  const connection = await getProviderConnectionByIdUnscoped(connectionId);
+  if (connection?.provider !== "codex") return { released: [] };
+  const plan = planQuotaLockRelease(connection, windows, before, readings).filter(
+    ({ lockKey, metaKey }) => lockKey !== MODEL_LOCK_ALL || connection[metaKey].window,
+  );
+  return applyQuotaLockRelease(connectionId, plan);
 }
