@@ -71,9 +71,15 @@ describe("paidCreditAvailableFor", () => {
   it("is true when a grok-cli paid or prepaid row has credit left", () => {
     expect(paidCreditAvailableFor("grok-cli", { Prepaid: PREPAID_LEFT })).toBe(true);
     expect(paidCreditAvailableFor("grok-cli", { "On-demand": { used: 2, total: 10 } })).toBe(true);
+  });
+
+  it("does not count a Credits row, which can hold included credit", () => {
     expect(
-      paidCreditAvailableFor("grok-cli", { Credits: { remainingPercentage: 40, total: 5 } }),
-    ).toBe(true);
+      paidCreditAvailableFor("grok-cli", {
+        "Weekly SuperGrok": MONTHLY_FULL(),
+        Credits: { remainingPercentage: 40, total: 5 },
+      }),
+    ).toBe(false);
   });
 
   it("is false when paid rows are spent, zero-total, or absent", () => {

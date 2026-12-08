@@ -53,7 +53,8 @@ export const QUOTA_WINDOW_MODEL_FAMILIES = new Map([
  * rows with credit left.
  */
 export const PAID_CREDIT_QUOTA_KEYS = new Map([
-  ["grok-cli", new Set(["on-demand", "prepaid", "credits"])],
+  // Not `Credits`: grok-cli folds included/subscription credit into that row too.
+  ["grok-cli", new Set(["on-demand", "prepaid"])],
 ]);
 
 /**
