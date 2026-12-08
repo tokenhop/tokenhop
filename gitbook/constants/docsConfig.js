@@ -32,7 +32,6 @@ const NAV_STRUCTURE = [
     items: [
       { key: "claudeCode", slug: "integration/claude-code" },
       { key: "codex", slug: "integration/codex" },
-      { key: "cursor", slug: "integration/cursor" },
       { key: "cline", slug: "integration/cline" },
       { key: "roo", slug: "integration/roo" },
       { key: "continue", slug: "integration/continue" },

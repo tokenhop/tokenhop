@@ -116,20 +116,6 @@ export const MITM_TOOLS = {
       { id: "simple-task", name: "Qwen3 Coder Next", alias: "simple-task" },
     ],
   },
-  // cursor: {
-  //   id: "cursor",
-  //   name: "Cursor",
-  //   image: "/providers/cursor.webp",
-  //   color: "#000000",
-  //   description: "Cursor IDE with MITM",
-  //   configType: "mitm",
-  //   mitmDomain: "api2.cursor.sh",
-  //   defaultModels: [
-  //     { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5", alias: "claude-sonnet-4-5" },
-  //     { id: "claude-opus-4", name: "Claude Opus 4", alias: "claude-opus-4" },
-  //     { id: "gpt-4o", name: "GPT-4o", alias: "gpt-4o" },
-  //   ],
-  // },
 };
 
 // CLI Tools configuration
@@ -257,40 +243,6 @@ export const CLI_TOOLS = {
     color: "#00D4FF",
     description: "Factory Droid AI assistant",
     configType: "custom",
-  },
-  cursor: {
-    id: "cursor",
-    name: "Cursor",
-    image: "/providers/cursor.webp",
-    color: "#000000",
-    description: "Cursor AI code editor",
-    configType: "guide",
-    requiresExternalUrl: true,
-    notes: [
-      { type: "warning", text: "Requires Cursor Pro account to use this feature." },
-      {
-        type: "externalUrlCheck",
-        text: "Cursor calls the base URL from its own servers, so a local or tailnet-only address won't work. Enable Tunnel, Tailscale (Funnel) or Cloud in Settings.",
-      },
-    ],
-    guideSteps: [
-      { step: 1, title: "Open Settings", desc: "Cursor Settings → Models" },
-      {
-        step: 2,
-        title: "API key",
-        desc: 'Paste it into "OpenAI API Key" and turn the key on.',
-        type: "apiKeySelector",
-      },
-      {
-        step: 3,
-        title: "Base URL",
-        desc: 'Turn on "Override OpenAI Base URL" and paste:',
-        value: "{{baseUrl}}",
-        copyable: true,
-      },
-      { step: 4, title: "Add custom model", desc: "Add the model id below to the model list." },
-      { step: 5, title: "Select model", type: "modelSelector" },
-    ],
   },
   cline: {
     id: "cline",
@@ -569,7 +521,7 @@ export const CLI_TOOLS = {
     notes: [
       {
         type: "info",
-        text: `OpenDesign ships as a plugin/skills pack installed into Claude Code, Cursor, OpenAI Codex, Gemini CLI, or OpenCode. It inherits the host agent's model config, so once your host points at ${ACTIVE.name}, /opendesign design sessions route through ${ACTIVE.name} automatically — no extra env vars needed.`,
+        text: `OpenDesign ships as a plugin/skills pack installed into Claude Code, OpenAI Codex, Gemini CLI, or OpenCode. It inherits the host agent's model config, so once your host points at ${ACTIVE.name}, /opendesign design sessions route through ${ACTIVE.name} automatically — no extra env vars needed.`,
       },
       {
         type: "info",
@@ -600,9 +552,6 @@ export const CLI_TOOLS = {
       code: `# Claude Code
 /plugin marketplace add manalkaff/opendesign
 /plugin install opendesign@opendesign
-
-# Cursor
-/add-plugin opendesign
 
 # OpenAI Codex CLI
 /plugins   # search "opendesign" -> Install Plugin

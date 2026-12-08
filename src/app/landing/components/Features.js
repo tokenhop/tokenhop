@@ -29,7 +29,7 @@ const FEATURES = [
   {
     icon: "terminal",
     title: "CLI support",
-    desc: "Works with Claude Code, Codex, Cline, Cursor, and more.",
+    desc: "Works with Claude Code, Codex, Cline, and more.",
   },
   {
     icon: "dashboard",

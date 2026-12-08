@@ -428,7 +428,6 @@ Error: Rate limit exceeded
 
 ## Next Steps
 
-- [Configure Cursor](cursor.md) for IDE integration
 - [Set up Continue](continue.md) for VSCode
 - [Explore CLI usage](../cli/basic-usage.md)
 - [Learn about model selection](../models/overview.md)

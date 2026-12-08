@@ -428,7 +428,6 @@ Error: Rate limit exceeded
 
 ## 次のステップ
 
-- [Cursorを設定](cursor.md) IDE統合用
 - [Continueをセットアップ](continue.md) VSCode用
 - [CLI使用法を確認](../cli/basic-usage.md)
 - [モデル選択について学ぶ](../models/overview.md)

@@ -88,15 +88,6 @@ Dashboard → Providers → Connect [Free Provider]
 
 Apunta tu herramienta de codificación a tokenhop:
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [desde el dashboard de tokenhop]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Claude Desktop
 
 Edita `~/.claude/config.json`:

@@ -42,7 +42,6 @@ const handlers = {
   antigravity: require("./handlers/antigravity"),
   copilot: require("./handlers/copilot"),
   kiro: require("./handlers/kiro"),
-  cursor: require("./handlers/cursor"),
 };
 
 // ── SSL / SNI ─────────────────────────────────────────────────
@@ -380,12 +379,6 @@ const server = https.createServer(sslOptions, async (req, res) => {
 
     // Kiro IDE posts chat to `/` with x-amz-target (not path /generateAssistantResponse)
     if (!isChatRequest(tool, req)) return passthrough(req, res, bodyBuffer);
-
-    // Cursor uses binary proto — model extraction not possible at this layer.
-    // Delegate directly to handler which decodes proto internally.
-    if (tool === "cursor") {
-      return handlers[tool].intercept(req, res, bodyBuffer, null, passthrough);
-    }
 
     const model = extractModel(req.url, bodyBuffer);
 

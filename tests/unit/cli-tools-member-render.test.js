@@ -47,7 +47,7 @@ describe("rendered cards: member vs legacy host (YAN-374)", () => {
     ["CodexToolCard.js", "codex"],
     ["ClineToolCard.js", "cline"],
     ["KiloToolCard.js", "kilo"],
-    ["DefaultToolCard.js", "cursor"],
+    ["DefaultToolCard.js", "roo"],
     ["DroidToolCard.js", "droid"],
   ];
   beforeAll(async () => {

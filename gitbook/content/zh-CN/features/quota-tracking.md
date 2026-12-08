@@ -678,7 +678,7 @@ curl -H "Authorization: Bearer your-api-key" \
 }
 ```
 
-- `fiveHour` 和 `weekly` 直接呈现 `5h` 和 `7d` 窗口（如果该提供商不报告该窗口，或没有缓存的有效窗口，则为 `null`）。`windows` 包含该账户所有缓存的有效窗口，例如 `month`（Cursor、GitHub）或按模型划分的窗口（`model:*`）。
+- `fiveHour` 和 `weekly` 直接呈现 `5h` 和 `7d` 窗口（如果该提供商不报告该窗口，或没有缓存的有效窗口，则为 `null`）。`windows` 包含该账户所有缓存的有效窗口，例如 `month`（GitHub）或按模型划分的窗口（`model:*`）。
 - `used` 和 `limit` 在可用时反映提供商报告的值（`unit: "provider"`，例如 Kimi 的 Token 数或 Claude/Codex 的 0–100 使用率）；如果只观测到使用率比例（例如来自响应头），则回退为 `0–100` 百分比刻度（`unit: "percentage"`）。`percentage`（已用 %，限制在 `0–100`）和 `remainingPercentage`（剩余 %）始终是归一化的百分比；`nextReset` 是未来的 ISO-8601 UTC 时间戳或 `null`（重置时间已过的窗口会被丢弃）。
 - 快照由被动读取的上游响应头、仪表盘配额检查以及后台快照轮询器（针对加权策略和组合成员运行）在内存中填充。当不存在有效窗口时（包括快照缺失、过期或仅含套餐信息），或最新窗口的 `observedAt` 已有 15 分钟或更久时，`stale` 为 `true`。
 

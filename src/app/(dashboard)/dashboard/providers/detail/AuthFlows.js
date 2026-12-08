@@ -5,7 +5,6 @@ import {
   Button,
   Modal,
   ConfirmDialog,
-  CursorAuthModal,
   EditConnectionModal,
   GitLabAuthModal,
   IFlowCookieModal,
@@ -169,14 +168,6 @@ export default function AuthFlows({
       </Modal>
       {providerId === "kiro" ? (
         <KiroOAuthWrapper
-          workspaceId={workspaceId}
-          isOpen={authOpen(show.oauth)}
-          providerInfo={providerInfo}
-          onSuccess={handlers.oauthSuccess}
-          onClose={handlers.closeOAuth}
-        />
-      ) : providerId === "cursor" ? (
-        <CursorAuthModal
           workspaceId={workspaceId}
           isOpen={authOpen(show.oauth)}
           providerInfo={providerInfo}

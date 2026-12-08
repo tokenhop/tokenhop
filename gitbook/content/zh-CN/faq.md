@@ -169,46 +169,6 @@
 
 ---
 
-## tokenhop 能配合 Cursor 使用吗?
-
-**可以，但 Cursor 需要使用公网 URL。**
-
-**问题:** Cursor IDE 不支持 localhost endpoint。
-
-**解决方案:** 通过 HTTPS 暴露你的 tokenhop 实例（仪表盘 → **Endpoint** → Cloudflare tunnel 或 Tailscale Funnel），或将其部署在 VPS 上:
-
-```
-Cursor Settings → Models → Advanced:
-  OpenAI API Base URL: https://<your-tokenhop-host>/v1
-  OpenAI API Key: [从仪表盘获取]
-  Model: cc/claude-opus-4-5-20251101
-```
-
-**替代方案:** 在 VPS 上自托管,使用公开域名:
-
-```bash
-# 部署到 VPS
-git clone https://github.com/tokenhop/tokenhop.git
-cd tokenhop
-npm install && npm run build
-npm start
-
-# 配置 Nginx 反向代理
-# 将 Cursor 指向: https://your-domain.com/v1
-```
-
-**其他 CLI 工具支持 localhost:**
-
-- Cline ✅
-- Claude Desktop ✅
-- Codex CLI ✅
-- Continue ✅
-- RooCode ✅
-
-详情见 [Cursor 集成指南](integration/cursor.md)。
-
----
-
 ## 可以自托管 tokenhop 吗?
 
 **可以!tokenhop 支持多种部署方式:**

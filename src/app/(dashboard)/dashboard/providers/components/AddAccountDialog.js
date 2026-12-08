@@ -6,7 +6,6 @@ import {
   Modal,
   OAuthModal,
   KiroOAuthWrapper,
-  CursorAuthModal,
   GitLabAuthModal,
   XiaomiMimoAuthModal,
   IFlowCookieModal,
@@ -118,14 +117,6 @@ export default function AddAccountDialog({
     <>
       {entry.id === "kiro" ? (
         <KiroOAuthWrapper
-          isOpen={showOAuthModal}
-          providerInfo={entry.info}
-          onSuccess={handleOAuthSuccess}
-          onClose={onClose}
-          workspaceId={target.workspaceId}
-        />
-      ) : entry.id === "cursor" ? (
-        <CursorAuthModal
           isOpen={showOAuthModal}
           providerInfo={entry.info}
           onSuccess={handleOAuthSuccess}

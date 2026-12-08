@@ -9,7 +9,6 @@ const OAUTH_SUBSCRIPTION_PROVIDERS = new Set([
   "gemini-cli",
   "antigravity",
   "kiro",
-  "cursor",
 ]);
 
 function positiveInt(value) {

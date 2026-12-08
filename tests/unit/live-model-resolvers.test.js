@@ -92,7 +92,6 @@ describe("resolver registry", () => {
       "kiro",
       "qoder",
       "grok-cli",
-      "cursor",
       "kimchi",
       "github",
       "cline",

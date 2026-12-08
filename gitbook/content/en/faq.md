@@ -169,46 +169,6 @@ See [quota tracking documentation](features/quota-tracking.md) for details.
 
 ---
 
-## Does tokenhop work with Cursor?
-
-**Yes, but Cursor needs a public URL.**
-
-**Problem:** Cursor IDE doesn't support localhost endpoints.
-
-**Solution:** Expose your tokenhop instance over HTTPS (dashboard → **Endpoint** → Cloudflare tunnel or Tailscale Funnel), or deploy it on a VPS. With Users & teams on, only an instance owner or admin sees those Endpoint cards. A single-user install still shows them.
-
-```
-Cursor Settings → Models → Advanced:
-  OpenAI API Base URL: https://<your-tokenhop-host>/v1
-  OpenAI API Key: [from dashboard]
-  Model: cc/claude-opus-4-5-20251101
-```
-
-**Alternative:** Self-host on VPS with public domain:
-
-```bash
-# Deploy to VPS
-git clone https://github.com/tokenhop/tokenhop.git
-cd tokenhop
-npm install && npm run build
-npm start
-
-# Configure Nginx reverse proxy
-# Point Cursor to: https://your-domain.com/v1
-```
-
-**Other CLI tools work with localhost:**
-
-- Cline ✅
-- Claude Desktop ✅
-- Codex CLI ✅
-- Continue ✅
-- RooCode ✅
-
-See [Cursor integration guide](integration/cursor.md) for details.
-
----
-
 ## Can I self-host tokenhop?
 
 **Yes! tokenhop supports multiple deployment options:**

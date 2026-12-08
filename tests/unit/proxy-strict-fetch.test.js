@@ -35,9 +35,9 @@ describe("strictProxy enforcement (YAN-651)", () => {
   });
 
   it("DNS-bypass branch also refuses to go direct when strictProxy is on", async () => {
-    await expect(
-      proxyAwareFetch("https://api2.cursor.sh/aiserver.v1", {}, STRICT_POOL),
-    ).rejects.toThrow("strictProxy=true");
+    await expect(proxyAwareFetch("https://api.example.test/v1", {}, STRICT_POOL)).rejects.toThrow(
+      "strictProxy=true",
+    );
 
     expect(fetchStub).toHaveBeenCalledTimes(1);
     expect(fetchStub.mock.calls[0][1]?.dispatcher).toBeTruthy();

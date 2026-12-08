@@ -8,7 +8,7 @@ import {
 } from "@/app/(dashboard)/dashboard/cli-tools/lib/toolStatus.js";
 import { describe, it, expect } from "vitest";
 
-const guideTool = { name: "Cursor", configType: "guide" };
+const guideTool = { name: "Amp", configType: "guide" };
 const cliTool = { name: "Claude Code" };
 
 describe("deriveToolStatus", () => {
@@ -65,7 +65,7 @@ describe("countToolsByFilter + filterToolEntries", () => {
     ["claude", { name: "Claude Code" }],
     ["cline", { name: "Cline" }],
     ["roo", { name: "Roo" }],
-    ["cursor", { name: "Cursor", configType: "guide" }],
+    ["amp", { name: "Amp", configType: "guide" }],
   ];
   const statuses = {
     claude: { installed: true, hasTokenhop: true },
@@ -91,7 +91,7 @@ describe("countToolsByFilter + filterToolEntries", () => {
     });
     expect(
       filterToolEntries(entries, statuses, "guides", "", { remote: true }).map(([id]) => id),
-    ).toEqual(["cursor"]);
+    ).toEqual(["amp"]);
     expect(
       filterToolEntries(entries, statuses, "all", "cl", { remote: true }).map(([id]) => id),
     ).toEqual(["claude", "cline"]);
@@ -104,9 +104,7 @@ describe("countToolsByFilter + filterToolEntries", () => {
     expect(filterToolEntries(entries, statuses, "connected", "").map(([id]) => id)).toEqual([
       "claude",
     ]);
-    expect(filterToolEntries(entries, statuses, "guides", "").map(([id]) => id)).toEqual([
-      "cursor",
-    ]);
+    expect(filterToolEntries(entries, statuses, "guides", "").map(([id]) => id)).toEqual(["amp"]);
   });
   it("matches the query against the tool name", () => {
     expect(filterToolEntries(entries, statuses, "all", "cl").map(([id]) => id)).toEqual([

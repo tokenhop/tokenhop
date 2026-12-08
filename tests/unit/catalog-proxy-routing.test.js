@@ -10,16 +10,11 @@ const mocks = vi.hoisted(() => ({
   refreshClaudeOAuthToken: vi.fn(),
   resolveGatewayAuth: vi.fn(),
   getGatewayConnections: vi.fn(),
-  resolveCursorModels: vi.fn(),
 }));
 
 vi.mock("../../open-sse/utils/proxyFetch.js", () => ({
   default: vi.fn(),
   proxyAwareFetch: mocks.proxyAwareFetch,
-}));
-vi.mock("open-sse/services/cursorModels.js", async (importOriginal) => ({
-  ...(await importOriginal()),
-  resolveCursorModels: mocks.resolveCursorModels,
 }));
 vi.mock("@/lib/db/index.js", () => ({
   getConnection: vi.fn(),
@@ -86,7 +81,6 @@ beforeEach(() => {
   mocks.getProxyPoolById.mockReset().mockResolvedValue(POOL_ROW);
   mocks.getProviderConnectionByIdUnscoped.mockReset();
   mocks.fetchElevenLabsVoices.mockReset();
-  mocks.resolveCursorModels.mockReset();
   mocks.refreshClaudeOAuthToken.mockReset();
   mocks.resolveGatewayAuth.mockReset().mockResolvedValue({ principal: {}, legacy: false });
   mocks.getGatewayConnections.mockReset().mockResolvedValue([]);
@@ -420,68 +414,6 @@ describe("provider catalogs route through the connection proxy", () => {
       expect(globalThis.fetch).not.toHaveBeenCalled();
     },
   );
-});
-
-// Cursor's catalog is raw HTTP/2 and cannot use a proxy; policy matches the executor.
-describe("Cursor catalog proxy guard", () => {
-  const cursorConnection = (providerSpecificData = {}) => ({
-    id: "conn-cursor",
-    provider: "cursor",
-    accessToken: "cursor-token",
-    providerSpecificData,
-  });
-  const resolved = { models: [{ id: "cursor-model", name: "Cursor Model" }] };
-
-  it("fetches directly when the connection has no proxy", async () => {
-    mocks.resolveCursorModels.mockResolvedValue(resolved);
-
-    const result = await resolveLiveModels(cursorConnection());
-
-    expect(result.models).toEqual(resolved.models);
-    expect(mocks.resolveCursorModels).toHaveBeenCalledTimes(1);
-  });
-
-  it("fetches directly for a non-strict pool, like the Cursor executor", async () => {
-    mocks.getProxyPoolById.mockResolvedValue({ ...POOL_ROW, strictProxy: false });
-    mocks.resolveCursorModels.mockResolvedValue(resolved);
-
-    const result = await resolveLiveModels(cursorConnection({ proxyPoolId: "pool-1" }));
-
-    expect(result.models).toEqual(resolved.models);
-    expect(mocks.resolveCursorModels).toHaveBeenCalledTimes(1);
-  });
-
-  it("is blocked under Strict Proxy without calling the resolver", async () => {
-    const result = await resolveLiveModels(cursorConnection({ proxyPoolId: "pool-1" }));
-
-    expect(result.models).toEqual([]);
-    expect(result.warning).toMatch(/requires a proxy/);
-    expect(mocks.resolveCursorModels).not.toHaveBeenCalled();
-  });
-
-  it("is blocked behind a relay even when the pool is non-strict", async () => {
-    mocks.getProxyPoolById.mockResolvedValue({
-      ...POOL_ROW,
-      type: "vercel",
-      proxyUrl: "https://relay.example.dev/proxy",
-      strictProxy: false,
-    });
-
-    const result = await resolveLiveModels(cursorConnection({ proxyPoolId: "pool-1" }));
-
-    expect(result.warning).toMatch(/requires a proxy/);
-    expect(mocks.resolveCursorModels).not.toHaveBeenCalled();
-  });
-
-  it("fails closed when the proxy lookup fails", async () => {
-    mocks.getProxyPoolById.mockRejectedValue(new Error("db down"));
-
-    const result = await resolveLiveModels(cursorConnection({ proxyPoolId: "pool-1" }));
-
-    expect(result.models).toEqual([]);
-    expect(result.warning).toMatch(/proxy resolution failed/);
-    expect(mocks.resolveCursorModels).not.toHaveBeenCalled();
-  });
 });
 
 describe("dashboard TTS voice routes use the connection proxy", () => {

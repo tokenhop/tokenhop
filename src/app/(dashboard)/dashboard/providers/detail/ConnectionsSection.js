@@ -31,15 +31,7 @@ import { ACCOUNT_STRATEGY_OPTIONS, OAUTH_STICKY_HINT } from "@/shared/constants/
 import { dragMoveIndices } from "../detailUtils";
 import SortableConnectionRow from "./SortableConnectionRow";
 
-const SUBSCRIPTION_PROVIDERS = [
-  "claude",
-  "codex",
-  "github",
-  "gemini-cli",
-  "antigravity",
-  "kiro",
-  "cursor",
-];
+const SUBSCRIPTION_PROVIDERS = ["claude", "codex", "github", "gemini-cli", "antigravity", "kiro"];
 
 /**
  * Signal connections card: toolbar, select-all, sortable priority rows,

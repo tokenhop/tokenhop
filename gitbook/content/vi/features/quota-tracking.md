@@ -678,7 +678,7 @@ Response:
 }
 ```
 
-- `fiveHour` và `weekly` hiển thị trực tiếp các cửa sổ `5h` và `7d` (hoặc `null` khi provider đó không báo cáo cửa sổ này hoặc không có cửa sổ còn hiệu lực nào trong cache). `windows` gồm mọi cửa sổ còn hiệu lực đã cache của tài khoản, chẳng hạn `month` (Cursor, GitHub) hoặc cửa sổ theo model (`model:*`).
+- `fiveHour` và `weekly` hiển thị trực tiếp các cửa sổ `5h` và `7d` (hoặc `null` khi provider đó không báo cáo cửa sổ này hoặc không có cửa sổ còn hiệu lực nào trong cache). `windows` gồm mọi cửa sổ còn hiệu lực đã cache của tài khoản, chẳng hạn `month` (GitHub) hoặc cửa sổ theo model (`model:*`).
 - `used` và `limit` phản ánh giá trị do provider báo cáo khi có (`unit: "provider"`, như số token của Kimi hoặc mức sử dụng 0–100 của Claude/Codex), và chuyển sang thang phần trăm `0–100` (`unit: "percentage"`) khi chỉ quan sát được tỷ lệ sử dụng (ví dụ từ response header). `percentage` (% đã dùng, giới hạn trong `0–100`) và `remainingPercentage` (% còn lại) luôn là phần trăm đã chuẩn hóa; `nextReset` là timestamp ISO-8601 UTC trong tương lai hoặc `null` (các cửa sổ đã qua thời điểm reset sẽ bị loại bỏ).
 - Snapshot được nạp vào bộ nhớ từ response header upstream (thu thập thụ động), các lần kiểm tra quota trên dashboard và trình poll snapshot chạy nền (chạy cho các chiến lược có trọng số và thành viên của combo). `stale` là `true` khi không có cửa sổ nào còn hiệu lực (bao gồm snapshot bị thiếu, đã hết hạn hoặc chỉ có thông tin tier) hoặc khi `observedAt` của cửa sổ mới nhất đã cũ từ 15 phút trở lên.
 

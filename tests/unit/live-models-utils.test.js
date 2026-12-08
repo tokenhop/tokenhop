@@ -22,7 +22,6 @@ describe("LIVE_MODEL_PROVIDERS", () => {
       "clinepass",
       "codex",
       "cohere",
-      "cursor",
       "deepseek",
       "featherless",
       "fireworks",
@@ -82,10 +81,10 @@ describe("normalizeLiveModelId", () => {
   });
 
   it("returns null for missing, blank, non-string or prefix-only ids", () => {
-    expect(normalizeLiveModelId("cursor", undefined)).toBeNull();
-    expect(normalizeLiveModelId("cursor", "")).toBeNull();
-    expect(normalizeLiveModelId("cursor", "   ")).toBeNull();
-    expect(normalizeLiveModelId("cursor", 42)).toBeNull();
+    expect(normalizeLiveModelId("codex", undefined)).toBeNull();
+    expect(normalizeLiveModelId("codex", "")).toBeNull();
+    expect(normalizeLiveModelId("codex", "   ")).toBeNull();
+    expect(normalizeLiveModelId("codex", 42)).toBeNull();
     expect(normalizeLiveModelId("qoder", "qoder/")).toBeNull();
   });
 });
@@ -171,8 +170,8 @@ describe("mergeLiveWithStatic", () => {
   });
 
   it("tolerates non-array inputs", () => {
-    expect(mergeLiveWithStatic("cursor", undefined, undefined)).toEqual([]);
-    expect(mergeLiveWithStatic("cursor", [{ id: "a" }], null)).toEqual([{ id: "a", name: "a" }]);
+    expect(mergeLiveWithStatic("codex", undefined, undefined)).toEqual([]);
+    expect(mergeLiveWithStatic("codex", [{ id: "a" }], null)).toEqual([{ id: "a", name: "a" }]);
   });
 });
 

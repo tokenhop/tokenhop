@@ -260,7 +260,6 @@ Continueがモデルに送信するコンテキストを設定:
 
 ## 次のステップ
 
-- [Cursorを設定](cursor.md) IDE統合を強化
 - [Rooをセットアップ](roo.md) AIアシスタント用
 - [CLI使用法を確認](../cli/basic-usage.md)
 - [モデル選択について学ぶ](../models/overview.md)

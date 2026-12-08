@@ -291,15 +291,6 @@ Model: ag/gemini-4-argon-high
 
 ## Ejemplo de uso
 
-### Configuración en Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [desde el dashboard de tokenhop]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Crear combo (Recomendado)
 
 ```

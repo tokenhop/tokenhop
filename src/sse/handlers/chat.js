@@ -19,6 +19,7 @@ import { DEFAULT_HEADROOM_URL } from "@/lib/headroom/detect";
 import { getTransform as getPxpipeTransform } from "@/lib/pxpipe/loader.js";
 import { appendPxpipeEvent } from "@/lib/pxpipe/events.js";
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { retiredProviderMessage } from "open-sse/config/retiredProviders.js";
 import {
   handleComboChat,
   handleFusionChat,
@@ -720,6 +721,17 @@ async function handleSingleModelChat(
   const { provider, model } = modelInfo;
   const denied = authorizeGatewayTarget(gateway, { modelId: `${provider}/${model}` });
   if (denied) return denied;
+
+  // YAN-3215: a removed provider (e.g. cursor/..., cu/...) answers 410 Gone
+  // naming its replacement. 410 is model-scoped (isModelScopedError), so a
+  // saved combo advances to its next member instead of stopping here.
+  const retired = retiredProviderMessage(provider);
+  if (retired) {
+    log.warn("CHAT", `Retired provider requested: ${provider}/${model}`);
+    const res = errorResponse(410, retired);
+    res.localError = true;
+    return res;
+  }
 
   const disabledResponse = () => {
     log.warn("CHAT", `Model disabled: ${provider}/${model}`);

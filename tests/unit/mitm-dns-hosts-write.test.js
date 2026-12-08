@@ -37,13 +37,13 @@ describe.skipIf(process.platform === "win32")("MITM hosts write", () => {
     const modPath = require.resolve("../../src/mitm/dns/dnsConfig.js");
     delete require.cache[modPath];
     const { addDNSEntry, TOOL_HOSTS } = require(modPath);
-    await addDNSEntry("cursor", "pw");
+    await addDNSEntry("copilot", "pw");
 
     expect(writes).toHaveLength(1);
     const [{ command, tmp, content }] = writes;
     expect(command.length).toBeLessThan(1024);
     expect(content.startsWith(bigHosts.trimEnd())).toBe(true);
-    expect(content).toContain(`127.0.0.1 ${TOOL_HOSTS.cursor[0]}`);
+    expect(content).toContain(`127.0.0.1 ${TOOL_HOSTS.copilot[0]}`);
     expect(fs.existsSync(tmp)).toBe(false);
   });
 });

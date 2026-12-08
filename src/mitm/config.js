@@ -25,7 +25,6 @@ const TARGET_HOSTS = [
   "q.us-east-1.amazonaws.com",
   "codewhisperer.us-east-1.amazonaws.com",
   "runtime.us-east-1.kiro.dev",
-  "api2.cursor.sh",
 ];
 
 const URL_PATTERNS = {
@@ -34,7 +33,6 @@ const URL_PATTERNS = {
   // Legacy path form. Kiro IDE 1.0.228+ posts to `/` with x-amz-target instead —
   // see isChatRequest() for the header-based match.
   kiro: ["/generateAssistantResponse"],
-  cursor: ["/BidiAppend", "/RunSSE", "/RunPoll", "/Run"],
 };
 
 /**
@@ -121,7 +119,6 @@ function getToolForHost(host) {
     h === "runtime.us-east-1.kiro.dev"
   )
     return "kiro";
-  if (h === "api2.cursor.sh") return "cursor";
   return null;
 }
 

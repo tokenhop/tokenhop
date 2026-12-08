@@ -470,4 +470,4 @@ chmod 755 /var/lib/tokenhop
 
 - [Conectar proveedores](/providers/subscription.md)
 - [Configurar combos](/features/combos.md)
-- [Integrar con herramientas](/integration/cursor.md)
+- [Integrar con herramientas](/integration/other-tools.md)

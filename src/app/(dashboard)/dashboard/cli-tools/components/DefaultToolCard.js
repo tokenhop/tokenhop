@@ -19,7 +19,7 @@ const NOTE_VARIANT = { warning: "warn", externalUrlCheck: "err", error: "err", i
 
 /**
  * Guide-style setup panel for tools without a config-file writer
- * (Cursor, Roo, Continue, Amp, Qwen, OpenDesign, ...).
+ * (Roo, Continue, Amp, Qwen, OpenDesign, ...).
  * Renders the tool's guideSteps with the Signal primitives; var templates
  * ({{baseUrl}}, {{apiKey}}, {{model}}) resolve exactly as before. Model,
  * endpoint and API key persist via useSetupSettings (no disk).
@@ -77,7 +77,7 @@ export default function DefaultToolCard({
   };
 
   // Tailscale here is Funnel (public *.ts.net), so it reaches tools that call
-  // the gateway from their own servers (Cursor) just like Tunnel does.
+  // the gateway from their own servers just like Tunnel does.
   // Mirrors buildEndpointOptions: an option only counts once its URL exists.
   const hasExternalUrl =
     (tunnelEnabled && !!tunnelPublicUrl) || (tailscaleEnabled && !!tailscaleUrl);

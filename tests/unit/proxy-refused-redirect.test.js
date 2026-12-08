@@ -59,7 +59,7 @@ describe("refused redirect through a proxy (YAN-1599)", () => {
 
   it("MITM-bypass proxy branch: surfaces the refused redirect", async () => {
     const err = await proxyAwareFetch(
-      "https://api2.cursor.sh/aiserver.v1",
+      "https://api.example.test/v1",
       { redirect: "error" },
       POOL,
     ).catch((e) => e);

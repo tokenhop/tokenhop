@@ -10,6 +10,7 @@ import {
 } from "open-sse/services/oauthCredentialManager.js";
 import { isLifetimeAware } from "open-sse/services/tokenLifetime.js";
 import { getReauthRequired, isAccessTokenOnlyExpired } from "open-sse/services/reauthState.js";
+import { isRetiredProvider } from "open-sse/config/retiredProviders.js";
 import { proxyOptionsFromConfig } from "../../lib/network/proxyOptions.js";
 
 /**
@@ -92,7 +93,9 @@ export function selectConnectionsNeedingRefresh(connections, nowMs = Date.now())
 async function loadActiveConnections() {
   // Dynamic import avoids circular load with db / app graph at module eval time.
   const { getProviderConnectionsUnscoped } = await import("../../lib/db/repos/connectionsRepo.js");
-  return getProviderConnectionsUnscoped({ isActive: true });
+  // YAN-3215: removed providers keep their rows but are never refreshed.
+  const connections = await getProviderConnectionsUnscoped({ isActive: true });
+  return connections.filter((c) => !isRetiredProvider(c.provider));
 }
 
 async function refreshOne(connection) {

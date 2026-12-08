@@ -76,17 +76,6 @@ export function assertValidAwsRegion(region) {
   return region;
 }
 
-// Cursor OAuth Configuration (Import Token from Cursor IDE)
-// tokenStoragePaths: user-reference only, not stored in registry
-export const CURSOR_CONFIG = {
-  ...PROVIDER_OAUTH["cursor"],
-  tokenStoragePaths: {
-    linux: "~/.config/Cursor/User/globalStorage/state.vscdb",
-    macos: "/Users/<user>/Library/Application Support/Cursor/User/globalStorage/state.vscdb",
-    windows: "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb",
-  },
-};
-
 // Kimi Code OAuth (Device Code Flow) — merged into provider id `kimi` (dual auth)
 // clientId: registry first, env override for forks
 export const KIMI_CONFIG = {
@@ -169,7 +158,6 @@ export const PROVIDERS = {
   OPENAI: "openai",
   GITHUB: "github",
   KIRO: "kiro",
-  CURSOR: "cursor",
   KIMI: "kimi",
   KIMI_CODING: "kimi",
   KILOCODE: "kilocode",

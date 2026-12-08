@@ -253,15 +253,6 @@ Model: kimi/kimi-latest
 
 ## 使用例
 
-### Cursor IDEセットアップ
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [tokenhopダッシュボードから取得]
-  Model: glm/glm-4.7
-```
-
 ### コンボを作成 (推奨)
 
 ```

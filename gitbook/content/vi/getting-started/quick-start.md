@@ -88,15 +88,6 @@ Dashboard → Providers → Connect [Free Provider]
 
 Trỏ công cụ code của bạn tới tokenhop:
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [from tokenhop dashboard]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Claude Desktop
 
 Sửa `~/.claude/config.json`:

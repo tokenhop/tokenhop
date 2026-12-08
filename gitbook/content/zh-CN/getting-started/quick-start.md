@@ -88,15 +88,6 @@ tokenhop
 
 将你的编码工具指向 tokenhop:
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [从 tokenhop 仪表盘获取]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Claude Desktop
 
 编辑 `~/.claude/config.json`:

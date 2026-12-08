@@ -10,7 +10,6 @@ const TOOL_HOSTS = {
     "q.us-east-1.amazonaws.com",
     "codewhisperer.us-east-1.amazonaws.com",
   ],
-  cursor: ["api2.cursor.sh"],
 };
 
 module.exports = { TOOL_HOSTS };

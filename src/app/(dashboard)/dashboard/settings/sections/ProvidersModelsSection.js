@@ -32,14 +32,7 @@ import {
 
 const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
 
-const DEFAULT_THINKING_PROVIDERS = [
-  "claude",
-  "codex",
-  "gemini-cli",
-  "antigravity",
-  "kiro",
-  "cursor",
-];
+const DEFAULT_THINKING_PROVIDERS = ["claude", "codex", "gemini-cli", "antigravity", "kiro"];
 
 const AUTO_PING_PROVIDERS = [
   { id: "claude", label: "Claude Code", settingKey: "claudeAutoPing" },

@@ -27,6 +27,7 @@ import AddCompatibleModal from "./components/AddCompatibleModal";
 import ProviderDetailSidePanel from "./components/ProviderDetailSidePanel";
 import AddAccountDialog from "./components/AddAccountDialog";
 import MoveFromDefault from "./components/MoveFromDefault";
+import RetiredConnectionsNotice from "./components/RetiredConnectionsNotice";
 import TestResultsModal from "./components/TestResultsModal";
 import YourProviders from "./components/YourProviders";
 import WorkspaceSharedConnections from "./components/WorkspaceSharedConnections";
@@ -325,6 +326,8 @@ function ProvidersListShell({ initialProviderId = null }) {
           </span>
         </Callout>
       )}
+
+      <RetiredConnectionsNotice connections={connections} onDeleted={refreshData} />
 
       {needsAttention.length > 0 && (
         <section aria-label="Needs attention" className="grid grid-cols-1 gap-3 md:grid-cols-2">

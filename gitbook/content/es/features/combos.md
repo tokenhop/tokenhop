@@ -361,15 +361,6 @@ Models:
 
 ## Usar combos en herramientas CLI
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [desde el dashboard]
-  Model: premium-coding
-```
-
 ### Claude Desktop
 
 Edita `~/.claude/config.json`:

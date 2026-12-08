@@ -58,7 +58,7 @@ Plans for GitHub Copilot ([docs.github.com](https://docs.github.com/en/copilot/c
 
 ### Các provider khác
 
-tokenhop **chưa** xem xét điều khoản của các provider khác (Google, Cursor, Kiro, v.v.). Cảnh báo của nó cho các provider đó nói rõ điều này và yêu cầu bạn đọc điều khoản của provider trước.
+tokenhop **chưa** xem xét điều khoản của các provider khác (Google, Kiro, v.v.). Cảnh báo của nó cho các provider đó nói rõ điều này và yêu cầu bạn đọc điều khoản của provider trước.
 
 ---
 
@@ -81,7 +81,7 @@ Nếu mỗi người tự mang subscription của mình, không cần chia sẻ 
 
 ### Mặc định không thể cấp grant
 
-- Mọi provider trong tokenhop được đánh dấu **shareable** (có thể chia sẻ) hoặc **personal** (cá nhân). Các provider API key như `anthropic` và `openai` là shareable. Các provider subscription như `claude`, `codex`, `github` (Copilot), `gemini-cli`, `cursor` và các provider "coding plan" giá cố định là personal.
+- Mọi provider trong tokenhop được đánh dấu **shareable** (có thể chia sẻ) hoặc **personal** (cá nhân). Các provider API key như `anthropic` và `openai` là shareable. Các provider subscription như `claude`, `codex`, `github` (Copilot), `gemini-cli` và các provider "coding plan" giá cố định là personal.
 - Một kết nối được thêm bằng **OAuth luôn được coi là personal**, kể cả trên một provider vốn có thể chia sẻ. Một provider mà tokenhop không nhận ra cũng được coi là personal.
 - Một kết nối personal **không thể được cấp grant** cho đến khi instance owner hoặc admin thay đổi chính sách instance và chấp nhận cảnh báo cho mỗi lần chia sẻ.
 - Provider `github` được phân loại là personal toàn bộ. tokenhop không phân biệt đăng nhập Copilot Business với Individual, nên mọi lần chia sẻ một kết nối `github` đều đi qua cơ chế ghi đè bên dưới.

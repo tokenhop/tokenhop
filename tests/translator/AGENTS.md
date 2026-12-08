@@ -13,7 +13,7 @@ Pipeline uses **OpenAI as the intermediate format**:
 Components:
 
 - `index.js` — `translateRequest` / `translateResponse` / `register(from, to, requestFn, responseFn)` / registry.
-- `formats.js` — `FORMATS` enum (openai, claude, gemini, gemini-cli, openai-responses, antigravity, kiro, cursor, commandcode, ollama, vertex).
+- `formats.js` — `FORMATS` enum (openai, claude, gemini, gemini-cli, openai-responses, antigravity, kiro, commandcode, ollama, vertex).
 - `request/<from>-to-<to>.js` — one-way request translation.
 - `response/<from>-to-<to>.js` — one-way SSE response translation.
 - `schema/` — pure data enums (no logic): `roles.js` (ROLE, GEMINI_ROLE), `blocks.js` (OPENAI_BLOCK, CLAUDE_BLOCK, RESPONSES_ITEM, valid-type lists), `finishReasons.js` (OPENAI_FINISH, CLAUDE_STOP, GEMINI_FINISH), `defaults.js` (MODEL_FALLBACK, DEFAULT_IMAGE_MIME). Import via `schema/index.js`.
@@ -64,7 +64,7 @@ Only add a dedicated test when a provider has a special format that does not rou
 
 ## 7. Special formats to watch
 
-- `kiro` (binary AWS EventStream), `cursor` (protobuf ConnectRPC), `commandcode` (NDJSON) → responses do NOT round-trip cleanly through openai; test via their executors, not just the translator.
+- `kiro` (binary AWS EventStream), `commandcode` (NDJSON) → responses do NOT round-trip cleanly through openai; test via their executors, not just the translator.
 - Single-provider-two-formats (most fragile): `opencode-go` (minimax models → claude, others openai), `github` (escalates `/chat/completions` → `/responses` at runtime), `xiaomi-tokenplan` (claude alias).
 - `gemini`/`gemini-cli`: system and developer instructions accumulate in `systemInstruction.parts`; keep their order.
 
@@ -72,17 +72,16 @@ Only add a dedicated test when a provider has a special format that does not rou
 
 Each row is an `it.fails` case; fixing the bug turns it red. List them with `git grep -n "it.fails("`.
 
-| File                                     | `it.fails` case                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------ |
-| `bugs-claudeCode-context.test.js`        | redacted_thinking block is not silently dropped                    |
-| `bugs-codexCli-responses.test.js`        | assistant has no empty tool_calls array when all names are empty   |
-| `bugs-codexCli-responses.test.js`        | input_image with file_id is not used as a raw url                  |
-| `bugs-gemini-cursor-commandcode.test.js` | respects client max_tokens                                         |
-| `bugs-gemini-cursor-commandcode.test.js` | malformed tool arguments are not silently emptied                  |
-| `bugs-kiro.test.js`                      | respects client max_tokens                                         |
-| `bugs-kiro.test.js`                      | remote image url is preserved as an image, not text                |
-| `bugs-openai-bridge.test.js`             | tool_result is_error flag is preserved                             |
-| `bugs-toClaude-context.test.js`          | does not inject Claude Code system prompt for compatible providers |
-| `bugs-toClaude-context.test.js`          | input_audio content is preserved                                   |
+| File                              | `it.fails` case                                                    |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `bugs-claudeCode-context.test.js` | redacted_thinking block is not silently dropped                    |
+| `bugs-codexCli-responses.test.js` | assistant has no empty tool_calls array when all names are empty   |
+| `bugs-codexCli-responses.test.js` | input_image with file_id is not used as a raw url                  |
+| `bugs-gemini-commandcode.test.js` | malformed tool arguments are not silently emptied                  |
+| `bugs-kiro.test.js`               | respects client max_tokens                                         |
+| `bugs-kiro.test.js`               | remote image url is preserved as an image, not text                |
+| `bugs-openai-bridge.test.js`      | tool_result is_error flag is preserved                             |
+| `bugs-toClaude-context.test.js`   | does not inject Claude Code system prompt for compatible providers |
+| `bugs-toClaude-context.test.js`   | input_audio content is preserved                                   |
 
 Fixing a bug → rerun; the matching `it.fails` test turns RED → switch it to a regular `it` and verify correct behavior.

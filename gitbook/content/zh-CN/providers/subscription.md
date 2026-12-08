@@ -291,15 +291,6 @@ Model: ag/gemini-4-argon-high
 
 ## 使用示例
 
-### Cursor IDE 设置
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [从 tokenhop 仪表盘获取]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### 创建组合(推荐)
 
 ```

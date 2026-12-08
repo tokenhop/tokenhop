@@ -1,7 +1,7 @@
 // proxyAwareFetch must pass a caller-supplied dispatcher and redirect:"manual"
 // through unchanged on every path that ends in a plain fetch, must skip the
 // MITM DNS-bypass branch when a dispatcher is supplied, and must not treat
-// lookalike hosts (api2.cursor.sh.other.example) as bypass hosts.
+// lookalike hosts (q.us-east-1.amazonaws.com.other.example) as bypass hosts.
 // proxyFetch captures globalThis.fetch at import as its direct path, so stub
 // it before importing and keep the test offline.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,7 +82,7 @@ describe("proxyAwareFetch dispatcher passthrough", () => {
 
   it("skips the MITM DNS bypass when the caller supplies a dispatcher", async () => {
     await proxyAwareFetch(
-      "https://api2.cursor.sh/x",
+      "https://q.us-east-1.amazonaws.com/x",
       { redirect: "manual", dispatcher: PINNED },
       null,
     );
@@ -90,18 +90,18 @@ describe("proxyAwareFetch dispatcher passthrough", () => {
     // One plain fetch with the caller dispatcher; no bypass socket request.
     expect(fetchStub).toHaveBeenCalledTimes(1);
     const [url, options] = fetchStub.mock.calls[0];
-    expect(url).toBe("https://api2.cursor.sh/x");
+    expect(url).toBe("https://q.us-east-1.amazonaws.com/x");
     expect(options.dispatcher).toBe(PINNED);
     expect(options.redirect).toBe("manual");
   });
 
   it("does not treat a lookalike suffix host as a MITM bypass host", async () => {
-    await proxyAwareFetch("https://api2.cursor.sh.other.example/x", {}, null);
+    await proxyAwareFetch("https://q.us-east-1.amazonaws.com.other.example/x", {}, null);
 
     // No bypass: a single direct fetch, no dispatcher added.
     expect(fetchStub).toHaveBeenCalledTimes(1);
     const [url, options] = fetchStub.mock.calls[0];
-    expect(url).toBe("https://api2.cursor.sh.other.example/x");
+    expect(url).toBe("https://q.us-east-1.amazonaws.com.other.example/x");
     expect(options.dispatcher).toBeUndefined();
   });
 

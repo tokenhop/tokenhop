@@ -30,6 +30,7 @@ import { getExhaustedUntil, getSnapshot } from "open-sse/services/quotaSnapshot.
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { extractClientApiKey } from "@/lib/auth/clientApiKey.js";
 import { getGatewayConnections, requireGatewayWorkspace } from "@/lib/auth/gatewayResources.js";
+import { isRetiredProvider } from "open-sse/config/retiredProviders.js";
 import { getAntigravityQuotaCache } from "./antigravityQuota.js";
 import * as selection from "./accountSelection.js";
 import {
@@ -242,6 +243,11 @@ export async function getProviderCredentials(
       };
     }
 
+    // YAN-3215: a removed provider's saved connections are never routed.
+    if (isRetiredProvider(providerId)) {
+      log.warn("AUTH", `Retired provider ${provider}: saved connections are not routed`);
+      return null;
+    }
     const connections = await (options?.principal
       ? getGatewayConnections(options.principal, { provider: providerId, isActive: true })
       : getProviderConnectionsUnscoped({ provider: providerId, isActive: true }));

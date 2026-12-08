@@ -97,7 +97,7 @@ describe("Codex Responses Lite custom tools → OpenAI Chat", () => {
 describe("Codex namespace tool groups → OpenAI Chat (YAN-656)", () => {
   it("expands namespace children into function tools, leaving no empty stub", () => {
     const out = openaiResponsesToOpenAIRequest(
-      "cursor/model",
+      "openai/model",
       {
         input: "hi",
         tools: [

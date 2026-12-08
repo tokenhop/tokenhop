@@ -167,4 +167,4 @@ cp -r ~/.tokenhop.backup ~/.tokenhop
 
 - [Conectar proveedores](/providers/subscription.md)
 - [Crear combos](/features/combos.md)
-- [Integrar con herramientas CLI](/integration/cursor.md)
+- [Integrar con herramientas CLI](/integration/other-tools.md)

@@ -269,7 +269,6 @@ describe("every writer of a marker key goes through a tracked mutator", () => {
     // opener is a possible second connection and must be reviewed before it is
     // added here.
     const expected = [
-      "app/api/oauth/cursor/auto-import/route.js", // Cursor's own state file, read-only
       "lib/db/activateGatewayKeys.js", // read-only backup verification
       "lib/db/adapters/betterSqliteAdapter.js",
       "lib/db/adapters/bunSqliteAdapter.js",

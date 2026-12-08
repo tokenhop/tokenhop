@@ -334,15 +334,6 @@ If a Meta Code OAuth connection and an API-key connection both exist, a denied r
 
 ## Usage Example
 
-### Cursor IDE Setup
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [from tokenhop dashboard]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Create Combo (Recommended)
 
 ```

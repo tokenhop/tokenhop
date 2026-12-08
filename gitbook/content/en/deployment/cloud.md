@@ -472,4 +472,4 @@ chmod 755 /var/lib/tokenhop
 
 - [Connect Providers](/providers/subscription.md)
 - [Setup Combos](/features/combos.md)
-- [Integrate with Tools](/integration/cursor.md)
+- [Integrate with Tools](/integration/other-tools.md)

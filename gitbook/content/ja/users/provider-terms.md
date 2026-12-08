@@ -58,7 +58,7 @@ Plans for GitHub Copilot([docs.github.com](https://docs.github.com/en/copilot/co
 
 ### その他のプロバイダー
 
-tokenhopは、その他のプロバイダー(Google、Cursor、Kiroなど)の規約を確認して**いません**。それらに対する警告ではその旨が明記され、先にプロバイダーの規約を読むよう求められます。
+tokenhopは、その他のプロバイダー(Google、Kiroなど)の規約を確認して**いません**。それらに対する警告ではその旨が明記され、先にプロバイダーの規約を読むよう求められます。
 
 ---
 
@@ -81,7 +81,7 @@ tokenhopでは、**APIキー接続**は、下記のオーバーライドなし�
 
 ### デフォルトでは付与不可
 
-- tokenhopのすべてのプロバイダーは、**shareable**(共有可能)または **personal**(個人用)としてマークされています。`anthropic` や `openai` などのAPIキープロバイダーは共有可能です。`claude`、`codex`、`github`(Copilot)、`gemini-cli`、`cursor`、定額制の "coding plan" プロバイダーなどのサブスクリプションプロバイダーは個人用です。
+- tokenhopのすべてのプロバイダーは、**shareable**(共有可能)または **personal**(個人用)としてマークされています。`anthropic` や `openai` などのAPIキープロバイダーは共有可能です。`claude`、`codex`、`github`(Copilot)、`gemini-cli`、定額制の "coding plan" プロバイダーなどのサブスクリプションプロバイダーは個人用です。
 - **OAuthで追加された接続は、常に個人用として扱われます**。そのプロバイダーが本来は共有可能であっても同様です。tokenhopが認識しないプロバイダーも個人用として扱われます。
 - 個人用の接続は、インスタンスのオーナーまたは管理者がインスタンスのポリシーを変更し、共有のたびに警告に同意するまで**付与できません**。
 - `github` プロバイダーは全体として個人用に分類されています。tokenhopはCopilot BusinessのログインとIndividualのログインを区別しないため、`github` 接続の共有はすべて下記のオーバーライドを経由します。

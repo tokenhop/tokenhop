@@ -302,11 +302,11 @@ describe("DB SQLite layer — public API parity", () => {
   });
 
   it("mitmAlias: get/set per tool", async () => {
-    await sqliteDb.setMitmAliasAll("cursor", { "gpt-5": "claude-3" });
-    const a = await sqliteDb.getMitmAlias("cursor");
+    await sqliteDb.setMitmAliasAll("kiro", { "gpt-5": "claude-3" });
+    const a = await sqliteDb.getMitmAlias("kiro");
     expect(a["gpt-5"]).toBe("claude-3");
     const all = await sqliteDb.getMitmAlias();
-    expect(all.cursor).toEqual({ "gpt-5": "claude-3" });
+    expect(all.kiro).toEqual({ "gpt-5": "claude-3" });
   });
 
   it("disabledModels: add/remove per provider", async () => {

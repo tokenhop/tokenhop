@@ -20,10 +20,6 @@ const COPY_TONE_ALLOWLIST = new Map([
     "OAuth required. Add now and authenticate after Apply; the tool list will be discovered after the first connect.",
     "cites the Apply button",
   ],
-  [
-    "Make sure Cursor IDE has been opened at least once, then click Retry. If the problem persists, paste your tokens manually below.",
-    "cites the Retry button",
-  ],
   ["No accounts connected yet. Click Add account to connect.", "cites the Add account button"],
   [
     "Browser opened. Complete the Xiaomi sign-in, then click Check again.",
@@ -33,14 +29,8 @@ const COPY_TONE_ALLOWLIST = new Map([
   ["Reset judge to Auto", "cites the Auto select option"],
   ["Public HTTPS URL. Needs Require API key.", "cites the Require API key setting"],
   ["more providers — open Edit pricing for full details.", "cites the Edit pricing button"],
-  ['Paste it into "OpenAI API Key" and turn the key on.', "quoted Cursor UI labels"],
-  ['Turn on "Override OpenAI Base URL" and paste:', "quoted Cursor UI labels"],
   ['API Provider → "OpenAI Compatible"', "quoted Roo Code UI labels"],
   // Third-party UI labels quoted verbatim (VS Code, Claude Desktop, Okta…).
-  [
-    "Cursor calls the base URL from its own servers, so a local or tailnet-only address won't work. Enable Tunnel, Tailscale (Funnel) or Cloud in Settings.",
-    "Tunnel / Tailscale / Cloud settings options",
-  ],
   [
     "In VS Code, open Extensions (Ctrl+Shift+X or Cmd+Shift+X), search for '9Router for GitHub Copilot' and click Install.", // legacy(9router): third-party extension name
     "VS Code UI labels and command citations",

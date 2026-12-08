@@ -58,7 +58,7 @@ Plans for GitHub Copilot([docs.github.com](https://docs.github.com/en/copilot/co
 
 ### 其他提供商
 
-tokenhop **尚未**审阅其他提供商(Google、Cursor、Kiro 等)的条款。针对这些提供商的警告会说明这一点,并要求你先阅读该提供商的条款。
+tokenhop **尚未**审阅其他提供商(Google、Kiro 等)的条款。针对这些提供商的警告会说明这一点,并要求你先阅读该提供商的条款。
 
 ---
 
@@ -81,7 +81,7 @@ tokenhop **尚未**审阅其他提供商(Google、Cursor、Kiro 等)的条款。
 
 ### 默认不可授权
 
-- tokenhop 中的每个提供商都被标记为 **shareable**(可共享)或 **personal**(个人)。`anthropic` 和 `openai` 等 API 密钥提供商是可共享的。`claude`、`codex`、`github`(Copilot)、`gemini-cli`、`cursor` 等订阅提供商以及包月的 "coding plan" 提供商是个人的。
+- tokenhop 中的每个提供商都被标记为 **shareable**(可共享)或 **personal**(个人)。`anthropic` 和 `openai` 等 API 密钥提供商是可共享的。`claude`、`codex`、`github`(Copilot)、`gemini-cli` 等订阅提供商以及包月的 "coding plan" 提供商是个人的。
 - 通过 **OAuth 添加的连接始终被视为个人连接**,即使其提供商在其他情况下是可共享的。tokenhop 无法识别的提供商也被视为个人的。
 - 在实例所有者或管理员更改实例策略并在每次共享时接受警告之前,个人连接**不能被授权**。
 - `github` 提供商整体被归类为个人。tokenhop 不区分 Copilot Business 登录和 Individual 登录,因此任何 `github` 连接的共享都要经过下文的覆盖操作。
