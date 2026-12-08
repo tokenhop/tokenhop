@@ -565,6 +565,45 @@ describe("YAN-751 re-mint keeps sid and exp", () => {
     },
   );
 
+  it.each(reboundFlows)(
+    "%s: a failed cookie write in the rebound re-mint revokes the row and leaves no live cookie (YAN-1817)",
+    async (label, setup) => {
+      const run = await setup();
+      const session = await signIn(t.a);
+      const written = [];
+      const set = vi.spyOn(jar.cookies, "set").mockImplementation((name, value) => {
+        written.push({ name, value });
+        throw new Error("cookie write failed");
+      });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      let outcome;
+      try {
+        outcome = await run().then(
+          (res) => res?.status,
+          (err) => err,
+        );
+      } finally {
+        set.mockRestore();
+        errors.mockRestore();
+      }
+      // The one write attempted is the rebound cookie: same sid, the old exp.
+      expect(written).toHaveLength(1);
+      expect(written[0].name).toBe("auth_token");
+      const claims = await jwt.getDashboardAuthSession(written[0].value);
+      expect(claims.sid).toBe(session.sid);
+      expect(claims.exp).toBe(session.exp);
+      if (label === "revokeOwnerSessions") {
+        expect(outcome).toBeInstanceOf(Error);
+        expect(outcome.message).toBe("cookie write failed");
+      } else {
+        expect(outcome).toBe(500);
+      }
+      expect(row(session.sid).revokedAt).toBeTruthy();
+      await expectNoLiveCookie(session);
+      expect(await db.listSessions(t.a.ctx)).toEqual([]);
+    },
+  );
+
   it.each([
     ["a fresh login", () => undefined],
     ["a legacy sid-less adopt", () => ({ sub: t.a.user.id, exp: nowSec() + 3600 })],
