@@ -17,6 +17,7 @@ import { listBudgetNoticesUnscoped } from "@/lib/db/repos/budgetNoticesRepo.js";
 import { windowStart } from "@/lib/users/budgets.js";
 import { noticeSignature } from "@/shared/utils/budgetNotice.js";
 import { spentFor } from "@/sse/services/budgetGuard.js";
+import { BUDGET_SPENT_CACHE_TTL_MS } from "open-sse/config/runtimeConfig.js";
 
 export const MAX_BODY = 2048;
 
@@ -97,6 +98,38 @@ function noticesFor(budget, claims, now) {
   return { soft: sent("soft"), hard: sent("hard") };
 }
 
+// YAN-1991: settled spend per budget window, reused for BUDGET_SPENT_CACHE_TTL_MS
+// so Home loads and tab refocuses don't re-sum usageHistory each time. The key
+// holds everything spentFor reads from the row plus the window start, so an
+// edited budget or a new window misses. Values equal spentFor's; a newly
+// settled request shows within the TTL. Expired entries are pruned on write.
+const spentCache = new Map(); // key → { spent, expires }
+
+function cachedSpent(db, b, now) {
+  if (!(BUDGET_SPENT_CACHE_TTL_MS > 0)) return spentFor(db, b, now);
+  const key = [
+    b.id,
+    b.scopeType,
+    b.scopeId,
+    b.window,
+    windowStart(b.window, now),
+    b.limitUsd,
+    b.limitTokens,
+    b.limitRequests,
+  ].join("|");
+  const hit = spentCache.get(key);
+  if (hit && hit.expires > now) return { ...hit.spent };
+  const spent = spentFor(db, b, now);
+  for (const [k, v] of spentCache) if (v.expires <= now) spentCache.delete(k);
+  spentCache.set(key, { spent, expires: now + BUDGET_SPENT_CACHE_TTL_MS });
+  return { ...spent };
+}
+
+/** Test hook: forget cached spend. */
+export function clearSpentCache() {
+  spentCache.clear();
+}
+
 /**
  * Public rows plus settled `spent` and the current window's sent `notices`
  * ({ soft, hard }) for each budget (GET only). Rows are already authorized
@@ -116,7 +149,7 @@ export async function withSpent(rows) {
   }
   return rows.map((b) => ({
     ...publicBudget(b),
-    spent: spentFor(db, b, now),
+    spent: cachedSpent(db, b, now),
     notices: noticesFor(b, claims, now),
   }));
 }

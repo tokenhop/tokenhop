@@ -127,6 +127,10 @@ export const BUDGET_FALLBACK_RESERVE_USD =
 // first, and cap a hold whose body is never consumed.
 export const BUDGET_SETTLE_GRACE_MS = envMs("BUDGET_SETTLE_GRACE_MS", 2000);
 export const BUDGET_RESERVATION_MAX_MS = envMs("BUDGET_RESERVATION_MAX_MS", 30 * 60 * 1000);
+// How long the budgets GET (Home tile, Usage > Budgets) reuses a budget's settled
+// spend before summing usageHistory again (YAN-1991). Display only: enforcement
+// keeps its own counters. Env: BUDGET_SPENT_CACHE_TTL_MS (0 disables).
+export const BUDGET_SPENT_CACHE_TTL_MS = envMsOrOff("BUDGET_SPENT_CACHE_TTL_MS", 5000);
 
 // Request input: accepted under either brand, new name first.
 export const TOKEN_SAVER_HEADER = `${BRAND.headerPrefix}token-saver`;
