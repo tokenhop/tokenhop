@@ -71,6 +71,9 @@ export default function MitmPageClient() {
         }
       }
     };
+    // YAN-3178: bare URLs on purpose. MITM traffic runs as the owner in the
+    // Default workspace (gatewayAuth ownerPrincipal), so its providers and
+    // aliases are Default's, whatever workspace the dashboard has selected.
     load("/api/providers", "providers", (data) => setConnections(data.connections || []), {});
     load("/api/models/alias", "model aliases", (data) => setModelAliases(data.aliases || {}), {});
     return () => {

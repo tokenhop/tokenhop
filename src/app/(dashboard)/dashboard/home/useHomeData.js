@@ -288,7 +288,10 @@ export function useHomeCombos(refreshKey = 0) {
  * @returns {{ accounts: Array<object>, loading: boolean, error: string|null }}
  */
 export function useHomeQuota(refreshKey = 0) {
-  const { data, loading, error } = useHomeResource("/api/home/quota", refreshKey);
+  // YAN-3178: the active workspace's accounts, not Default's.
+  const { ready, scope } = useSettingsScope();
+  const url = ready ? withWorkspace("/api/home/quota", scope?.workspaceId) : null;
+  const { data, loading, error } = useHomeResource(url, refreshKey);
   const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
   return { accounts, loading, error };
 }

@@ -4,6 +4,7 @@ import { withWorkspace } from "./connectTarget";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshShellStatus } from "@/shared/hooks/useShellStatus";
 import { useNotificationStore } from "@/store/notificationStore";
+import { useWorkspaceUrl } from "@/shared/hooks/useWorkspaceUrl";
 
 /**
  * Provider list mutations: enable/disable, batch and per-provider tests,
@@ -19,6 +20,8 @@ export default function useProviderActions({ connections, setConnections, refres
   const [addAccountEntry, setAddAccountEntry] = useState(null);
   const [addConnectionError, setAddConnectionError] = useState("");
   const [repairConnection, setRepairConnection] = useState(null);
+  // YAN-3178: batch tests run against the active workspace's connections.
+  const { scoped } = useWorkspaceUrl();
   const notifySuccess = useNotificationStore((s) => s.success);
   const notifyError = useNotificationStore((s) => s.error);
   const notifyWarning = useNotificationStore((s) => s.warning);
@@ -67,7 +70,7 @@ export default function useProviderActions({ connections, setConnections, refres
       setTestingMode(marker);
       setTestResults(null);
       try {
-        const res = await fetch("/api/providers/test-batch", {
+        const res = await fetch(scoped("/api/providers/test-batch"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode, providerId }),
@@ -97,7 +100,7 @@ export default function useProviderActions({ connections, setConnections, refres
         setTestingMode(null);
       }
     },
-    [refreshData, notifySuccess, notifyError, notifyWarning],
+    [refreshData, notifySuccess, notifyError, notifyWarning, scoped],
   );
 
   const handleTestAccounts = useCallback(
@@ -106,7 +109,7 @@ export default function useProviderActions({ connections, setConnections, refres
       testAccountsModeRef.current = entry.id;
       setTestAccountsMode(entry.id);
       try {
-        const res = await fetch("/api/providers/test-batch", {
+        const res = await fetch(scoped("/api/providers/test-batch"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode: "provider", providerId: entry.id }),
@@ -120,7 +123,7 @@ export default function useProviderActions({ connections, setConnections, refres
         setTestAccountsMode(null);
       }
     },
-    [refreshData, notifyError],
+    [refreshData, notifyError, scoped],
   );
 
   const handleSaveApiKey = useCallback(

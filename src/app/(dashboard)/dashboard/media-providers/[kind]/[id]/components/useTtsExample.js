@@ -153,7 +153,8 @@ export function useTtsExample(providerId) {
         const url = config.apiEndpoint
           ? config.apiEndpoint
           : `/api/media-providers/tts/voices?provider=${providerId === "local-device" ? "local-device" : "edge-tts"}`;
-        const r = await fetch(url);
+        // YAN-3178: voice lookups use the active workspace's credentials.
+        const r = await fetch(scoped(url));
         const d = await r.json();
         if (d.error) {
           setModalError(d.error);

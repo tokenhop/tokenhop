@@ -162,7 +162,7 @@ async function runPaletteVerb(verb, helpers) {
   if (verb === "test-providers") {
     toast.info("Testing all providers");
     confirm("Testing all providers");
-    const outcome = await verbs.testAllProviders();
+    const outcome = await verbs.testAllProviders(fetch, { workspaceId: helpers.workspaceId });
     toast[outcome.level](outcome.message);
     confirm(outcome.message);
     return;
@@ -422,6 +422,7 @@ export function CommandPaletteProvider({ children }) {
             setLanguageOpen(true);
           },
           languageLocaleRef,
+          workspaceId,
         }).catch(() => {
           notify.error("Action failed to load. Try again.");
           announce("Action failed to load");
@@ -431,7 +432,7 @@ export function CommandPaletteProvider({ children }) {
       }
       closePalette();
     },
-    [recents, closePalette, router, navigate, notify, announce],
+    [recents, closePalette, router, navigate, notify, announce, workspaceId],
   );
 
   // Global shortcut: ⌘K / Ctrl+K. Toggles even from the palette's own
