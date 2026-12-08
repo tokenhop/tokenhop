@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
+import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 
 describe("getCapabilitiesForModel", () => {
   it("reports DeepSeek V4.1-Flash ids as vision-capable without dropping their thinking/context", () => {
@@ -127,6 +128,34 @@ describe("getCapabilitiesForModel", () => {
     ])
       expect(getCapabilitiesForModel("anthropic", id).thinkingEnabledRejected, id).toBe(false);
   });
+
+  it.each([
+    "claude-opus-4-7",
+    "claude-opus-4-8",
+    "claude-sonnet-5",
+    "claude-sonnet-5-5",
+    "claude-opus-5",
+    "claude-opus-5-5",
+    "claude-fable-5-1",
+    "claude-mythos-5-1",
+    "claude-haiku-5-5",
+  ])("reports xhigh for the documented %s capability and dashboard picker", (model) => {
+    for (const provider of ["claude", "anthropic"]) {
+      expect(getCapabilitiesForModel(provider, `anthropic/${model}`)).toMatchObject({
+        thinkingFormat: "claude-adaptive",
+        thinkingXhigh: true,
+      });
+      expect(getThinkingLevels(provider, model)).toContain("xhigh");
+    }
+  });
+
+  it.each(["claude-opus-4-6", "claude-sonnet-4-6", "claude-fable-5-1-20260901"])(
+    "excludes xhigh from adaptive model %s without verified support",
+    (model) => {
+      expect(getCapabilitiesForModel("anthropic", model).thinkingXhigh).toBe(false);
+      expect(getThinkingLevels("anthropic", model)).not.toContain("xhigh");
+    },
+  );
 
   it("reports Kiro Claude Opus 4.8 as a 1M context model", () => {
     expect(getCapabilitiesForModel("kiro", "claude-opus-4.8").contextWindow).toBe(1000000);

@@ -117,6 +117,44 @@ describe("Claude thinking at the executor boundary", () => {
     expect(up.output_config.effort).toBe("xhigh");
   });
 
+  describe.each([
+    ["claude-opus-4-7", "xhigh"],
+    ["claude-opus-4-8", "xhigh"],
+    ["claude-sonnet-5", "xhigh"],
+    ["claude-sonnet-5-5", "xhigh"],
+    ["claude-opus-5", "xhigh"],
+    ["claude-opus-5-5", "xhigh"],
+    ["claude-fable-5-1", "xhigh"],
+    ["claude-mythos-5-1", "xhigh"],
+    ["claude-opus-4-6", "high"],
+    ["claude-sonnet-4-6", "high"],
+  ])("%s xhigh support", (model, effort) => {
+    it("normalizes translated reasoning effort", async () => {
+      const up = await translated(model, { reasoning_effort: "xhigh" });
+      expect(up.output_config.effort).toBe(effort);
+    });
+
+    it("normalizes explicit Claude Code effort and preserves other output configuration", async () => {
+      const outputConfig = { effort: "xhigh", format: { type: "json_schema" } };
+      const { body, promise } = claudeCode(model, {
+        thinking: { type: "adaptive" },
+        output_config: outputConfig,
+      });
+      const up = await promise;
+      expect(up.output_config).toEqual({ ...outputConfig, effort });
+      expect(body.output_config).toBe(outputConfig);
+      expect(outputConfig.effort).toBe("xhigh");
+    });
+  });
+
+  it("preserves the derived xhigh effort when Claude Code sends a legacy Opus 4.8 budget", async () => {
+    const up = await claudeCode("claude-opus-4-8", {
+      thinking: { type: "enabled", budget_tokens: 32768 },
+    }).promise;
+    expect(up.thinking).toEqual({ type: "adaptive" });
+    expect(up.output_config.effort).toBe("xhigh");
+  });
+
   it("(b2) translated Haiku 4.5 reasoning_effort high → enabled + numeric budget, no effort", async () => {
     const up = await translated("claude-haiku-4-5", { reasoning_effort: "high" });
     expect(up.thinking.type).toBe("enabled");

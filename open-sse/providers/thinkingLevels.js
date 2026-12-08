@@ -10,7 +10,7 @@ const L = {
   onOff: ["none", "thinking"], // zai (binary), minimax (adaptive)
   openai: ["none", "minimal", "low", "medium", "high", "xhigh"], // GPT-5.x / o-series (no "max")
   levelMax: ["none", "low", "medium", "high", "max"], // claude-adaptive, kimi
-  budgetX: ["none", "low", "medium", "high", "xhigh", "max"], // claude-budget
+  levelMaxX: ["none", "low", "medium", "high", "xhigh", "max"], // claude-budget and verified claude-adaptive
   gemini: ["minimal", "low", "medium", "high"], // gemini-3 thinkingLevel (no disable)
   hiMax: ["none", "high", "max"], // deepseek (low/med→high, xhigh→max)
 };
@@ -19,7 +19,7 @@ const L = {
 const FORMAT_LEVELS = {
   openai: L.openai,
   "claude-adaptive": L.levelMax,
-  "claude-budget": L.budgetX,
+  "claude-budget": L.levelMaxX,
   "gemini-level": L.gemini,
   "gemini-budget": L.base,
   zai: L.onOff,
@@ -79,7 +79,7 @@ export function getThinkingLevels(provider, model) {
       (!entry.provider || entry.provider === provider) && matchPattern(entry.pattern, model),
   );
   let levels = hit?.levels || FORMAT_LEVELS[caps.thinkingFormat] || L.base;
-  if (!hit && caps.thinkingFormat === "claude-adaptive" && caps.thinkingXhigh) levels = L.budgetX;
+  if (!hit && caps.thinkingFormat === "claude-adaptive" && caps.thinkingXhigh) levels = L.levelMaxX;
   if (!canTurnThinkingOff(provider, model)) levels = levels.filter((l) => l !== "none");
   return levels;
 }

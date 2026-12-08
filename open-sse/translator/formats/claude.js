@@ -261,6 +261,16 @@ export function normalizeClaudePassthrough(body, model = "", provider = "") {
   const official = isOfficialClaudeProvider(provider);
   const officialAdaptive = official && caps.thinkingEnabledRejected;
 
+  // Apply the same effort limit to explicit passthrough requests as to translations.
+  if (
+    official &&
+    caps.thinkingFormat === "claude-adaptive" &&
+    !caps.thinkingXhigh &&
+    body.output_config?.effort === "xhigh"
+  ) {
+    body.output_config = { ...body.output_config, effort: "high" };
+  }
+
   if (officialAdaptive) {
     // 2a. Models that turn thinking off via between_tools reject "disabled": send
     // between_tools alone (no display) and clamp effort to high (YAN-1040).
