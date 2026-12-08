@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Callout, Checkbox, Input, Modal, Select } from "@/shared/components";
 import { createBudget } from "@/shared/utils/createBudget.js";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -79,6 +79,10 @@ export default function ShareDialog({
   const [grantsError, setGrantsError] = useState("");
   const [grantsLoading, setGrantsLoading] = useState(false);
   const [revokingId, setRevokingId] = useState(null);
+  // Bumped by every list request and every revoke: only the latest request's
+  // response may replace the list, so a GET sent before a revoke can never
+  // bring the revoked row back.
+  const grantsSeq = useRef(0);
 
   const directoryOptions = useMemo(() => shareableWorkspaceOptions(workspaces), [workspaces]);
   const workspaceOptions = useMemo(
@@ -122,18 +126,20 @@ export default function ShareDialog({
 
   const connectionId = isOpen ? (connection?.id ?? null) : null;
   const loadGrants = useCallback(async (id, isCancelled = () => false) => {
+    const seq = ++grantsSeq.current;
+    const stale = () => isCancelled() || seq !== grantsSeq.current;
     setGrantsLoading(true);
     setGrantsError("");
     try {
       const list = await listConnectionGrants(id);
-      if (!isCancelled()) setGrants(list);
+      if (!stale()) setGrants(list);
     } catch (err) {
-      if (!isCancelled()) {
+      if (!stale()) {
         setGrants([]);
         setGrantsError(err?.message || "Could not load who has access.");
       }
     } finally {
-      if (!isCancelled()) setGrantsLoading(false);
+      if (!stale()) setGrantsLoading(false);
     }
   }, []);
 
@@ -151,6 +157,8 @@ export default function ShareDialog({
 
   const revoke = async (grant) => {
     if (revokingId) return;
+    grantsSeq.current += 1; // drop any list response sent before this revoke
+    setGrantsLoading(false);
     setRevokingId(grant.id);
     setGrantsError("");
     try {

@@ -92,6 +92,9 @@ it("wires the list and revoke calls into the Share dialog", () => {
   expect(text).toContain("listConnectionGrants(id)");
   expect(text).toContain("revokeConnectionGrant(connection.id, grant.id)");
   expect(text).toContain('aria-label="Shared with"');
+  // A list response sent before a revoke never replaces the list.
+  expect(text).toContain("seq !== grantsSeq.current");
+  expect(text).toMatch(/if \(revokingId\) return;\s+grantsSeq\.current \+= 1;/);
   // No budget retry or "keep share" while a revoke is in flight.
   expect(text).toMatch(/const submitDisabled =\s+submitting \|\|\s+Boolean\(revokingId\)/);
   expect(text).toContain("disabled={submitting || Boolean(revokingId)}");
