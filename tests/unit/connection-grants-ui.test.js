@@ -92,6 +92,9 @@ it("wires the list and revoke calls into the Share dialog", () => {
   expect(text).toContain("listConnectionGrants(id)");
   expect(text).toContain("revokeConnectionGrant(connection.id, grant.id)");
   expect(text).toContain('aria-label="Shared with"');
+  // No budget retry or "keep share" while a revoke is in flight.
+  expect(text).toMatch(/const submitDisabled =\s+submitting \|\|\s+Boolean\(revokingId\)/);
+  expect(text).toContain("disabled={submitting || Boolean(revokingId)}");
   // Revoking the just-created grant clears the partial-share (budget) state.
   expect(text).toMatch(
     /grant\.id === createdGrantId\) \{\s+setCreatedGrantId\(null\);\s+setGrantDone\(false\);/,

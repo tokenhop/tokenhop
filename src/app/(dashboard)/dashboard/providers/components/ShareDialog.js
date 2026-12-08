@@ -235,8 +235,10 @@ export default function ShareDialog({
   const noWorkspace = directoryOptions.length === 0;
   const shared = Boolean(createdGrantId) || grantDone;
   const wantsBudgetNow = budgetUsd.trim() !== "";
+  // A revoke in flight may target the grant a budget retry would use.
   const submitDisabled =
     submitting ||
+    Boolean(revokingId) ||
     grantDone ||
     (Boolean(createdGrantId) && !wantsBudgetNow) ||
     workspaceOptions.length === 0 ||
@@ -361,7 +363,11 @@ export default function ShareDialog({
             Cancel
           </Button>
           {shared && (
-            <Button variant="secondary" onClick={finish} disabled={submitting}>
+            <Button
+              variant="secondary"
+              onClick={finish}
+              disabled={submitting || Boolean(revokingId)}
+            >
               Keep share without budget
             </Button>
           )}
