@@ -441,7 +441,19 @@ describe("quota lock release on a positive poll", () => {
     expect(after["modelLockMeta_gpt-5"] ?? null).toBeNull();
   });
 
-  it("clearQuotaOwnedLocks (reset-credit spend) clears only quota-owned locks", async () => {
+  it.each([
+    {
+      shape: "session and weekly",
+      quotas: {
+        session: { used: 0, total: 100, windowMinutes: 300 },
+        weekly: { used: 0, total: 100, windowMinutes: 10080 },
+      },
+    },
+    {
+      shape: "weekly-only primary",
+      quotas: { session: { used: 0, total: 100, windowMinutes: 10080 } },
+    },
+  ])("clears only restored allowance locks after a reset with $shape", async ({ quotas }) => {
     const conn = await codexConn();
     await auth.markAccountUnavailable(
       conn.id,
@@ -451,11 +463,27 @@ describe("quota lock release on a positive poll", () => {
       "gpt-5",
       Date.now() + 5 * 3_600_000,
     );
+    const spark = "gpt-5.3-codex-spark";
+    await auth.markAccountUnavailable(
+      conn.id,
+      429,
+      "usage limit reached",
+      "codex",
+      spark,
+      Date.now() + 5 * 3_600_000,
+    );
     await auth.markAccountUnavailable(conn.id, 503, "Service unavailable", "codex", "gpt-4o");
-    await release.clearQuotaOwnedLocks(conn.id, { before: Date.now() + 1 });
+    const locked = await row(conn.id);
+    await sync.releaseCodexResetLocks(
+      conn.id,
+      { quotas: { ...quotas, spark_session: { used: 100, total: 100 } } },
+      Date.now() + 1,
+    );
     const after = await row(conn.id);
     expect(after["modelLock_gpt-5"] ?? null).toBeNull();
     expect(after["modelLockMeta_gpt-5"] ?? null).toBeNull();
+    expect(after[`modelLock_${spark}`]).toBe(locked[`modelLock_${spark}`]);
+    expect(after[`modelLockMeta_${spark}`]).toEqual(locked[`modelLockMeta_${spark}`]);
     expect(after["modelLock_gpt-4o"]).toBeTruthy();
     expect(after.testStatus).toBe("unavailable");
   });
@@ -473,7 +501,17 @@ describe("quota lock release on a positive poll", () => {
     );
     const locked = await row(conn.id);
     expect(locked["modelLockMeta_gpt-5"].lockedAt).toBeGreaterThan(spendStartedAt);
-    const { released } = await release.clearQuotaOwnedLocks(conn.id, { before: spendStartedAt });
+    const { released } = await release.clearQuotaOwnedLocks(conn.id, {
+      before: spendStartedAt,
+      windows: [
+        { kind: "5h", usedFraction: 0 },
+        { kind: "7d", usedFraction: 0 },
+      ],
+      readings: new Map([
+        ["session", 0],
+        ["weekly", 0],
+      ]),
+    });
     expect(released).toEqual([]);
     const after = await row(conn.id);
     expect(after["modelLock_gpt-5"]).toBe(locked["modelLock_gpt-5"]);

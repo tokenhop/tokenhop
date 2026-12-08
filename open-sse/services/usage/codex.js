@@ -46,10 +46,8 @@ function getCodexRateLimitBody(snapshot) {
 }
 
 function formatCodexWindow(window) {
-  const used = Math.max(
-    0,
-    Math.min(100, toFiniteNumber(window?.used_percent ?? window?.percent_used, 0)),
-  );
+  const reported = toFiniteNumber(window?.used_percent ?? window?.percent_used, null);
+  const used = reported === null ? null : Math.max(0, Math.min(100, reported));
   const limitWindowSeconds = toFiniteNumber(window?.limit_window_seconds, null);
   const windowMinutes =
     limitWindowSeconds !== null
@@ -58,7 +56,7 @@ function formatCodexWindow(window) {
   return {
     used,
     total: 100,
-    remaining: Math.max(0, 100 - used),
+    remaining: used === null ? null : 100 - used,
     windowMinutes,
     resetAt: parseResetTime(window?.reset_at ?? window?.resets_at ?? window?.resetAt ?? null),
     unlimited: false,
@@ -136,12 +134,13 @@ function getCodexSparkRateLimit(data) {
   );
 }
 
-export async function getCodexUsage(accessToken, proxyOptions = null) {
+export async function getCodexUsage(accessToken, proxyOptions = null, { signal } = {}) {
   try {
     const response = await proxyAwareFetch(
       CODEX_CONFIG.usageUrl,
       {
         method: "GET",
+        signal,
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/json",

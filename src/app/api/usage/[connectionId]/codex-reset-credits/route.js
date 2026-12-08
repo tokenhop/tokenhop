@@ -7,10 +7,11 @@ import {
   consumeCodexRateLimitResetCredit,
   getCodexRateLimitResetCredits,
 } from "open-sse/services/usage.js";
+import { getCodexUsage } from "open-sse/services/usage/codex.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { proxyOptionsFromConfig } from "@/lib/network/proxyOptions";
 import { refreshAndUpdateCredentials } from "../route.js";
-import { clearQuotaOwnedLocks } from "@/sse/services/quotaLockRelease.js";
+import { releaseCodexResetLocks } from "@/sse/services/quotaSnapshotSync.js";
 
 const AUTH_EXPIRED_PATTERNS = ["expired", "authentication", "unauthorized", "401", "re-authorize"];
 
@@ -191,13 +192,16 @@ export async function POST(request, { params }) {
       }
     }
 
-    // YAN-1048: a spent credit resets the windows, so quota-reset locks written
-    // before the spend are stale. Never fails the response.
+    // Consume reports a window count. A fresh usage response tells us which
+    // main allowances have headroom. A failed probe leaves cooldowns in place.
     if (consumeResult?.ok) {
       try {
-        await clearQuotaOwnedLocks(connection.id, { before: spendStartedAt });
+        const usage = await getCodexUsage(connection.accessToken, proxyOptions, {
+          signal: AbortSignal.timeout(5000),
+        });
+        await releaseCodexResetLocks(connection.id, usage, spendStartedAt);
       } catch (clearError) {
-        console.warn(`[Codex Reset Credits] lock clear failed: ${clearError.message}`);
+        console.warn(`[Codex Reset Credits] post-reset quota check failed: ${clearError.message}`);
       }
     }
 

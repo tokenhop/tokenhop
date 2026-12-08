@@ -62,8 +62,8 @@ function modelTokens(model) {
 }
 
 /** Every window the provider defines for this model is present in the poll. */
-function pollCoversModel(provider, model, windows, readings) {
-  for (const key of REQUIRED_RAW_KEYS[provider] ?? []) {
+function pollCoversModel(provider, model, windows, readings, requiredRawKeys) {
+  for (const key of requiredRawKeys) {
     const used = readings?.get(key);
     if (!Number.isFinite(used) || !(used < 1)) return false;
   }
@@ -84,7 +84,7 @@ function pollCoversModel(provider, model, windows, readings) {
  * - no window: every window the provider defines for the locked model must be
  *   present (pollCoversModel), and every applicable window below 100%.
  */
-function pollShowsHeadroom(meta, lockKey, windows, readings, provider) {
+function pollShowsHeadroom(meta, lockKey, windows, readings, provider, requiredRawKeys) {
   if (meta.window?.startsWith(QUOTA_KEY_WINDOW_PREFIX)) {
     const used = readings?.get(meta.window.slice(QUOTA_KEY_WINDOW_PREFIX.length));
     return Number.isFinite(used) && used < 1;
@@ -96,7 +96,7 @@ function pollShowsHeadroom(meta, lockKey, windows, readings, provider) {
     );
   }
   const model = lockModel(lockKey);
-  if (!pollCoversModel(provider, model, windows, readings)) return false;
+  if (!pollCoversModel(provider, model, windows, readings, requiredRawKeys)) return false;
   const binding = getHeadroom(provider, { windows }, model);
   return binding.source !== "static" && binding.headroom > 0;
 }
@@ -107,9 +107,16 @@ function pollShowsHeadroom(meta, lockKey, windows, readings, provider) {
  * @param {Array<{kind: string, usedFraction: number}>} windows this poll's windows
  * @param {number|undefined} probeStartedAt epoch ms when the poll's fetch started
  * @param {Map<string, number|null>} [readings] raw usage quota key → used fraction
+ * @param {string[]} [requiredRawKeys] main quota keys required when the lock names no window
  * @returns {Array<{ lockKey: string, metaKey: string, generation: number }>}
  */
-export function planQuotaLockRelease(connection, windows, probeStartedAt, readings = new Map()) {
+export function planQuotaLockRelease(
+  connection,
+  windows,
+  probeStartedAt,
+  readings = new Map(),
+  requiredRawKeys = REQUIRED_RAW_KEYS[connection?.provider] ?? [],
+) {
   if (!connection || !Number.isFinite(probeStartedAt) || !Array.isArray(windows)) return [];
   const plan = [];
   for (const [metaKey, meta] of Object.entries(connection)) {
@@ -118,7 +125,8 @@ export function planQuotaLockRelease(connection, windows, probeStartedAt, readin
     if (!lockIsSet(connection, lockKey)) continue;
     // A poll already in flight when the lock was written proves nothing.
     if (!(probeStartedAt > meta.lockedAt)) continue;
-    if (!pollShowsHeadroom(meta, lockKey, windows, readings, connection.provider)) continue;
+    if (!pollShowsHeadroom(meta, lockKey, windows, readings, connection.provider, requiredRawKeys))
+      continue;
     plan.push({ lockKey, metaKey, generation: meta.generation });
   }
   return plan;
@@ -212,30 +220,26 @@ export async function releaseQuotaLocksFromPoll({
 }
 
 /**
- * Clear every quota-owned lock written before `before` (e.g. after a Codex
- * reset-credit spend). Locks without quota metadata stay.
+ * Clear pre-spend locks whose main Codex allowances show headroom after a reset.
+ * The caller supplies readings from the main allowances only.
  * @param {string} connectionId
- * @param {{ before?: number }} [opts]
+ * @param {{ before: number, windows: Array<{kind: string, usedFraction: number}>, readings: Map<string, number|null> }} opts
  * @returns {Promise<{ released: string[] }>}
  */
-export async function clearQuotaOwnedLocks(connectionId, { before = Date.now() } = {}) {
-  if (!connectionId) return { released: [] };
-  let released = [];
-  const { applied } = await mutateProviderConnectionUnscoped(connectionId, (live) => {
-    const patch = {};
-    released = [];
-    for (const [metaKey, meta] of Object.entries(live)) {
-      if (!metaKey.startsWith(MODEL_LOCK_META_PREFIX)) continue;
-      if (isQuotaLockMeta(meta) && !(meta.lockedAt < before)) continue;
-      const lockKey = getModelLockKeyForMeta(metaKey);
-      patch[metaKey] = null;
-      if (isQuotaLockMeta(meta) && lockIsSet(live, lockKey)) {
-        patch[lockKey] = null;
-        released.push(lockKey);
-      }
-    }
-    if (Object.keys(patch).length === 0) return null;
-    return withHealthReset(live, released, patch);
-  });
-  return { released: applied ? released : [] };
+export async function clearQuotaOwnedLocks(connectionId, { before, windows, readings }) {
+  if (!connectionId || windows.length === 0) return { released: [] };
+  const connection = await getProviderConnectionByIdUnscoped(connectionId);
+  if (connection?.provider !== "codex") return { released: [] };
+  // Weekly-only accounts report the week as the primary window under "session".
+  // A short primary or a reported secondary with unknown usage still needs both readings.
+  const weeklyOnly =
+    readings.has("session") &&
+    !readings.has("weekly") &&
+    windows.length === 1 &&
+    windows[0].kind === "7d";
+  const requiredRawKeys = weeklyOnly ? ["session"] : REQUIRED_RAW_KEYS.codex;
+  const plan = planQuotaLockRelease(connection, windows, before, readings, requiredRawKeys).filter(
+    ({ lockKey, metaKey }) => lockKey !== MODEL_LOCK_ALL || connection[metaKey].window,
+  );
+  return applyQuotaLockRelease(connectionId, plan);
 }

@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/index.js";
 import { recordQuotaHistorySamplesUnscoped } from "@/lib/db/repos/quotaHistoryRepo.js";
 import { releaseExactQuotaBlocks } from "./antigravityQuota.js";
-import { releaseQuotaLocksFromPoll } from "./quotaLockRelease.js";
+import { clearQuotaOwnedLocks, releaseQuotaLocksFromPoll } from "./quotaLockRelease.js";
 
 export { getSnapshot };
 
@@ -342,6 +342,25 @@ function quotaReadings(usage) {
     readings.set(quotaKey, usedFractionFor(quota));
   }
   return readings;
+}
+
+/** A banked reset covers the main rate limit. Use a fresh probe to identify usable windows. */
+export async function releaseCodexResetLocks(connectionId, usage, before) {
+  if (usage.limitReached === true) return;
+  const readings = new Map();
+  const byKind = new Map();
+  for (const key of ["session", "weekly"]) {
+    if (!Object.hasOwn(usage.quotas ?? {}, key)) continue;
+    const quota = usage.quotas[key];
+    const usedFraction = usedFractionFor(quota);
+    readings.set(key, usedFraction);
+    if (usedFraction === null) continue;
+    const kind = kindForName("codex", key, quota);
+    byKind.set(kind, Math.max(byKind.get(kind) ?? 0, usedFraction));
+  }
+  if (byKind.size === 0) return;
+  const windows = Array.from(byKind, ([kind, usedFraction]) => ({ kind, usedFraction }));
+  await clearQuotaOwnedLocks(connectionId, { before, windows, readings });
 }
 
 /** Probe-only: free quota-reset locks / Antigravity cache blocks this poll disproves. Never throws. */
