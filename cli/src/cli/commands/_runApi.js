@@ -25,8 +25,12 @@ function parseArgs(argv, allowed = []) {
   return opts;
 }
 
+const TARGET_NOT_MEMBER =
+  "That user is not an active member of the workspace. Add them to the workspace first, or pick another --user.";
+
 function describeError(res, port = 20128) {
   const message = typeof res.error === "string" ? res.error : res.error?.message;
+  if (res.code === "target_not_member") return TARGET_NOT_MEMBER;
   // A codeless 404 is the hidden-route answer; coded 404s (not_found) are real misses.
   if (res.statusCode === 404 && !res.code) {
     return "multi-user is not enabled on this server (TOKENHOP_MULTI_USER=on)";

@@ -331,7 +331,7 @@ describe("delegated user key (owner CLI keys create --user)", () => {
     });
     await expect(
       createApiKey(ownerCtx, tenancy.shared.id, { type: "user", name: "x", userId: outsider.id }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    ).rejects.toMatchObject({ code: "NOT_FOUND", reason: "target_not_member" });
     await expect(
       createApiKey(tenancy.b.ctx, tenancy.shared.id, {
         type: "user",

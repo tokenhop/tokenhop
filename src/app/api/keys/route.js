@@ -45,6 +45,10 @@ function fail(error, legacyMessage, hashed) {
               503: "Key storage unavailable",
             }[status]
           : "Failed to process request",
+        // YAN-1099: only allow-listed reasons leave the server.
+        ...(status === 404 && error?.reason === "target_not_member"
+          ? { code: "target_not_member" }
+          : {}),
       },
       { status: status ?? 500, headers: NO_STORE },
     );

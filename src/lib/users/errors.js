@@ -4,11 +4,14 @@ export class TenancyError extends Error {
   /**
    * @param {"INVALID"|"NOT_FOUND"|"EMAIL_TAKEN"|"USERNAME_TAKEN"|"IDENTITY_TAKEN"|"MEMBERSHIP_EXISTS"|"OWNER_EXISTS"|"OWNER_IMMUTABLE"|"LAST_MANAGER"|"PERSONAL_WORKSPACE"|"SINGLE_USER_MODE"|"PREFIX_TAKEN"} code
    * @param {string} message
+   * @param {{ reason?: string }} [options] `reason` is a stable machine code a
+   *   route may expose so clients can tell this miss from a hidden route.
    */
-  constructor(code, message) {
+  constructor(code, message, options = {}) {
     super(message);
     this.name = "TenancyError";
     this.code = code;
+    if (options.reason) this.reason = options.reason;
   }
 }
 

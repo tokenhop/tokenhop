@@ -188,9 +188,15 @@ export async function createApiKey(ctx, workspaceId, options = {}) {
       throw new TenancyError("FORBIDDEN", "Cannot create a key for another user");
     }
     const target = db.get(`SELECT id FROM users WHERE id = ? AND status = 'active'`, [keyUser]);
-    if (!target || (delegated && !membershipRole(db, workspaceId, keyUser))) {
-      throw new TenancyError("NOT_FOUND", "User not found");
+    // YAN-1099: a delegated miss is coded so the CLI does not read it as the
+    // hidden-route 404 ("multi-user is not enabled"). Only owners/admins with
+    // live manage rights get this far, so the code reveals nothing new.
+    if (delegated && (!target || !membershipRole(db, workspaceId, keyUser))) {
+      throw new TenancyError("NOT_FOUND", "User is not an active member of this workspace", {
+        reason: "target_not_member",
+      });
     }
+    if (!target) throw new TenancyError("NOT_FOUND", "User not found");
   }
   checkTarget(access);
   const { hashKid: kid, hashKey } = await getApiKeyHashKey(db);
