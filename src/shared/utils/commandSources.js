@@ -141,7 +141,17 @@ function modelCommands({ models } = {}) {
   });
 }
 
-function actionCommands() {
+// `cap` mirrors the capability the action's endpoint requires in
+// src/lib/auth/routePolicy.js. Hidden only with an active multi-user view;
+// inactive keeps the legacy list. Cosmetic: the server still enforces.
+function actionCommands({ view } = {}) {
+  const list = ACTIONS.filter((action) => !view?.active || !action.cap || view.can(action.cap));
+  return list.map(({ cap: _cap, ...action }) => action);
+}
+
+const ACTIONS = Object.freeze(buildActions());
+
+function buildActions() {
   return [
     {
       id: "action:copy-endpoint",
@@ -154,6 +164,7 @@ function actionCommands() {
     },
     {
       id: "action:add-provider",
+      cap: "workspace.connections.manage",
       group: "Actions",
       label: "Add provider",
       hint: "Providers",
@@ -163,6 +174,7 @@ function actionCommands() {
     },
     {
       id: "action:new-combo",
+      cap: "workspace.combos.manage",
       group: "Actions",
       label: "Create combo",
       hint: "Combos",
@@ -172,6 +184,7 @@ function actionCommands() {
     },
     {
       id: "action:new-key",
+      cap: "workspace.keys.create",
       group: "Actions",
       label: "Create API key",
       hint: "Endpoint",
@@ -181,6 +194,7 @@ function actionCommands() {
     },
     {
       id: "action:test-providers",
+      cap: "workspace.connections.use",
       group: "Actions",
       label: "Test all providers",
       hint: "Providers",
@@ -190,6 +204,7 @@ function actionCommands() {
     },
     {
       id: "action:refresh-quota",
+      cap: "workspace.usage.read",
       group: "Actions",
       label: "Refresh quota",
       hint: "Quota",
@@ -199,6 +214,7 @@ function actionCommands() {
     },
     {
       id: "action:open-request-log",
+      cap: "workspace.usage.read",
       group: "Actions",
       label: "Open request log",
       hint: "Usage",
@@ -208,6 +224,7 @@ function actionCommands() {
     },
     {
       id: "action:toggle-tunnel",
+      cap: "instance.hostOps",
       group: "Actions",
       label: "Cloudflare tunnel",
       hint: "Starts or stops the tunnel",
@@ -217,6 +234,7 @@ function actionCommands() {
     },
     {
       id: "action:clear-console",
+      cap: "instance.hostOps",
       group: "Actions",
       label: "Clear console log",
       hint: "Console log",

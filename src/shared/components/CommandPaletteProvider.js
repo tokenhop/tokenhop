@@ -267,10 +267,16 @@ export function CommandPaletteProvider({ children }) {
     return cancel;
   }, []);
 
+  // Tunnel status is instance-only (GET /api/tunnel/status needs
+  // instance.hostOps): skip the preload for members so opening the palette
+  // never fires a forbidden request (YAN-1064).
+  // Wait for auth so a member never fires it before their view resolves.
+  const canReadTunnel = authLoaded && (!view.active || view.can("instance.hostOps"));
   useEffect(() => {
     if (!open) return;
-    let active = true;
     setTunnelEnabled(null);
+    if (!canReadTunnel) return;
+    let active = true;
     ensurePaletteVerbs()
       .then(({ readTunnelEnabled }) => readTunnelEnabled())
       .then((enabled) => {
@@ -280,7 +286,7 @@ export function CommandPaletteProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, canReadTunnel]);
 
   const openPalette = useCallback(() => {
     // Already open: the [open] effect won't re-run, so don't reset its lists.

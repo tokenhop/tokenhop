@@ -99,6 +99,38 @@ describe("palette capabilities", () => {
     }
   });
 
+  // YAN-1064: actions follow the capability their endpoint requires.
+  const INSTANCE_ACTIONS = ["action:toggle-tunnel", "action:clear-console"];
+  const actionIds = (context) => pageIds(__test.actionCommands(context));
+
+  it("member actions hide instance-only verbs but keep workspace verbs they can run", () => {
+    const ids = actionIds(contextFor("user"));
+    for (const id of INSTANCE_ACTIONS) expect(ids).not.toContain(id);
+    for (const id of ["action:test-providers", "action:refresh-quota", "action:new-key"]) {
+      expect(ids).toContain(id);
+    }
+    expect(ids).toContain("action:sign-out");
+  });
+
+  it("shared-workspace member actions drop manage verbs; viewer drops use verbs", () => {
+    const member = actionIds(contextFor("user", "member"));
+    expect(member).not.toContain("action:add-provider");
+    expect(member).not.toContain("action:new-combo");
+    expect(member).toContain("action:test-providers");
+    const viewer = actionIds(contextFor("user", "viewer"));
+    expect(viewer).not.toContain("action:test-providers");
+    expect(viewer).not.toContain("action:new-key");
+    expect(viewer).toContain("action:refresh-quota");
+    expect(viewer).toContain("action:open-request-log");
+  });
+
+  it("admin actions equal the legacy list, with no cap field leaking out", () => {
+    const legacy = __test.actionCommands();
+    expect(__test.actionCommands(contextFor("admin"))).toEqual(legacy);
+    expect(pageIds(legacy)).toEqual(expect.arrayContaining(INSTANCE_ACTIONS));
+    for (const command of legacy) expect(command).not.toHaveProperty("cap");
+  });
+
   it("inactive output is identical, even with switch gates and a denying can", async () => {
     const legacy = await collectCommands();
     for (const authStatus of [{}, { ...status("user"), multiUserActive: false }]) {
@@ -134,6 +166,19 @@ describe("palette provider effects", () => {
     expect(resets[0]).toContain("setActiveId(null)");
     expect(resets[0]).toContain("}, [open]);");
     expect(resets[0]).not.toContain("collectCommands");
+  });
+
+  it("preloads tunnel status only after auth, and only with instance.hostOps", () => {
+    expect(source).toContain(
+      'const canReadTunnel = authLoaded && (!view.active || view.can("instance.hostOps"));',
+    );
+    const preload = effectWith("readTunnelEnabled()");
+    expect(preload).toHaveLength(1);
+    expect(preload[0]).toContain("if (!canReadTunnel) return;");
+    expect(preload[0].indexOf("if (!canReadTunnel) return;")).toBeLessThan(
+      preload[0].indexOf("ensurePaletteVerbs()"),
+    );
+    expect(preload[0]).toContain("}, [open, canReadTunnel]);");
   });
 
   it("builds commands only after auth and shell gates resolve", () => {
