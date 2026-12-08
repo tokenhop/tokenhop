@@ -429,6 +429,69 @@ describe("hashed instance transfer (format v2)", () => {
     expect(tableDump()).toBe(before);
   });
 
+  // YAN-1015: preflight is the only hashed-snapshot validator. Each case
+  // breaks exactly one rule, and the message pins the branch that fired, so a
+  // code can't pass by an earlier check failing first.
+  it("pins one transfer code per single-fault reference and combo error", async () => {
+    // Switch on: off, the format check rejects any scoped combo first.
+    const { isMultiUserEnabled } = await import("@/lib/users/featureSwitch.js");
+    isMultiUserEnabled.mockImplementation(async () => true);
+    try {
+      await pinSingleFaultCodes();
+    } finally {
+      isMultiUserEnabled.mockImplementation(async () => false);
+    }
+  });
+
+  async function pinSingleFaultCodes() {
+    await dbApi.createComboUnscoped({ name: "pinned", models: ["openai/gpt-4o"] });
+    const extraCombo = (s, patch) => s.combos.push({ ...structuredClone(s.combos[0]), ...patch });
+    const cases = [
+      [(s) => (s.apiKeys[0].userId = "ghost"), "TRANSFER_REF_INVALID", "unknown user"],
+      [(s) => (s.apiKeys[0].createdByUserId = "ghost"), "TRANSFER_REF_INVALID", "unknown creator"],
+      [
+        (s) => extraCombo(s, { name: "other" }),
+        "TRANSFER_STATE_INVALID",
+        "duplicate combo id in snapshot",
+      ],
+      [
+        (s) => extraCombo(s, { id: "combo-dup-name" }),
+        "TRANSFER_STATE_INVALID",
+        "duplicate combo name in workspace",
+      ],
+      [
+        (s) => (s.combos[0].workspaceId = "ghost-ws"),
+        "TRANSFER_REF_INVALID",
+        "combo references an unknown workspace",
+      ],
+      [
+        (s) => (s.combos[0].createdByUserId = "ghost"),
+        "TRANSFER_REF_INVALID",
+        "combo references an unknown creator",
+      ],
+      [
+        (s) => (s.combos[0].sortOrder = 1.5),
+        "TRANSFER_STATE_INVALID",
+        "combo sortOrder must be an integer or null",
+      ],
+      [
+        (s) => (s.combos[0].models = "openai/gpt-4o"),
+        "TRANSFER_STATE_INVALID",
+        "combo models must be an array",
+      ],
+    ];
+    for (const [mutate, code, message] of cases) {
+      const snapshot = await dbApi.exportDb();
+      expect(snapshot.combos).toHaveLength(1);
+      mutate(snapshot);
+      const before = tableDump();
+      const err = await dbApi.importDb(snapshot, { masterKey: MASTER }).catch((e) => e);
+      expect(err).toMatchObject({ name: "TransferError", code });
+      expect(err.message).toContain(message);
+      expect(tableDump()).toBe(before);
+    }
+  }
+
   it("roundtrips live video jobs with full provenance", async () => {
     db.exec(
       `CREATE TABLE gatewayVideoJobs(workspaceId TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE, jobId TEXT NOT NULL, provider TEXT NOT NULL, connectionId TEXT NOT NULL, modelId TEXT NOT NULL, createdAt TEXT NOT NULL, PRIMARY KEY (workspaceId, provider, jobId))`,
