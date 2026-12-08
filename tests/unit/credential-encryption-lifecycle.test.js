@@ -37,7 +37,9 @@ function collectChildResult(child) {
     child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
     child.once("error", reject);
     // A child can exit while output is still buffered in its pipes.
-    child.once("close", (exitCode, signal) => resolve({ exitCode, signal, out: stdout + stderr }));
+    child.once("close", (exitCode, signal) =>
+      resolve({ exitCode, signal, out: stdout + stderr, stderr }),
+    );
   });
 }
 
@@ -557,11 +559,19 @@ db.close();
   }
 
   it("kill at the activation-commit-before-VACUUM boundary: restart finishes cleanup before readiness", async () => {
+    // The child reopens the fixture from disk. Finish the parent's queued write before spawning.
+    db.flushSync();
     const first = await childRun({ crashAt: "commit-before-cleanup" });
-    expect(first).toMatchObject({ exitCode: null, signal: "SIGKILL" });
+    expect(first, first.stderr || "Crash child produced no stderr").toMatchObject({
+      exitCode: null,
+      signal: "SIGKILL",
+    });
     // Recovery run without a crash boundary must finish cleanup and be ready.
     const second = await childRun({});
-    expect(second).toMatchObject({ exitCode: 0, signal: null });
+    expect(second, second.stderr || "Recovery child produced no stderr").toMatchObject({
+      exitCode: 0,
+      signal: null,
+    });
     expect(second.out).toContain("STATUS=ready");
     // Independent reopen here verifies state and decryption.
     const reopened = await createSqlJsAdapter(path.join(tempDir, "act.sqlite"));
