@@ -2,7 +2,15 @@
 // budget's settled spend for BUDGET_SPENT_CACHE_TTL_MS instead of re-summing
 // usageHistory on every load. Values must equal the uncached spentFor result
 // (settled rows plus retention carry), and new settled usage shows after the TTL.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Pin the TTL before the modules below evaluate, so an inherited
+// BUDGET_SPENT_CACHE_TTL_MS (0 or a long value) can't change these tests.
+const TTL_ENV = vi.hoisted(() => {
+  const saved = process.env.BUDGET_SPENT_CACHE_TTL_MS;
+  process.env.BUDGET_SPENT_CACHE_TTL_MS = "5000";
+  return { saved };
+});
 import { getAdapter } from "@/lib/db/driver.js";
 import { clearSpentCache, withSpent } from "@/lib/users/budgetRoutes.js";
 import { spentFor } from "@/sse/services/budgetGuard.js";
@@ -64,9 +72,28 @@ describe("budgets GET spent cache (YAN-1991)", () => {
     vi.useRealTimers();
   });
 
-  it("has a short positive default TTL", () => {
-    expect(BUDGET_SPENT_CACHE_TTL_MS).toBeGreaterThan(0);
-    expect(BUDGET_SPENT_CACHE_TTL_MS).toBeLessThanOrEqual(30_000);
+  afterAll(() => {
+    if (TTL_ENV.saved === undefined) delete process.env.BUDGET_SPENT_CACHE_TTL_MS;
+    else process.env.BUDGET_SPENT_CACHE_TTL_MS = TTL_ENV.saved;
+  });
+
+  it("uses the pinned TTL here", () => {
+    expect(BUDGET_SPENT_CACHE_TTL_MS).toBe(5000);
+  });
+
+  it("defaults to 5 s with no override, and 0 disables it", async () => {
+    const read = async (value) => {
+      if (value === undefined) delete process.env.BUDGET_SPENT_CACHE_TTL_MS;
+      else process.env.BUDGET_SPENT_CACHE_TTL_MS = value;
+      vi.resetModules();
+      return (await import("open-sse/config/runtimeConfig.js")).BUDGET_SPENT_CACHE_TTL_MS;
+    };
+    try {
+      expect(await read(undefined)).toBe(5000);
+      expect(await read("0")).toBe(0);
+    } finally {
+      process.env.BUDGET_SPENT_CACHE_TTL_MS = "5000";
+    }
   });
 
   it("equals the uncached spentFor result, with settled and carry rows", async () => {
