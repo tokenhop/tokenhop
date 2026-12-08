@@ -722,12 +722,13 @@ async function handleSingleModelChat(
   const denied = authorizeGatewayTarget(gateway, { modelId: `${provider}/${model}` });
   if (denied) return denied;
 
-  // YAN-3215: a removed provider (e.g. cursor/..., cu/...) answers a clear 400
-  // naming its replacement; model-scoped so a combo advances past it.
+  // YAN-3215: a removed provider (e.g. cursor/..., cu/...) answers 410 Gone
+  // naming its replacement. 410 is model-scoped (isModelScopedError), so a
+  // saved combo advances to its next member instead of stopping here.
   const retired = retiredProviderMessage(provider);
   if (retired) {
     log.warn("CHAT", `Retired provider requested: ${provider}/${model}`);
-    const res = errorResponse(HTTP_STATUS.BAD_REQUEST, retired);
+    const res = errorResponse(410, retired);
     res.localError = true;
     return res;
   }

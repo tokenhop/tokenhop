@@ -16,6 +16,7 @@ import {
   updateSettings,
 } from "../../src/lib/db/index.js";
 import { handleChat } from "../../src/sse/handlers/chat.js";
+import { handleComboChat, isModelScopedError } from "../../open-sse/services/combo.js";
 import { getProviderCredentials } from "../../src/sse/services/auth.js";
 
 const chat = (model) =>
@@ -60,11 +61,11 @@ describe("retired provider table", () => {
 });
 
 describe("saved cursor connections and requests", () => {
-  it("answers cursor/... and cu/... with a 400 that names Grok CLI", async () => {
+  it("answers cursor/... and cu/... with a 410 that names Grok CLI", async () => {
     await updateSettings({ requireApiKey: false });
     for (const model of ["cursor/default", "cu/claude-4-sonnet"]) {
       const res = await chat(model);
-      expect(res.status, model).toBe(400);
+      expect(res.status, model).toBe(410);
       const message = (await res.json()).error.message;
       expect(message).toContain("Cursor IDE is no longer supported");
       expect(message).toContain("Grok CLI");
@@ -88,7 +89,7 @@ describe("saved cursor connections and requests", () => {
     expect(await getProviderCredentials("cursor")).toBeNull();
     expect(await getProviderCredentials("cu")).toBeNull();
     const res = await chat("cursor/default");
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(410);
     // Nothing deleted it.
     expect((await getProviderConnectionsUnscoped({ provider: "cursor" })).length).toBe(1);
   });
@@ -106,4 +107,22 @@ it("shows the retired-connection notice on the providers page", async () => {
   // Deleting is the user's choice, behind a confirm dialog.
   expect(notice).toContain("<ConfirmDialog");
   expect(notice).toContain('{ method: "DELETE" }');
+});
+
+it("lets a saved combo advance past a cursor member to the next one", async () => {
+  const msg = retiredProviderMessage("cu");
+  expect(isModelScopedError(410, msg)).toBe(true);
+  const tried = [];
+  const res = await handleComboChat({
+    body: {},
+    models: ["cu/default", "openai/gpt-4o"],
+    handleSingleModel: async (_body, model) => {
+      tried.push(model);
+      if (model === "cu/default") return chat(model);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+    log: { info: () => {}, warn: () => {}, debug: () => {} },
+  });
+  expect(tried).toEqual(["cu/default", "openai/gpt-4o"]);
+  expect(res.status).toBe(200);
 });
