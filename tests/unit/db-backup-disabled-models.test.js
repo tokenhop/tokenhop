@@ -31,7 +31,10 @@ describe("exportDb/importDb disabledModels (YAN-700)", () => {
 
     await dbApi.importDb(dump);
     expect(await map()).toEqual({ openai: ["gpt-4o", "gpt-4o-mini"], anthropic: ["claude-x"] });
-    expect(await dbApi.getDisabledByProviderUnscoped("openai")).toEqual(["gpt-4o", "gpt-4o-mini"]);
+    expect((await dbApi.getDisabledModelsUnscoped())["openai"] ?? []).toEqual([
+      "gpt-4o",
+      "gpt-4o-mini",
+    ]);
 
     await dbApi.disableModelsUnscoped("gemini", ["g"]);
     await dbApi.importDb(dump);

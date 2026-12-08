@@ -2,6 +2,7 @@
 // accounts use the verified SSO callback path instead.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const auth = vi.hoisted(() => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/users/session", () => ({ getPrincipal: auth.getPrincipal }));
@@ -32,7 +33,7 @@ beforeEach(async () => {
 
 async function tenancy() {
   const owner = await repo.createUserUnscoped({ email: "o@i.test", instanceRole: "owner" });
-  const shared = await repo.createSharedWorkspace(ctxOf(owner), { name: "S" });
+  const shared = await createSharedWorkspace(ctxOf(owner), { name: "S" });
   return { owner, shared };
 }
 

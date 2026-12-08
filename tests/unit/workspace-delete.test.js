@@ -6,6 +6,7 @@
 // same-transaction workspace.delete audit row (fixed strings/counts only).
 import { beforeEach, describe, expect, it } from "vitest";
 import { seedTenancy } from "../setup/tenancyHarness.js";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const NOW = new Date().toISOString();
 let repo;
@@ -172,7 +173,7 @@ describe("deleteWorkspaceGuardedUnscoped", () => {
 
   it("deletes content atomically; keeps other workspaces, usage history and audit", async () => {
     seedSharedContent(t.shared.id, t.b.personal);
-    const keep = await (await import("@/lib/db/index.js")).createSharedWorkspace(t.a.ctx, {
+    const keep = await createSharedWorkspace(t.a.ctx, {
       name: "Keep",
     });
     seedSharedContent(keep.id, keep.id);

@@ -14,12 +14,6 @@ export async function listIdentities(ctx) {
   ]);
 }
 
-export async function unlinkIdentity(ctx, id) {
-  assertCtx(ctx);
-  const db = await getAdapter();
-  return db.run(`DELETE FROM identities WHERE id = ? AND userId = ?`, [id, ctx.userId]).changes > 0;
-}
-
 /**
  * YAN-371: unlink one of the caller's SSO identities, refusing to remove the
  * last usable sign-in method. Check and delete run in one transaction so two

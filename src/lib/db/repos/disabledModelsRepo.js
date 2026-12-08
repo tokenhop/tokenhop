@@ -34,16 +34,6 @@ export async function getDisabledModels(ctx, workspaceId) {
   return out;
 }
 
-export async function getDisabledByProvider(ctx, workspaceId, providerAlias) {
-  const db = await getAdapter();
-  memberWorkspaceId(ctx, db, workspaceId);
-  const row = db.get(`SELECT value FROM kv WHERE scope = ? AND key = ?`, [
-    SCOPE,
-    wsKey(workspaceId, providerAlias),
-  ]);
-  return row ? parseJson(row.value, []) || [] : [];
-}
-
 // Atomic read-merge-write inside a transaction (no JS yield mid-transaction).
 export async function disableModels(ctx, workspaceId, providerAlias, ids) {
   if (!providerAlias || !Array.isArray(ids)) return;
@@ -94,12 +84,6 @@ export async function enableModels(ctx, workspaceId, providerAlias, ids) {
 export async function getDisabledModelsUnscoped() {
   const db = await getAdapter();
   return await makeKv(SCOPE, { workspaceId: defaultWorkspaceIdUnscoped(db) }).getAll();
-}
-
-export async function getDisabledByProviderUnscoped(providerAlias) {
-  const db = await getAdapter();
-  const kv = makeKv(SCOPE, { workspaceId: defaultWorkspaceIdUnscoped(db) });
-  return (await kv.get(providerAlias, [])) || [];
 }
 
 // Atomic read-merge-write inside a transaction (no JS yield mid-transaction).

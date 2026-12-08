@@ -311,13 +311,13 @@ describe("DB SQLite layer — public API parity", () => {
 
   it("disabledModels: add/remove per provider", async () => {
     await sqliteDb.disableModelsUnscoped("openai", ["gpt-3", "gpt-4"]);
-    expect(await sqliteDb.getDisabledByProviderUnscoped("openai")).toEqual(
+    expect((await sqliteDb.getDisabledModelsUnscoped())["openai"] ?? []).toEqual(
       expect.arrayContaining(["gpt-3", "gpt-4"]),
     );
     await sqliteDb.enableModelsUnscoped("openai", ["gpt-3"]);
-    expect(await sqliteDb.getDisabledByProviderUnscoped("openai")).toEqual(["gpt-4"]);
+    expect((await sqliteDb.getDisabledModelsUnscoped())["openai"] ?? []).toEqual(["gpt-4"]);
     await sqliteDb.enableModelsUnscoped("openai", []);
-    expect(await sqliteDb.getDisabledByProviderUnscoped("openai")).toEqual([]);
+    expect((await sqliteDb.getDisabledModelsUnscoped())["openai"] ?? []).toEqual([]);
   });
 
   it("usage: saveRequestUsageUnscoped + getUsageHistory + getUsageStats", async () => {

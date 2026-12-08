@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedTenancy } from "../setup/tenancyHarness.js";
 import { collectFilesText } from "../helpers/secretScan.js";
 import { assertIsolatedHome } from "../helpers/isolatedHome.js";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const savedEnv = process.env[ENV];
@@ -116,7 +117,7 @@ describe("connection creation in keyless encrypted workspaces", () => {
   });
 
   it("provisions a fresh DEK for a newly created shared workspace and a personal workspace", async () => {
-    const freshWs = (await db.createSharedWorkspace(t.a.ctx, { name: "Post-Activation" })).id;
+    const freshWs = (await createSharedWorkspace(t.a.ctx, { name: "Post-Activation" })).id;
     const ctx = ownerCtxFor(t.a, freshWs);
     expect(dekRow(freshWs)).toBeUndefined();
     expect(dekRow(t.a.personal)).toBeUndefined();
@@ -146,7 +147,7 @@ describe("connection creation in keyless encrypted workspaces", () => {
   });
 
   it("provisions a fresh DEK for dotted providerSpecificData secrets (clientSecret, cookie)", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Dotted-Secrets" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Dotted-Secrets" })).id;
     const ctx = ownerCtxFor(t.a, ws);
     expect(dekRow(ws)).toBeUndefined();
 
@@ -213,7 +214,7 @@ describe("connection creation in keyless encrypted workspaces", () => {
   });
 
   it("skips DEK creation for secretless connections, then provisions when a secret arrives via re-login upsert", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Secretless" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Secretless" })).id;
     const ctx = ownerCtxFor(t.a, ws);
 
     const empty = await db.createConnection(ctx, ws, {
@@ -237,7 +238,7 @@ describe("connection creation in keyless encrypted workspaces", () => {
   });
 
   it("never leaves a DEK behind on rejected writes or rolled-back transactions", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Rollback" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Rollback" })).id;
     const ctx = ownerCtxFor(t.a, ws);
 
     // Non-member workspace and undefined workspaceId → NOT_FOUND, no DEK, and
@@ -336,7 +337,7 @@ describe("workspace import into keyless encrypted workspaces", () => {
 
   it("provisions a fresh DEK on secret-bearing import (connections and nodes) and round-trips", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Import-Target" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Import-Target" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     const node = await db.createNode(ctx, src, {
@@ -368,13 +369,13 @@ describe("workspace import into keyless encrypted workspaces", () => {
 
     const [loadedConn] = await db.listConnections(ctx, dst);
     expect(loadedConn.apiKey).toBe("sk-src-conn-secret");
-    const [loadedNode] = await db.listNodes(ctx, dst);
+    const loadedNode = await db.getNode(ctx, dstNodeRow.id);
     expect(loadedNode.apiKey).toBe("node-secret-val");
   });
 
   it("skips DEK provisioning for non-secret workspace imports", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Plain-Target" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Plain-Target" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     await db.createCombo(ctx, src, { name: "plain-combo", models: ["openai/gpt-4o"] });
@@ -390,7 +391,7 @@ describe("workspace import into keyless encrypted workspaces", () => {
 
   it("provisions a fresh DEK for a node-only secret import (without any connections)", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Node-Only-Dst" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Node-Only-Dst" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     const node = await db.createNode(ctx, src, {
@@ -415,12 +416,12 @@ describe("workspace import into keyless encrypted workspaces", () => {
     expect(dekRow(dst)).toBeTruthy();
     const dstNodeRow = a2.get(`SELECT * FROM providerNodes WHERE workspaceId = ?`, [dst]);
     expect(dstNodeRow.data).not.toContain("node-only-secret");
-    expect((await db.listNodes(ctx, dst))[0].apiKey).toBe("node-only-secret");
+    expect((await db.getNode(ctx, dstNodeRow.id)).apiKey).toBe("node-only-secret");
   });
 
   it("does not provision a DEK on conflicts, auth failure, or rolled-back import failure", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Conflict-Target" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Conflict-Target" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     await db.createConnection(ctx, src, apiKeyConn("imp"));
@@ -499,7 +500,7 @@ describe("workspace import into keyless encrypted workspaces", () => {
 
   it("fails closed with KEY_MISSING on import if destination already has encrypted rows with a deleted DEK", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Lost-DEK-Dst" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Lost-DEK-Dst" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     await db.createConnection(ctx, src, apiKeyConn("src-c"));
@@ -601,7 +602,7 @@ describe("provisioner guardrails and runtime confinement", () => {
     const now = new Date().toISOString();
 
     // 1. Encrypted providerNode with deleted DEK blocks create, import, and move provisioners.
-    const wsNode = (await db.createSharedWorkspace(t.a.ctx, { name: "Lost-Node" })).id;
+    const wsNode = (await createSharedWorkspace(t.a.ctx, { name: "Lost-Node" })).id;
     cs.ensureWorkspaceDekSync(a2, wsNode, mctx);
     const nodeData = cs.encodeCredentialRowSync(
       a2,
@@ -627,7 +628,7 @@ describe("provisioner guardrails and runtime confinement", () => {
     ).toThrow(code("KEY_MISSING"));
 
     // 2. Encrypted budgetWebhook with deleted DEK blocks create/import/move provisioners.
-    const wsHook = (await db.createSharedWorkspace(t.a.ctx, { name: "Lost-Hook" })).id;
+    const wsHook = (await createSharedWorkspace(t.a.ctx, { name: "Lost-Hook" })).id;
     cs.ensureWorkspaceDekSync(a2, wsHook, mctx);
     const hookData = cs.encodeCredentialRowSync(
       a2,
@@ -661,13 +662,13 @@ describe("provisioner guardrails and runtime confinement", () => {
     expect(() => cs.provisionConnectionCreateDekSync(a2, defaultWs, real)).toThrow(
       code("KEY_MISSING"),
     );
-    const cleanSibling = (await db.createSharedWorkspace(t.a.ctx, { name: "Clean-Sibling" })).id;
+    const cleanSibling = (await createSharedWorkspace(t.a.ctx, { name: "Clean-Sibling" })).id;
     expect(cs.provisionConnectionCreateDekSync(a2, cleanSibling, real).kid).toBe(
       dekRow(cleanSibling).kid,
     );
 
     // 4. Corrupt JSON blob or envelope-lookalike in a keyless workspace fails closed.
-    const wsCorrupt = (await db.createSharedWorkspace(t.a.ctx, { name: "Corrupt-Json" })).id;
+    const wsCorrupt = (await createSharedWorkspace(t.a.ctx, { name: "Corrupt-Json" })).id;
     a2.run(
       `INSERT INTO providerConnections(id, provider, authType, name, priority, isActive, data, createdAt, updatedAt, workspaceId, createdByUserId)
        VALUES('c-corrupt', 'openai', 'apikey', 'Bad', 1, 1, '{not-json', ?, ?, ?, ?)`,
@@ -677,7 +678,7 @@ describe("provisioner guardrails and runtime confinement", () => {
       code("KEY_MISSING"),
     );
 
-    const wsLookalike = (await db.createSharedWorkspace(t.a.ctx, { name: "Lookalike" })).id;
+    const wsLookalike = (await createSharedWorkspace(t.a.ctx, { name: "Lookalike" })).id;
     a2.run(
       `INSERT INTO providerConnections(id, provider, authType, name, priority, isActive, data, createdAt, updatedAt, workspaceId, createdByUserId)
        VALUES('c-look', 'openai', 'apikey', 'Look', 1, 1, ?, ?, ?, ?, ?)`,
@@ -695,7 +696,7 @@ describe("provisioner guardrails and runtime confinement", () => {
   });
 
   it("keeps ensureWorkspaceDekSync, direct encodeCredentialRowSync, updateConnection, and updateNode fail-closed", async () => {
-    const ws = (await db.createSharedWorkspace(t.a.ctx, { name: "Confined" })).id;
+    const ws = (await createSharedWorkspace(t.a.ctx, { name: "Confined" })).id;
     const ctx = ownerCtxFor(t.a, ws);
 
     // Create secretless connection & node so updateConnection / updateNode have a target row.
@@ -736,7 +737,7 @@ describe("provisioner guardrails and runtime confinement", () => {
 describe("legacy unencrypted install unchanged", () => {
   it("never writes workspaceKeys on createConnection or importWorkspace when encryption is off", async () => {
     const src = t.shared.id;
-    const dst = (await db.createSharedWorkspace(t.a.ctx, { name: "Legacy-Dst" })).id;
+    const dst = (await createSharedWorkspace(t.a.ctx, { name: "Legacy-Dst" })).id;
     const ctx = ownerCtxFor(t.a, src, dst);
 
     const created = await db.createConnection(ctx, src, apiKeyConn("legacy"));

@@ -1,5 +1,6 @@
 // YAN-360: SSO admission with a server-held invitationToken against real SQLite.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 const ENV = "TOKENHOP_MULTI_USER";
 const saved = { switch: process.env[ENV], email: process.env.TOKENHOP_OWNER_EMAIL };
@@ -32,7 +33,7 @@ const idp = (sub, extra = {}) => ({
 const inviteRow = (id) => adapter.get(`SELECT * FROM invitations WHERE id = ?`, [id]);
 const members = (id) =>
   adapter.all(`SELECT workspaceId, role, source FROM memberships WHERE userId = ?`, [id]);
-const shared = async (name) => (await db.createSharedWorkspace({ userId: owner.id }, { name })).id;
+const shared = async (name) => (await createSharedWorkspace({ userId: owner.id }, { name })).id;
 const mint = (workspaceId, opts = {}) =>
   db.createInvitation({ userId: owner.id }, { workspaceId, role: "member", ...opts });
 

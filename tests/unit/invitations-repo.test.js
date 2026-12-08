@@ -1,5 +1,6 @@
 // YAN-360 task 1.5: invitationsRepo mint/expiry/reuse/revoke/no-secrets.
 import { beforeEach, describe, expect, it } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 let repo;
 let db;
@@ -27,7 +28,7 @@ beforeEach(async () => {
 async function tenancy() {
   const owner = await repo.createUserUnscoped({ email: "o@i.test", instanceRole: "owner" });
   const other = await repo.createUserUnscoped({ email: "x@i.test", instanceRole: "user" });
-  const shared = await repo.createSharedWorkspace(ctxOf(owner), { name: "S" });
+  const shared = await createSharedWorkspace(ctxOf(owner), { name: "S" });
   return { owner, other, shared };
 }
 
@@ -87,7 +88,7 @@ describe("invitationsRepo", () => {
   it("manager of workspace A cannot mint into workspace B; no invitation inserted", async () => {
     const { shared } = await tenancy();
     const ownerB = await repo.createUserUnscoped({ email: "ob@i.test", instanceRole: "user" });
-    const sharedB = await repo.createSharedWorkspace(ctxOf(ownerB), { name: "B" });
+    const sharedB = await createSharedWorkspace(ctxOf(ownerB), { name: "B" });
     const mgr = await repo.createUserUnscoped({ email: "m2@i.test", instanceRole: "user" });
     const { addMembershipUnscoped } = await import("@/lib/db/repos/membershipsRepo.js");
     db.transaction(() =>

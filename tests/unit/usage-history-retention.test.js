@@ -4,6 +4,7 @@
 // cover, and is a no-op at 0. Settings validation covers PATCH + config import
 // (both run validateSettingsBody).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { deleteWorkspaceAsAdmin } from "../helpers/workspaceFixture.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { getChartData, getUsageStats } from "@/lib/db/repos/usageStatsRepo.js";
 import { getRollupPeriodTotals } from "@/lib/db/repos/usageRollupTotals.js";
@@ -326,14 +327,13 @@ describe("retention safety rules", () => {
 
 describe("carry follows deleted workspaces and users", () => {
   it("merges a deleted workspace's carry into the unknown attribution without breaking the PK", async () => {
-    const { deleteWorkspaceUnscoped } = await import("@/lib/db/repos/workspacesRepo.js");
     const ws = t.shared.id;
     const user = t.a.user.id;
     db.run(
       `INSERT INTO usageBudgetCarry(day, workspaceId, userId, apiKeyId, grantId, usd, tokens, requests, notionalUsd) VALUES('2026-10-01', ?, ?, 'k', '', 2, 20, 2, 1), ('2026-10-01', '', ?, 'k', '', 1, 10, 1, 0)`,
       [ws, user, user],
     );
-    await deleteWorkspaceUnscoped(db, ws);
+    await deleteWorkspaceAsAdmin(db, ws, t.a.user.id);
     expect(db.all(`SELECT * FROM usageBudgetCarry WHERE workspaceId = ?`, [ws])).toEqual([]);
     expect(
       db.all(

@@ -1,6 +1,7 @@
 // deleteUserUnscoped drops the personal workspace's `ws:<id>/` kv rows and
 // nothing else: no FK covers kv, so the tx must delete them by exact prefix.
 import { beforeEach, describe, expect, it } from "vitest";
+import { createSharedWorkspace } from "../helpers/workspaceFixture.js";
 
 describe("deleteUserUnscoped kv cleanup", () => {
   let db;
@@ -17,7 +18,7 @@ describe("deleteUserUnscoped kv cleanup", () => {
   it("deletes personal-prefixed kv rows, keeps other workspaces' keys", async () => {
     const a = await repo.createUserUnscoped({ instanceRole: "owner" });
     const b = await repo.createUserUnscoped({ instanceRole: "user" });
-    const ws = await repo.createSharedWorkspace(
+    const ws = await createSharedWorkspace(
       { userId: a.id, instanceRole: a.instanceRole, workspaceIds: [], activeWorkspaceId: null },
       { name: "Team" },
     );
