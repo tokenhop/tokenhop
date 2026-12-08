@@ -46,7 +46,7 @@ function lockIsSet(connection, lockKey) {
 const REQUIRED_RAW_KEYS = { codex: ["session", "weekly"] };
 // Model-scoped window families: when the locked model belongs to one, the poll
 // must carry a window of that family (kindForName: review_* → model:review,
-// spark_* → model:spark-<rest>).
+// spark_session/weekly → model:spark-session/weekly).
 const MODEL_WINDOW_FAMILIES = {
   codex: [
     { token: "review", matches: (kind) => kind === "model:review" },
@@ -97,7 +97,7 @@ function pollShowsHeadroom(meta, lockKey, windows, readings, provider) {
   }
   const model = lockModel(lockKey);
   if (!pollCoversModel(provider, model, windows, readings)) return false;
-  const binding = getHeadroom(null, { windows }, model);
+  const binding = getHeadroom(provider, { windows }, model);
   return binding.source !== "static" && binding.headroom > 0;
 }
 

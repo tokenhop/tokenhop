@@ -111,6 +111,41 @@ describe("quota snapshot sync", () => {
     ]);
   });
 
+  it.each(["spark_session", "spark_weekly"])(
+    "gates only Spark models when %s is exhausted",
+    async (exhausted) => {
+      const sessionReset = new Date(NOW.getTime() + 5 * 60_000).toISOString();
+      const weeklyReset = new Date(NOW.getTime() + 20 * 60_000).toISOString();
+      const snapshot = await sync.recordUsageSnapshot({
+        connectionId: "codex-spark",
+        provider: "codex",
+        usage: {
+          quotas: {
+            spark_session: {
+              used: exhausted === "spark_session" ? 100 : 20,
+              total: 100,
+              resetAt: sessionReset,
+            },
+            spark_weekly: {
+              used: exhausted === "spark_weekly" ? 100 : 25,
+              total: 100,
+              resetAt: weeklyReset,
+            },
+          },
+        },
+      });
+
+      expect(snapshot.windows).toHaveLength(2);
+      const expectedReset = Date.parse(exhausted === "spark_session" ? sessionReset : weeklyReset);
+      expect(store.getExhaustedUntil(snapshot, "gpt-5.3-codex-spark")).toBe(expectedReset);
+      expect(store.getHeadroom("codex", snapshot, "gpt-5.3-codex-spark").headroom).toBe(0);
+      for (const model of ["gpt-5.3-codex", "gpt-5.3-codex-sparkle"]) {
+        expect(store.getExhaustedUntil(snapshot, model)).toBe(0);
+        expect(store.getHeadroom("codex", snapshot, model).headroom).toBe(1);
+      }
+    },
+  );
+
   it("skips unknown full Antigravity buckets", async () => {
     await sync.recordUsageSnapshot({
       connectionId: "antigravity-1",
