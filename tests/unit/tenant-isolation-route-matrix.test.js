@@ -92,7 +92,7 @@ const GROUPS = {
     cli-tools/openclaw-settings cli-tools/opencode-settings mcp/[plugin]/message mcp/[plugin]/sse
     headroom/start headroom/stop headroom/proxy/[...path] tunnel/enable tunnel/disable
     tunnel/tailscale-check tunnel/tailscale-enable tunnel/tailscale-disable tunnel/tailscale-install
-    oauth/cursor/auto-import oauth/kiro/auto-import oauth/xiaomi-mimo/auto-import`,
+    oauth/kiro/auto-import oauth/xiaomi-mimo/auto-import`,
   owner: `auth/setup-token auth/reset-mode users/ownership-transfer users/ownership-transfer/sso
     settings/keys/rotate workspaces/[id]/keys/rotate`,
   admin: `users users/[id] users/[id]/password users/[id]/logout-all workspaces workspaces/[id]
@@ -104,7 +104,7 @@ const GROUPS = {
   grants: `providers/[id]/grants providers/[id]/grants/[grantId]`,
   connReadWrite: `providers providers/[id] provider-nodes`,
   connManage: `providers/[id]/billing-probe providers/validate provider-nodes/[id]
-    oauth/[provider]/[action] oauth/codex/bulk-import oauth/cursor/import
+    oauth/[provider]/[action] oauth/codex/bulk-import
     oauth/gitlab/pat oauth/grok-cli/bulk-import oauth/iflow/cookie oauth/kiro/api-key
     oauth/kiro/import oauth/kiro/import-cli-proxy oauth/kiro/social-authorize
     oauth/kiro/social-exchange oauth/xiaomi-mimo/api-key workspaces/[id]/move`,
@@ -158,7 +158,7 @@ const HIDDEN = set(`auth/reset-mode users users/[id] users/[id]/password users/[
   workspaces/[id]/invitations/[inviteId] workspaces/[id]/move invitations/accept providers/[id]/grants
   providers/[id]/grants/[grantId] grants me/workspace me/identities me/identities/[id]
   me/sessions me/sessions/[id] me/reauth audit settings/keys/rotate workspaces/[id]/keys/rotate workspaces/[id]/export workspaces/[id]/import`);
-const ALWAYS = set(`shutdown version/shutdown settings/database oauth/cursor/auto-import
+const ALWAYS = set(`shutdown version/shutdown settings/database
   oauth/kiro/auto-import oauth/xiaomi-mimo/auto-import auth/change-password auth/reset-mode
   users users/[id] users/[id]/password users/[id]/logout-all users/ownership-transfer
   users/ownership-transfer/sso workspaces workspaces/[id] workspaces/[id]/reauth auth/sso/preview
@@ -176,7 +176,7 @@ const NO_CLI = set(`auth/oidc/test auth/saml/test auth/change-password users/own
 const LOCAL = set(`auth/reset-password auth/reset-mode auth/setup-token mcp/[plugin]/message
   mcp/[plugin]/sse headroom/start headroom/stop headroom/proxy/[...path]
   tunnel/enable tunnel/disable tunnel/tailscale-check tunnel/tailscale-enable
-  tunnel/tailscale-disable tunnel/tailscale-install oauth/cursor/auto-import
+  tunnel/tailscale-disable tunnel/tailscale-install
   oauth/kiro/auto-import oauth/xiaomi-mimo/auto-import`);
 const REMOTE_METHODS = {
   "/api/cli-tools/antigravity-mitm/alias": ["GET", "PUT"],

@@ -240,7 +240,7 @@ A handful of identifiers this gateway sends to **third-party** APIs keep their
 about what you see. The full list lives in `UPSTREAM_CLIENT_IDS` in
 `src/shared/brand/` and includes: the Kimi `X-Msh-Platform` header, the Cline
 `User-Agent` product and `X-CLIENT-TYPE`, the Devin/Cowork/GLM MCP
-`clientInfo.name`, Cursor's MCP provider identifier, the xAI OAuth `User-Agent`,
+`clientInfo.name`, the xAI OAuth `User-Agent`,
 the Xiaomi MiMo OAuth `key_name` prefix, the GitHub/proxy test `User-Agent`, and
 the Deno Deploy relay label.
 

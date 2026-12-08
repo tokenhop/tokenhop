@@ -361,15 +361,6 @@ Models:
 
 ## CLIツールでコンボを使用
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [ダッシュボードから取得]
-  Model: premium-coding
-```
-
 ### Claude Desktop
 
 `~/.claude/config.json`を編集:

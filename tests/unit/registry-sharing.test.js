@@ -21,7 +21,6 @@ const PERSONAL = [
   "claude",
   "codex",
   "github",
-  "cursor",
   "antigravity",
   "iflow",
   "qoder",
@@ -61,15 +60,15 @@ describe("registry sharing field (ADR-0006)", () => {
     for (const { id, sharing } of entries) {
       expect(sharing, `${id}.js`).toMatch(/^(personal|shareable)$/);
     }
-    expect(entries).toHaveLength(120);
+    expect(entries).toHaveLength(119);
   });
 
   it("declares a valid sharing value on REGISTRY_TEMPLATE.js", () => {
     expect(readSharing(TEMPLATE)).toMatch(/^(personal|shareable)$/);
   });
 
-  it("matches the registry counts (33 personal / 87 shareable)", () => {
-    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(33);
+  it("matches the registry counts (32 personal / 87 shareable)", () => {
+    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(32);
     expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(87);
   });
 

@@ -136,7 +136,6 @@ export function createInTx(
       const providerSpecificData = mergeReloginProviderData(
         existing.providerSpecificData,
         data.providerSpecificData,
-        data.provider,
       );
       if (providerSpecificData) merged.providerSpecificData = providerSpecificData;
     } else {

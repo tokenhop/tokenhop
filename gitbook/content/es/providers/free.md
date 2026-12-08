@@ -195,15 +195,6 @@ Model: kr/claude-sonnet-4.5
 
 ## Ejemplo de uso
 
-### Configuración en Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [desde el dashboard de tokenhop]
-  Model: if/kimi-k2-thinking
-```
-
 ### Crear combo (Recomendado)
 
 ```

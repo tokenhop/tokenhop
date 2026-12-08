@@ -291,15 +291,6 @@ Model: ag/gemini-4-argon-high
 
 ## Ví dụ Sử dụng
 
-### Setup Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [from tokenhop dashboard]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### Tạo Combo (Khuyên dùng)
 
 ```

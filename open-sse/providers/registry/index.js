@@ -23,7 +23,6 @@ import p20 from "./cohere.js";
 import p21 from "./comfyui.js";
 import p22 from "./commandcode.js";
 import p23 from "./coqui.js";
-import p24 from "./cursor.js";
 import p25 from "./deepgram.js";
 import p26 from "./deepseek.js";
 import p27 from "./edge-tts.js";
@@ -144,7 +143,6 @@ export default [
   p21,
   p22,
   p23,
-  p24,
   p25,
   p26,
   p27,

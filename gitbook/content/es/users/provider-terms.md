@@ -58,7 +58,7 @@ Plans for GitHub Copilot ([docs.github.com](https://docs.github.com/en/copilot/c
 
 ### Otros proveedores
 
-tokenhop **no** ha revisado los términos de otros proveedores (Google, Cursor, Kiro, etc.). Su advertencia para ellos lo indica y te pide que leas primero los términos del proveedor.
+tokenhop **no** ha revisado los términos de otros proveedores (Google, Kiro, etc.). Su advertencia para ellos lo indica y te pide que leas primero los términos del proveedor.
 
 ---
 
@@ -81,7 +81,7 @@ Si cada persona trae su propia suscripción, no hay nada que compartir: cada per
 
 ### No se pueden conceder por defecto
 
-- Cada proveedor en tokenhop está marcado como **shareable** (compartible) o **personal**. Los proveedores con API key como `anthropic` y `openai` son compartibles. Los proveedores de suscripción como `claude`, `codex`, `github` (Copilot), `gemini-cli`, `cursor` y los proveedores de tarifa plana tipo "coding plan" son personales.
+- Cada proveedor en tokenhop está marcado como **shareable** (compartible) o **personal**. Los proveedores con API key como `anthropic` y `openai` son compartibles. Los proveedores de suscripción como `claude`, `codex`, `github` (Copilot), `gemini-cli` y los proveedores de tarifa plana tipo "coding plan" son personales.
 - Una conexión que se añadió con **OAuth siempre se trata como personal**, incluso en un proveedor que por lo demás es compartible. Un proveedor que tokenhop no reconoce también se trata como personal.
 - Una conexión personal **no se puede conceder** hasta que un owner o admin de la instancia cambie la política de la instancia y acepte una advertencia en cada compartición.
 - El proveedor `github` se clasifica como personal en su totalidad. tokenhop no distingue un inicio de sesión de Copilot Business de uno Individual, así que cualquier compartición de una conexión `github` pasa por la excepción de abajo.

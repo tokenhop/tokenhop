@@ -470,4 +470,4 @@ chmod 755 /var/lib/tokenhop
 
 - [プロバイダーを接続](/providers/subscription.md)
 - [コンボをセットアップ](/features/combos.md)
-- [ツールと統合](/integration/cursor.md)
+- [ツールと統合](/integration/other-tools.md)

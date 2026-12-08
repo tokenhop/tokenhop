@@ -21,7 +21,6 @@ import {
   refreshMetaCodeToken,
   classifyOAuthRefreshError,
 } from "./tokenRefresh/providers.js";
-import { refreshCursorToken, cursorRefreshSource } from "./tokenRefresh/cursor.js";
 
 // Re-export all provider refresh functions (preserves public API for all consumers)
 export {
@@ -40,7 +39,6 @@ export {
   refreshCodebuddyIntlToken,
   refreshZedToken,
   refreshMetaCodeToken,
-  refreshCursorToken,
   classifyOAuthRefreshError,
 };
 
@@ -225,7 +223,6 @@ const REFRESH_HANDLERS = {
   // ClinePass shares Cline's WorkOS auth endpoints, so the same refresh works.
   clinepass: (c, log, proxyOptions) => refreshClineToken(c.refreshToken, log, proxyOptions),
   zed: () => refreshZedToken(),
-  cursor: (c, log, proxyOptions) => refreshCursorToken(cursorRefreshSource(c), log, proxyOptions),
   // Kimi Code OAuth (merged into id `kimi`); legacy id still routes here
   kimi: (c, log, proxyOptions) => refreshKimiToken(c.refreshToken, c, log, proxyOptions),
   "kimi-coding": (c, log, proxyOptions) => refreshKimiToken(c.refreshToken, c, log, proxyOptions),

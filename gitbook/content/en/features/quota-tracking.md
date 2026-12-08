@@ -713,7 +713,7 @@ Response:
 }
 ```
 
-- `fiveHour` and `weekly` surface the `5h` and `7d` windows directly (or `null` when that provider does not report the window or no live window is cached). `windows` includes every live cached window for the account, such as `month` (Cursor, GitHub) or model-scoped windows (`model:*`).
+- `fiveHour` and `weekly` surface the `5h` and `7d` windows directly (or `null` when that provider does not report the window or no live window is cached). `windows` includes every live cached window for the account, such as `month` (GitHub) or model-scoped windows (`model:*`).
 - `used` and `limit` reflect provider-reported values when available (`unit: "provider"`, such as Kimi token counts or Claude/Codex 0–100 utilization), and fall back to a `0–100` percentage scale (`unit: "percentage"`) when only a utilization fraction was observed (for example from response headers). `percentage` (% used, clamped to `0–100`) and `remainingPercentage` (% left) are always normalized percentages; `nextReset` is a future ISO-8601 UTC timestamp or `null` (windows whose reset time has passed are dropped).
 - Snapshots are populated in memory by passive upstream response headers, dashboard quota checks, and the background snapshot poller (which runs for weighted strategies and combo members). `stale` is `true` when no live windows exist (including missing, expired, or tier-only snapshots) or when the newest window `observedAt` is at least 15 minutes old.
 

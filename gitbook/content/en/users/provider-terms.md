@@ -58,7 +58,7 @@ Plans for GitHub Copilot ([docs.github.com](https://docs.github.com/en/copilot/c
 
 ### Other providers
 
-tokenhop has **not** reviewed the terms of other providers (Google, Cursor, Kiro and so on). Its warning for those says so and asks you to read the provider's terms first.
+tokenhop has **not** reviewed the terms of other providers (Google, Kiro and so on). Its warning for those says so and asks you to read the provider's terms first.
 
 ---
 
@@ -81,7 +81,7 @@ If everyone brings their own subscription, nothing needs sharing: each person ad
 
 ### Not grantable by default
 
-- Every provider in tokenhop is marked **shareable** or **personal**. API-key providers such as `anthropic` and `openai` are shareable. Subscription providers such as `claude`, `codex`, `github` (Copilot), `gemini-cli`, `cursor` and the flat-rate "coding plan" providers are personal.
+- Every provider in tokenhop is marked **shareable** or **personal**. API-key providers such as `anthropic` and `openai` are shareable. Subscription providers such as `claude`, `codex`, `github` (Copilot), `gemini-cli` and the flat-rate "coding plan" providers are personal.
 - A connection that was added with **OAuth is always treated as personal**, even on a provider that is otherwise shareable. A provider tokenhop does not recognise is also treated as personal.
 - A personal connection **cannot be granted** until an instance owner or admin changes the instance policy and accepts a warning for each share.
 - The `github` provider is classified as personal as a whole. tokenhop does not distinguish a Copilot Business login from an Individual one, so any share of a `github` connection goes through the override below.

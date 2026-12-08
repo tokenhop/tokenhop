@@ -50,7 +50,7 @@ async function load(state) {
   vi.clearAllMocks();
   process.env[ENV] = state;
   process.env.TOKENHOP_PEER_TOKEN = LOCAL["x-9r-peer-token"];
-  // Xiaomi validates /models with fetch; Cursor import validates locally only.
+  // Xiaomi validates /models with fetch.
   // open-sse/utils/proxyFetch.js swaps globalThis.fetch for its wrapper on
   // import and forwards to this stub, so assertions target the stub itself.
   fetchSpy = vi.fn(async () => Response.json({ data: [{ id: "mimo" }] }));
@@ -65,7 +65,6 @@ async function load(state) {
     t.shared.id,
   ]);
   routes = {
-    cursor: await import("@/app/api/oauth/cursor/import/route.js"),
     mimo: await import("@/app/api/oauth/xiaomi-mimo/api-key/route.js"),
     authorize: await import("@/app/api/oauth/kiro/social-authorize/route.js"),
     exchange: await import("@/app/api/oauth/kiro/social-exchange/route.js"),
@@ -98,13 +97,6 @@ async function as(who, handler, path, { body } = {}) {
   }
 }
 
-// Real Cursor format validation: sufficiently long JWT plus UUID machine ID.
-const cursorBody = {
-  accessToken: `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(
-    JSON.stringify({ email: "cursor@oauth.test", sub: "cursor-user" }),
-  ).toString("base64url")}.signature`,
-  machineId: "01234567-89ab-cdef-0123-456789abcdef",
-};
 const row = (id) => adapter.get("SELECT * FROM providerConnections WHERE id = ?", [id]);
 
 async function imported(who, route, path, body) {
@@ -131,7 +123,7 @@ describe("OAuth imports, switch on", () => {
     const { can } = await import("@/lib/users/principal.js");
     expect(can(t.b.ctx, "instance.hostOps")).toBe(false);
     expect(can(t.a.ctx, "instance.hostOps")).toBe(true);
-    for (const provider of ["cursor", "kiro", "xiaomi-mimo"]) {
+    for (const provider of ["kiro", "xiaomi-mimo"]) {
       const path = `/api/oauth/${provider}/auto-import`;
       expect(resolveRoutePolicy(path, "GET")).toMatchObject({
         capability: "instance.hostOps",
@@ -145,34 +137,6 @@ describe("OAuth imports, switch on", () => {
       expect(allowed.status).toBe(200);
       expect(allowed.headers.get("x-middleware-next")).toBe("1");
     }
-  });
-
-  it("Cursor imports land in personal or selected shared workspace; B cannot target A", async () => {
-    await load("on");
-    const path = "/api/oauth/cursor/import";
-    const personal = await imported(t.a, routes.cursor, path, cursorBody);
-    expect(row(personal.connection.id)).toMatchObject({
-      workspaceId: t.a.personal,
-      createdByUserId: t.a.user.id,
-    });
-    const shared = await imported(
-      t.a,
-      routes.cursor,
-      `${path}?workspaceId=${t.shared.id}`,
-      cursorBody,
-    );
-    expect(shared.connection.id).not.toBe(personal.connection.id);
-    expect(row(shared.connection.id)).toMatchObject({
-      workspaceId: t.shared.id,
-      createdByUserId: t.a.user.id,
-    });
-    const denied = await as(t.b, routes.cursor.POST, `${path}?workspaceId=${t.a.personal}`, {
-      body: cursorBody,
-    });
-    expect(denied.status).toBe(404);
-    expect(await denied.json()).toEqual({ error: "Workspace not found" });
-    expect(adapter.get("SELECT COUNT(*) AS n FROM providerConnections").n).toBe(2);
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("Xiaomi uid dedup updates only its workspace; another workspace keeps its key", async () => {
@@ -229,18 +193,5 @@ describe("OAuth imports, switch on", () => {
       createdByUserId: t.a.user.id,
     });
     expect(mocks.exchangeSocialCode).toHaveBeenCalledWith("social-code", codeVerifier);
-  });
-});
-
-describe("OAuth imports, switch off", () => {
-  it("Cursor import without workspace params lands in Default, even without cookie", async () => {
-    await load("off");
-    const result = await imported(null, routes.cursor, "/api/oauth/cursor/import", cursorBody);
-    expect(row(result.connection.id)).toMatchObject({
-      workspaceId: t.shared.id,
-      createdByUserId: null,
-    });
-    expect(result.connection).not.toHaveProperty("workspaceId");
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -121,7 +121,6 @@ const MITM_BYPASS_HOSTS = [
   "api.individual.githubcopilot.com",
   "q.us-east-1.amazonaws.com",
   "codewhisperer.us-east-1.amazonaws.com",
-  "api2.cursor.sh",
 ];
 const GOOGLE_DNS_SERVERS = ["8.8.8.8", "8.8.4.4"];
 const HTTPS_PORT = 443;
@@ -160,7 +159,7 @@ function shouldBypassMitmDns(url) {
   try {
     const hostname = new URL(url).hostname;
     // Exact host or a dot-suffix subdomain — never a substring (so
-    // "api2.cursor.sh.other.example" does not match "api2.cursor.sh").
+    // "q.us-east-1.amazonaws.com.other.example" does not match "q.us-east-1.amazonaws.com").
     return MITM_BYPASS_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
   } catch {
     return false;
@@ -393,7 +392,7 @@ async function createBypassRequest(parsedUrl, realIP, options) {
         // asked for, not the IP we connected to. This keeps the DNS-bypass
         // (avoiding /etc/hosts MITM) while still rejecting on-path attackers
         // that present a different cert. The MITM_BYPASS_HOSTS targets are
-        // all public-CA-issued (Google / GitHub / AWS / Cursor) so default
+        // all public-CA-issued (Google / GitHub / AWS) so default
         // verification works without any extra trust store.
         servername: parsedUrl.hostname,
         path: parsedUrl.pathname + parsedUrl.search,

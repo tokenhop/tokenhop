@@ -167,4 +167,4 @@ cp -r ~/.tokenhop.backup ~/.tokenhop
 
 - [プロバイダーを接続](/providers/subscription.md)
 - [コンボを作成](/features/combos.md)
-- [CLIツールとの統合](/integration/cursor.md)
+- [CLIツールとの統合](/integration/other-tools.md)

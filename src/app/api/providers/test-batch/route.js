@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProviderConnectionsUnscoped, listConnections } from "@/lib/db/index.js";
 import { workspaceScope } from "@/lib/users/workspaceScope.js";
+import { isRetiredProvider } from "open-sse/config/retiredProviders.js";
 import {
   FREE_PROVIDERS,
   OAUTH_PROVIDERS,
@@ -55,9 +56,12 @@ export async function POST(request) {
     // YAN-361: switch on, only the selected workspace's connections.
     const scope = await workspaceScope(request, "workspace.connections.use");
     if (scope instanceof Response) return scope;
-    const allConnections = scope
-      ? await listConnections(scope.ctx, scope.workspaceId, { isActive: true })
-      : await getProviderConnectionsUnscoped({ isActive: true });
+    // YAN-3215: removed providers are kept but never tested.
+    const allConnections = (
+      scope
+        ? await listConnections(scope.ctx, scope.workspaceId, { isActive: true })
+        : await getProviderConnectionsUnscoped({ isActive: true })
+    ).filter((c) => !isRetiredProvider(c.provider));
 
     let connectionsToTest = [];
     if (mode === "provider" && providerId) {

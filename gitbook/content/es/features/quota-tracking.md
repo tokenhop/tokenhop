@@ -678,7 +678,7 @@ Respuesta:
 }
 ```
 
-- `fiveHour` y `weekly` exponen directamente las ventanas `5h` y `7d` (o `null` cuando el proveedor no informa esa ventana o no hay ninguna ventana vigente en caché). `windows` incluye todas las ventanas vigentes en caché de la cuenta, como `month` (Cursor, GitHub) o ventanas por modelo (`model:*`).
+- `fiveHour` y `weekly` exponen directamente las ventanas `5h` y `7d` (o `null` cuando el proveedor no informa esa ventana o no hay ninguna ventana vigente en caché). `windows` incluye todas las ventanas vigentes en caché de la cuenta, como `month` (GitHub) o ventanas por modelo (`model:*`).
 - `used` y `limit` reflejan los valores que informa el proveedor cuando están disponibles (`unit: "provider"`, como los recuentos de tokens de Kimi o la utilización 0–100 de Claude/Codex), y pasan a una escala porcentual `0–100` (`unit: "percentage"`) cuando solo se observó una fracción de utilización (por ejemplo, en las cabeceras de respuesta). `percentage` (% usado, limitado a `0–100`) y `remainingPercentage` (% restante) son siempre porcentajes normalizados; `nextReset` es una marca de tiempo ISO-8601 UTC futura o `null` (las ventanas cuyo reinicio ya pasó se descartan).
 - Las instantáneas se llenan en memoria a partir de las cabeceras pasivas de las respuestas upstream, las comprobaciones de cuota del dashboard y el sondeo de instantáneas en segundo plano (que se ejecuta para las estrategias ponderadas y los miembros de combos). `stale` es `true` cuando no hay ventanas vigentes (incluidas instantáneas ausentes, caducadas o que solo tienen el plan) o cuando el `observedAt` de la ventana más reciente tiene 15 minutos o más.
 

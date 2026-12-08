@@ -290,7 +290,6 @@ export const PROPER_PHRASES = new Set([
   "Black Forest Labs",
   "Hugging Face",
   "Grok Imagine",
-  "Cursor Pro",
   "Identity Center",
   "Claude Desktop Cowork",
   "Token saver",

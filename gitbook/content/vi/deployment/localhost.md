@@ -167,4 +167,4 @@ cp -r ~/.tokenhop.backup ~/.tokenhop
 
 - [Kết nối Providers](/providers/subscription.md)
 - [Tạo Combos](/features/combos.md)
-- [Tích hợp với CLI Tools](/integration/cursor.md)
+- [Tích hợp với CLI Tools](/integration/other-tools.md)

@@ -169,46 +169,6 @@ Xem [tài liệu quota tracking](features/quota-tracking.md) để biết chi ti
 
 ---
 
-## tokenhop có hoạt động với Cursor không?
-
-**Có, nhưng Cursor cần một URL công khai.**
-
-**Vấn đề:** Cursor IDE không hỗ trợ endpoint localhost.
-
-**Giải pháp:** Public tokenhop qua HTTPS (dashboard → **Endpoint** → Cloudflare tunnel hoặc Tailscale Funnel), hoặc deploy lên VPS:
-
-```
-Cursor Settings → Models → Advanced:
-  OpenAI API Base URL: https://<your-tokenhop-host>/v1
-  OpenAI API Key: [from dashboard]
-  Model: cc/claude-opus-4-5-20251101
-```
-
-**Thay thế:** Self-host trên VPS với domain công khai:
-
-```bash
-# Deploy to VPS
-git clone https://github.com/tokenhop/tokenhop.git
-cd tokenhop
-npm install && npm run build
-npm start
-
-# Configure Nginx reverse proxy
-# Point Cursor to: https://your-domain.com/v1
-```
-
-**Công cụ CLI khác hoạt động với localhost:**
-
-- Cline ✅
-- Claude Desktop ✅
-- Codex CLI ✅
-- Continue ✅
-- RooCode ✅
-
-Xem [hướng dẫn tích hợp Cursor](integration/cursor.md) để biết chi tiết.
-
----
-
 ## Tôi có thể self-host tokenhop không?
 
 **Có! tokenhop hỗ trợ nhiều tùy chọn deployment:**

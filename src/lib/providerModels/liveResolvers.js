@@ -64,7 +64,6 @@ import { resolveQoderModels, routableQoderModels } from "open-sse/services/qoder
 import { resolveCopilotModels } from "open-sse/services/copilotModels.js";
 import { resolveClinepassModels, resolveClineModels } from "open-sse/services/clinepassModels.js";
 import { resolveGrokCliModels } from "open-sse/services/grokCliModels.js";
-import { resolveCursorModels } from "open-sse/services/cursorModels.js";
 import { resolveZedModels } from "open-sse/shared/zedAuth.js";
 import { explainEmptyZedCatalog } from "open-sse/shared/zedModelDiagnostics.js";
 
@@ -361,28 +360,6 @@ export const LIVE_MODEL_RESOLVERS = {
   kimi: resolveKimi,
   qoder: resolveQoder,
   "grok-cli": resolveGrokCli,
-  // Cursor's catalog rides a raw HTTP/2 CONNECT stream (cursorModels.js), which
-  // cannot be routed through an HTTP(S) proxy. Same policy as the Cursor executor:
-  // block when Strict Proxy is on or a relay is configured (a direct call would
-  // leak the account); a non-strict pool goes direct, as chat does.
-  cursor: passthrough("Cursor", async (conn, { forceRefresh }) => {
-    const proxyOptions = await connectionProxyOptions(conn);
-    if (!proxyOptions) return proxyFailure("Cursor");
-    if (proxyOptions.strictProxy || proxyOptions.vercelRelayUrl) {
-      return {
-        models: [],
-        warning:
-          "Failed to fetch Cursor models: connection requires a proxy, which the Cursor HTTP/2 transport does not support",
-      };
-    }
-    return resolveCursorModels(
-      {
-        accessToken: conn.accessToken,
-        providerSpecificData: conn.providerSpecificData || {},
-      },
-      { forceRefresh, log: console },
-    );
-  }),
   kimchi: passthrough("Kimchi", async (conn, { forceRefresh }) => {
     const proxyOptions = await connectionProxyOptions(conn);
     if (!proxyOptions) return proxyFailure("Kimchi");

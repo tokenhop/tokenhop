@@ -41,34 +41,26 @@ describe("connectionsRepo facade", () => {
 });
 
 describe("connection patch rules", () => {
-  it("re-login keeps weight, a manual tier and a cursor machineId", () => {
+  it("re-login keeps weight and a manual tier; fresh fields win", () => {
     const merged = mergeReloginProviderData(
-      { weight: 3, planTier: "pro", planTierManual: true, machineId: "ide-1", proxy: "p" },
-      { weight: 9, planTier: "free", machineId: "random", region: "us" },
-      "cursor",
+      { weight: 3, planTier: "pro", planTierManual: true, machineId: "old", proxy: "p" },
+      { weight: 9, planTier: "free", machineId: "new", region: "us" },
     );
     expect(merged).toEqual({
       weight: 3,
       planTier: "pro",
       planTierManual: true,
-      machineId: "ide-1",
+      machineId: "new",
       proxy: "p",
       region: "us",
     });
   });
 
-  it("re-login drops a detected tier the fresh grant omits; an import wins the machineId", () => {
-    expect(
-      mergeReloginProviderData({ planTier: "pro", planTierCheckedAt: 1 }, { a: 1 }, "codex"),
-    ).toEqual({ a: 1 });
-    expect(
-      mergeReloginProviderData(
-        { machineId: "old" },
-        { machineId: "ide", authMethod: "imported" },
-        "cursor",
-      ).machineId,
-    ).toBe("ide");
-    expect(mergeReloginProviderData(undefined, undefined, "codex")).toBeUndefined();
+  it("re-login drops a detected tier the fresh grant omits", () => {
+    expect(mergeReloginProviderData({ planTier: "pro", planTierCheckedAt: 1 }, { a: 1 })).toEqual({
+      a: 1,
+    });
+    expect(mergeReloginProviderData(undefined, undefined)).toBeUndefined();
   });
 
   it("providerSpecificData patches are deltas against the live row", () => {

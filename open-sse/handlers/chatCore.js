@@ -312,15 +312,6 @@ export async function handleChatCore({
   const tokenSaverEnabled =
     readTokenSaverHeader(clientRawRequest?.headers)?.toLowerCase() !== "off";
 
-  // Cursor's translator rewrites tool_result into user text, so RTK must run on
-  // the source body before translation. Every other pair translates the tool
-  // shapes 1:1 — keep the post-translate pass there so those providers are
-  // untouched (and a retry never re-compresses an already-compressed body).
-  const preTranslateRtk =
-    provider === "cursor" ? compressMessages(body, tokenSaverEnabled && rtkEnabled) : null;
-  const preTranslateRtkLine = formatRtkLog(preTranslateRtk);
-  if (preTranslateRtkLine) console.log(preTranslateRtkLine);
-
   const clientRequestedStreaming =
     body.stream === true ||
     sourceFormat === FORMATS.ANTIGRAVITY ||
@@ -538,9 +529,8 @@ export async function handleChatCore({
     translatedBody.tools = defaultClaudeToolType(translatedBody.tools);
   }
 
-  // RTK: compress tool_result content. Skipped when already done pre-translate.
-  const rtkStats =
-    preTranslateRtk || compressMessages(translatedBody, tokenSaverEnabled && rtkEnabled);
+  // RTK: compress tool_result content.
+  const rtkStats = compressMessages(translatedBody, tokenSaverEnabled && rtkEnabled);
 
   // Headroom: optional external proxy compression; fail open if proxy is absent.
   const headroomDiagnostics = {};
@@ -799,8 +789,8 @@ export async function handleChatCore({
 
   // Execute request
   let providerResponse, providerUrl, providerHeaders, finalBody;
-  // Most executors return their registry format. Cursor AgentService is an
-  // exception: it is decoded by the executor into OpenAI-compatible output.
+  // Most executors return their registry format; an executor that decodes its
+  // upstream itself (e.g. commandcode NDJSON) reports `result.responseFormat`.
   let providerResponseFormat = targetFormat;
   try {
     const result = await execute();

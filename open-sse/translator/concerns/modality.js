@@ -186,7 +186,6 @@ export function stripUnsupportedModalities(body, sourceFormat, caps) {
     case FORMATS.OPENAI:
     case FORMATS.OLLAMA:
     case FORMATS.KIRO:
-    case FORMATS.CURSOR:
     case FORMATS.COMMANDCODE:
       stripOpenAI(body, caps);
       break;

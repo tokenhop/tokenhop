@@ -280,9 +280,8 @@ export const ROUTE_POLICY = {
   "/api/tunnel/tailscale-disable": LOCAL_HOST,
   "/api/tunnel/tailscale-install": LOCAL_HOST,
   "/api/tunnel/status": { cap: HOST },
-  "/api/oauth/cursor/auto-import": { ...LOCAL_HOST, alwaysProtected: true },
   "/api/oauth/kiro/auto-import": { ...LOCAL_HOST, alwaysProtected: true },
-  // YAN-366: aligned with its cursor/kiro siblings (host file read).
+  // YAN-366: aligned with its kiro sibling (host file read).
   "/api/oauth/xiaomi-mimo/auto-import": { ...LOCAL_HOST, alwaysProtected: true },
 
   // Instance settings (proxy pools and pricing stay instance-level, ADR-0001).
@@ -332,7 +331,6 @@ export const ROUTE_POLICY = {
   // manage their personal workspace); the handler enforces the target workspace.
   "/api/oauth/[provider]/[action]": scoped({ cap: CONN }),
   "/api/oauth/codex/bulk-import": scoped({ cap: CONN }),
-  "/api/oauth/cursor/import": scoped({ cap: CONN }),
   "/api/oauth/gitlab/pat": scoped({ cap: CONN }),
   "/api/oauth/grok-cli/bulk-import": scoped({ cap: CONN }),
   "/api/oauth/iflow/cookie": scoped({ cap: CONN }),

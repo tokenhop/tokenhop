@@ -1,12 +1,10 @@
-// OpenAI → Gemini / Cursor / CommandCode request translation.
+// OpenAI → Gemini / CommandCode request translation.
 import { describe, it, expect } from "vitest";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
 
 const O2G = (body) =>
   translateRequest(FORMATS.OPENAI, FORMATS.GEMINI, "m", body, true, null, "gemini");
-const O2C = (body) =>
-  translateRequest(FORMATS.OPENAI, FORMATS.CURSOR, "m", body, true, null, "cursor");
 const O2CC = (body) =>
   translateRequest(FORMATS.OPENAI, FORMATS.COMMANDCODE, "m", body, true, null, "commandcode");
 
@@ -21,32 +19,6 @@ describe("OpenAI → Gemini", () => {
       ],
     });
     expect(JSON.stringify(out.systemInstruction), "earlier system lost").toContain("RULE_ONE");
-  });
-});
-
-describe("OpenAI → Cursor", () => {
-  // Images are kept as image_url parts so the executor can send them as
-  // AgentService selected_context bytes (YAN-134).
-  it("image content is preserved", () => {
-    const out = O2C({
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "look" },
-            { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
-          ],
-        },
-      ],
-    });
-    expect(JSON.stringify(out), "image dropped").toContain("AAAA");
-  });
-
-  // openai-to-cursor.js:179 — max_tokens hardcoded to 32000
-  // KNOWN BUG
-  it.fails("respects client max_tokens", () => {
-    const out = O2C({ max_tokens: 200, messages: [{ role: "user", content: "hi" }] });
-    expect(out.max_tokens).toBe(200);
   });
 });
 

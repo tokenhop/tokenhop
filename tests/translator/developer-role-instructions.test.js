@@ -1,23 +1,13 @@
 // YAN-30: developer and mid-conversation system messages must stay instructions
-// across Claude, Gemini, Kiro, and Cursor instead of being dropped or overwritten.
+// across Claude, Gemini and Kiro instead of being dropped or overwritten.
 import { describe, it, expect } from "vitest";
 import { translateRequest } from "../../open-sse/translator/index.js";
 import { FORMATS } from "../../open-sse/translator/formats.js";
-import { buildAgentRunFrame } from "../../open-sse/executors/cursor.js";
-import { decodeMessage } from "../../open-sse/utils/cursorProtobuf.js";
 
 const translate = (from, to, body, model = "test-model") =>
   translateRequest(from, to, model, structuredClone(body), false);
 
 const systemText = (claude) => claude.system.map((block) => block.text).join("\n");
-
-const cursorUserText = (frame) => {
-  const run = decodeMessage(decodeMessage(frame.subarray(5)).get(1)[0].value);
-  const action = decodeMessage(run.get(2)[0].value);
-  const userAction = decodeMessage(action.get(1)[0].value);
-  const userMessage = decodeMessage(userAction.get(1)[0].value);
-  return Buffer.from(userMessage.get(1)[0].value).toString("utf8");
-};
 
 describe("developer and system instructions", () => {
   it("OpenAI → Claude extracts developer with system in order", () => {
@@ -104,21 +94,5 @@ describe("developer and system instructions", () => {
     expect(content).toContain("<instructions>\nmiddle rule\n</instructions>");
     expect(content.indexOf("middle rule")).toBeLessThan(content.indexOf("after"));
     expect(JSON.stringify(out.conversationState.history)).not.toContain("middle rule");
-  });
-
-  it("Cursor executor treats passthrough developer as preamble, not history or a turn", () => {
-    const messages = [
-      { role: "user", content: "old" },
-      { role: "developer", content: "dev rule" },
-      { role: "assistant", content: "done" },
-      { role: "user", content: "now" },
-    ];
-    const text = cursorUserText(buildAgentRunFrame(messages, "gpt-5.2"));
-    const history = text.slice(text.indexOf("<conversation_history>"));
-
-    expect(text.startsWith("dev rule")).toBe(true);
-    expect(history).not.toContain("dev rule");
-    expect(history).toContain("Assistant:\ndone");
-    expect(text).toMatch(/Latest message:\nnow$/);
   });
 });

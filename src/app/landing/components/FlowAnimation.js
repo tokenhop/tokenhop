@@ -8,7 +8,6 @@ const CLI_TOOLS = [
   { id: "claude", name: "Claude Code", image: "/providers/claude.webp" },
   { id: "codex", name: "OpenAI Codex", image: "/providers/codex.webp" },
   { id: "cline", name: "Cline", image: "/providers/cline.webp" },
-  { id: "cursor", name: "Cursor", image: "/providers/cursor.webp" },
 ];
 
 const PROVIDERS = [
@@ -65,7 +64,7 @@ export default function FlowAnimation() {
   return (
     <div className="w-full max-w-4xl">
       <ul className="sr-only">
-        <li>{`Requests from Claude Code, OpenAI Codex, Cline and Cursor go to the ${ACTIVE.name} hub.`}</li>
+        <li>{`Requests from Claude Code, OpenAI Codex and Cline go to the ${ACTIVE.name} hub.`}</li>
         <li>The hub routes each request to OpenAI, Anthropic, Gemini or GitHub Copilot.</li>
       </ul>
 

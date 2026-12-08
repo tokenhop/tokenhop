@@ -428,7 +428,6 @@ Error: Rate limit exceeded
 
 ## Bước tiếp theo
 
-- [Cấu hình Cursor](cursor.md) cho tích hợp IDE
 - [Setup Continue](continue.md) cho VSCode
 - [Khám phá CLI usage](../cli/basic-usage.md)
 - [Tìm hiểu về chọn model](../models/overview.md)

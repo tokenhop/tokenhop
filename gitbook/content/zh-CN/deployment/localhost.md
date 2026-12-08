@@ -167,4 +167,4 @@ cp -r ~/.tokenhop.backup ~/.tokenhop
 
 - [连接提供商](/providers/subscription.md)
 - [创建组合](/features/combos.md)
-- [集成 CLI 工具](/integration/cursor.md)
+- [集成 CLI 工具](/integration/other-tools.md)

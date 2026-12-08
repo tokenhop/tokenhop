@@ -134,6 +134,5 @@ Configura diferentes perfiles para distintos casos de uso:
 
 ## Próximos pasos
 
-- [Configurar Cursor](cursor.md) para integración con IDE
 - [Configurar Continue](continue.md) para VSCode
 - [Explorar uso de CLI](../cli/basic-usage.md)

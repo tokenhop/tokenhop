@@ -169,46 +169,6 @@ Dashboard → Providers → Quota Tracking
 
 ---
 
-## tokenhopはCursorで動作しますか?
-
-**はい、ただしCursorには公開URLが必要です。**
-
-**問題:** Cursor IDEはlocalhostエンドポイントをサポートしていません。
-
-**解決策:** tokenhopインスタンスをHTTPSで公開する(ダッシュボード → **Endpoint** → CloudflareトンネルまたはTailscale Funnel)か、VPSにデプロイします:
-
-```
-Cursor Settings → Models → Advanced:
-  OpenAI API Base URL: https://<your-tokenhop-host>/v1
-  OpenAI API Key: [ダッシュボードから取得]
-  Model: cc/claude-opus-4-5-20251101
-```
-
-**代替案:** パブリックドメインでVPSにセルフホスト:
-
-```bash
-# VPSへデプロイ
-git clone https://github.com/tokenhop/tokenhop.git
-cd tokenhop
-npm install && npm run build
-npm start
-
-# Nginxリバースプロキシを設定
-# Cursorを向ける: https://your-domain.com/v1
-```
-
-**他のCLIツールはlocalhostで動作:**
-
-- Cline ✅
-- Claude Desktop ✅
-- Codex CLI ✅
-- Continue ✅
-- RooCode ✅
-
-詳細は[Cursor統合ガイド](integration/cursor.md)を参照。
-
----
-
 ## tokenhopをセルフホストできますか?
 
 **はい! tokenhopは複数のデプロイメントオプションをサポートします:**

@@ -14,7 +14,6 @@ export const FORMATS = {
   CODEX: "codex",
   ANTIGRAVITY: "antigravity",
   KIRO: "kiro",
-  CURSOR: "cursor",
   OLLAMA: "ollama",
   COMMANDCODE: "commandcode",
 };
@@ -44,7 +43,7 @@ export function detectFormatByEndpoint(pathname, body) {
   // /v1/messages is always Claude
   if (pathname.includes("/v1/messages")) return FORMATS.CLAUDE;
 
-  // /v1/chat/completions + input[] → treat as openai (Cursor CLI sends Responses body via chat endpoint)
+  // /v1/chat/completions + input[] → treat as openai (some clients send a Responses body to the chat endpoint)
   if (pathname.includes("/v1/chat/completions") && Array.isArray(body?.input)) {
     return FORMATS.OPENAI;
   }

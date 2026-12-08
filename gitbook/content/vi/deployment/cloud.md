@@ -470,4 +470,4 @@ chmod 755 /var/lib/tokenhop
 
 - [Kết nối Providers](/providers/subscription.md)
 - [Setup Combos](/features/combos.md)
-- [Tích hợp với Tools](/integration/cursor.md)
+- [Tích hợp với Tools](/integration/other-tools.md)

@@ -61,7 +61,6 @@ const LEGACY = {
   alwaysProtected: [
     "/api/settings/database",
     "/api/version/shutdown",
-    "/api/oauth/cursor/auto-import",
     "/api/oauth/kiro/auto-import",
   ],
   localOnly: [
@@ -73,7 +72,6 @@ const LEGACY = {
     "/api/tunnel/tailscale-check",
     "/api/tunnel/enable",
     "/api/tunnel/disable",
-    "/api/oauth/cursor/auto-import",
     "/api/oauth/kiro/auto-import",
     "/api/auth/reset-password",
     "/api/auth/setup-token",
@@ -203,7 +201,7 @@ const YAN375_TRANSFER_ROUTES = new Set([
   "/api/workspaces/[id]/import",
 ]);
 
-// YAN-366 tightened xiaomi-mimo/auto-import to match its cursor/kiro siblings
+// YAN-366 tightened xiaomi-mimo/auto-import to match its kiro sibling
 // (hostOps + loopback + alwaysProtected); the pre-YAN-357 guard did not list it.
 const YAN366_TIGHTENED = new Set(["/api/oauth/xiaomi-mimo/auto-import"]);
 

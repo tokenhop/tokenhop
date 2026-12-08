@@ -30,7 +30,6 @@ const SPECIALIZED = new Set([
   "qoder",
   "kiro",
   "codex",
-  "cursor",
   "vertex",
   "vertex-partner",
   "opencode",

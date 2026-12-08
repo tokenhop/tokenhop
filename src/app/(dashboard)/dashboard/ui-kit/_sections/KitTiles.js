@@ -21,7 +21,7 @@ export default function KitTiles() {
       <div className="mt-4 flex items-end gap-3">
         <ProviderTile providerId="claude" size="sm" />
         <ProviderTile providerId="codex" size="md" />
-        <ProviderTile providerId="cursor" size="lg" />
+        <ProviderTile providerId="grok-cli" size="lg" />
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatTile

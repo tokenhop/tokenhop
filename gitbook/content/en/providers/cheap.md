@@ -253,15 +253,6 @@ Total: 10M tokens = $9 flat
 
 ## Usage Example
 
-### Cursor IDE Setup
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [from tokenhop dashboard]
-  Model: glm/glm-4.7
-```
-
 ### Create Combo (Recommended)
 
 ```

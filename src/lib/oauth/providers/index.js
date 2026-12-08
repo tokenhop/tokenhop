@@ -16,7 +16,6 @@ import iflow from "./iflow.js";
 import qoder from "./qoder.js";
 import github from "./github.js";
 import kiro from "./kiro.js";
-import cursor from "./cursor.js";
 import kimi from "./kimi.js";
 import kilocode from "./kilocode.js";
 import cline from "./cline.js";
@@ -40,7 +39,6 @@ const PROVIDERS = {
   qoder,
   github,
   kiro,
-  cursor,
   kimi,
   kilocode,
   cline,

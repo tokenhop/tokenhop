@@ -152,7 +152,6 @@ describe("brand constants", () => {
       clineUserAgentProduct: names[0],
       clineClientType: slug,
       coworkMcpClientName: slug,
-      cursorMcpProvider: slug,
       glmMcpClientName: slug,
       xaiUserAgent: `grok-cli/${slug}`,
       xiaomiKeyNamePrefix: `${slug}-xmd-`,

@@ -53,7 +53,6 @@ function collectImageRefs(body, sourceFormat) {
     case FORMATS.OPENAI:
     case FORMATS.OLLAMA:
     case FORMATS.KIRO:
-    case FORMATS.CURSOR:
     case FORMATS.COMMANDCODE:
       pushOpenAI(body.messages);
       break;

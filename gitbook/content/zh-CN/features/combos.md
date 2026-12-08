@@ -361,15 +361,6 @@ Codex CLI:
 
 ## 在 CLI 工具中使用组合
 
-### Cursor IDE
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [从仪表盘获取]
-  Model: premium-coding
-```
-
 ### Claude Desktop
 
 编辑 `~/.claude/config.json`:

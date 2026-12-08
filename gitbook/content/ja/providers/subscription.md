@@ -291,15 +291,6 @@ Model: ag/gemini-4-argon-high
 
 ## 使用例
 
-### Cursor IDEセットアップ
-
-```
-Settings → Models → Advanced:
-  OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [tokenhopダッシュボードから取得]
-  Model: cc/claude-opus-4-5-20251101
-```
-
 ### コンボを作成 (推奨)
 
 ```
