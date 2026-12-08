@@ -156,6 +156,14 @@ export default function ShareDialog({
     try {
       await revokeConnectionGrant(connection.id, grant.id);
       setGrants((prev) => prev.filter((g) => g.id !== grant.id));
+      // Revoking the grant this dialog just created (budget step pending):
+      // leave the partial-share state, so Retry budget never targets a
+      // revoked grant and the form can share again.
+      if (grant.id === createdGrantId) {
+        setCreatedGrantId(null);
+        setGrantDone(false);
+        setErrors([]);
+      }
       notify.success("Stopped sharing");
       onShared?.();
     } catch (err) {
