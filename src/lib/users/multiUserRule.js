@@ -1,6 +1,7 @@
-// One definition of the multi-user cardinality rule (YAN-768, YAN-909): an
-// install is multi-user once it has 2+ active users. `principalScope()`,
-// `multiUserActive()` and the gateway keyless check all count the same way.
+// The multi-user cardinality rule (YAN-768, YAN-909): an install is
+// multi-user once it has 2+ active users. `principalScope()`,
+// `multiUserActive()` and the gateway keyless check share it (other callers
+// such as invitations and SSO provisioning use their own thresholds).
 // Leaf module (no imports) so sync gateway code can use it without cycles.
 
 /** Active users, counted synchronously on the given adapter. */

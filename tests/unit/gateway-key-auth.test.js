@@ -189,6 +189,16 @@ describe("resolveGatewayAuth", () => {
     );
     db.run("DELETE FROM workspaces WHERE id = 'w'");
     expect(await local()).toMatchObject({ principal: { via: "local" }, legacy: false });
+
+    // Exactly 2 active users, one shared workspace: the user-count branch alone refuses.
+    db.run(
+      "INSERT INTO users(id, instanceRole, status, createdAt, updatedAt) VALUES ('u2', 'user', 'active', ?, ?)",
+      [NOW, NOW],
+    );
+    expect(isMultiUserCount(countActiveUsersSync(db))).toBe(true);
+    const twoUsers = await local();
+    expect(twoUsers).toBeInstanceOf(Response);
+    expect(twoUsers.status).toBe(401);
   });
 
   it("empty bearer with a valid CLI token or direct-local keyless both 401", async () => {
