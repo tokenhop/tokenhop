@@ -46,6 +46,18 @@ export const QUOTA_WINDOW_MODEL_FAMILIES = new Map([
 ]);
 
 /**
+ * Paid-credit fallback (YAN-2449): provider → usage quota keys that hold paid or
+ * prepaid credit, not included quota. A connection whose
+ * providerSpecificData.paidCreditFallback is true (off by default) stays routable
+ * while an included window is exhausted, as long as a probe saw one of these
+ * rows with credit left.
+ */
+export const PAID_CREDIT_QUOTA_KEYS = new Map([
+  // Not `Credits`: grok-cli folds included/subscription credit into that row too.
+  ["grok-cli", new Set(["on-demand", "prepaid"])],
+]);
+
+/**
  * Relative capacity per provider plan tier. Values are estimates; `_verify`
  * marks rows needing runtime confirmation. Tiers lowercased/trimmed at use.
  */

@@ -1,5 +1,6 @@
 import { getActiveReliabilityPolicy } from "../config/reliabilityPolicy.js";
 import {
+  PAID_CREDIT_QUOTA_KEYS,
   PLAN_CAPACITY,
   QUOTA_SNAPSHOT,
   QUOTA_WINDOW_MODEL_FAMILIES,
@@ -98,7 +99,7 @@ function normalizeWindows(windows, source, nowMs) {
   return normalized;
 }
 
-function recordWindows(connectionId, provider, windows, planTier, source, nowMs) {
+function recordWindows(connectionId, provider, windows, planTier, source, nowMs, paidCredit) {
   try {
     if (typeof connectionId !== "string" || !connectionId.trim()) return null;
     if (typeof provider !== "string" || !provider.trim()) return null;
@@ -124,10 +125,14 @@ function recordWindows(connectionId, provider, windows, planTier, source, nowMs)
     merged.sort((a, b) => b.observedAt - a.observedAt);
 
     const sanitizedTier = sanitizePlanTier(planTier);
+    // Secret-free paid-credit flag (YAN-2449): a probe sets it; header records keep it.
+    const paidCreditAvailable =
+      typeof paidCredit === "boolean" ? paidCredit : current?.paidCreditAvailable;
     const snapshot = {
       provider: provider.trim().toLowerCase(),
       windows: merged.slice(0, QUOTA_SNAPSHOT.maxWindowsPerConnection),
       planTier: sanitizedTier ?? current?.planTier ?? null,
+      ...(typeof paidCreditAvailable === "boolean" ? { paidCreditAvailable } : {}),
       updatedAt: now,
     };
 
@@ -165,9 +170,21 @@ export function recordHeaderWindows(connectionId, provider, windows, nowMs = Dat
   return snapshot;
 }
 
-/** Record normalized quota windows and optional plan tier observed by a usage probe. */
+/**
+ * Record normalized quota windows and optional plan tier observed by a usage probe.
+ * `opts.paidCreditAvailable` (boolean) records whether paid/prepaid credit remains
+ * beyond the included windows; omitted keeps the previous value.
+ */
 export function recordProbeWindows(connectionId, provider, windows, opts = {}, nowMs = Date.now()) {
-  return recordWindows(connectionId, provider, windows, opts?.planTier ?? null, "probe", nowMs);
+  return recordWindows(
+    connectionId,
+    provider,
+    windows,
+    opts?.planTier ?? null,
+    "probe",
+    nowMs,
+    opts?.paidCreditAvailable,
+  );
 }
 
 /**
@@ -277,6 +294,21 @@ export function getSnapshot(connectionId, nowMs = Date.now()) {
     return copySnapshot(snapshot, windows);
   } catch {
     return null;
+  }
+}
+
+/**
+ * Update only the paid-credit flag of an existing snapshot (YAN-2449), for a probe
+ * that saw paid/prepaid rows but no included window. Windows and updatedAt keep
+ * their original freshness. No-op without a snapshot. Never throws.
+ */
+export function setSnapshotPaidCreditAvailable(connectionId, available) {
+  try {
+    const snapshot = snapshots.get(connectionId);
+    if (!snapshot || typeof available !== "boolean") return;
+    snapshots.set(connectionId, { ...snapshot, paidCreditAvailable: available });
+  } catch {
+    /* fail-open */
   }
 }
 
@@ -473,6 +505,54 @@ export function getExhaustedUntil(snapshot, model, nowMs = Date.now()) {
     return until;
   } catch {
     return 0;
+  }
+}
+
+/**
+ * Whether a usage probe's quotas show paid or prepaid credit left (YAN-2449).
+ * Returns undefined for providers without paid-credit rows, so their snapshots
+ * never carry the flag, and for a probe with no quota rows (e.g. a billing API
+ * error), so a failed probe keeps the last known value. A row counts only with a positive remaining share;
+ * zero-total rows (shown as unlimited at 0%) do not. Never throws.
+ */
+export function paidCreditAvailableFor(provider, quotas) {
+  try {
+    const keys = PAID_CREDIT_QUOTA_KEYS.get(provider);
+    if (!keys) return undefined;
+    // An error-only probe (no quota rows) says nothing about paid credit.
+    if (!quotas || typeof quotas !== "object" || Object.keys(quotas).length === 0) {
+      return undefined;
+    }
+    for (const [quotaKey, quota] of Object.entries(quotas)) {
+      if (!keys.has(quotaKey.trim().toLowerCase()) || !quota || typeof quota !== "object") continue;
+      const remainingPct = finiteNumber(quota.remainingPercentage);
+      if (remainingPct !== null) {
+        if (remainingPct > 0) return true;
+        continue;
+      }
+      const used = finiteNumber(quota.used);
+      const total = finiteNumber(quota.total);
+      if (used !== null && total !== null && total > 0 && used < total) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether routing may ignore exhausted included windows for this connection
+ * (YAN-2449): the provider supports paid-credit fallback, the connection opted in
+ * (providerSpecificData.paidCreditFallback === true; off by default) and the
+ * latest probe saw paid credit left. Never throws.
+ */
+export function allowsPaidCreditFallback(connection, snapshot) {
+  try {
+    if (snapshot?.paidCreditAvailable !== true) return false;
+    if (!PAID_CREDIT_QUOTA_KEYS.has(snapshot.provider)) return false;
+    return connection?.providerSpecificData?.paidCreditFallback === true;
+  } catch {
+    return false;
   }
 }
 

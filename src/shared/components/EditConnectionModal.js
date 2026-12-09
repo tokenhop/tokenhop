@@ -13,7 +13,8 @@ import {
 import Select from "@/shared/components/Select";
 import WeightedConnectionFields from "@/shared/components/WeightedConnectionFields";
 import { formatPlanTier } from "@/shared/constants/accountStrategies";
-import { PLAN_CAPACITY } from "open-sse/config/quotaSnapshot.js";
+import { PAID_CREDIT_QUOTA_KEYS, PLAN_CAPACITY } from "open-sse/config/quotaSnapshot.js";
+import Toggle from "@/shared/components/Toggle";
 
 export default function EditConnectionModal({ isOpen, connection, onSave, onClose }) {
   const [formData, setFormData] = useState({
@@ -32,6 +33,7 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
   const [planTier, setPlanTier] = useState("");
   const [weightOverride, setWeightOverride] = useState("");
   const [weightError, setWeightError] = useState("");
+  const [paidCreditFallback, setPaidCreditFallback] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
@@ -62,6 +64,7 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
           : String(connection.providerSpecificData.weight),
       );
       setWeightError("");
+      setPaidCreditFallback(connection.providerSpecificData?.paidCreditFallback === true);
       setSaveError("");
       // Load Azure-specific data if present
       if (connection.provider === "azure" && connection.providerSpecificData) {
@@ -106,6 +109,9 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
   const providerRegions = connection ? AI_PROVIDERS?.[connection.provider]?.regions || null : null;
   const psd = connection?.providerSpecificData || {};
   const planOptions = connection ? PLAN_CAPACITY[connection.provider] : undefined;
+  const supportsPaidCreditFallback = connection
+    ? PAID_CREDIT_QUOTA_KEYS.has(connection.provider)
+    : false;
   const autoPlanLabel =
     psd.planTier && !psd.planTierManual
       ? `Auto-detected: ${formatPlanTier(psd.planTier)}`
@@ -178,6 +184,10 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
       if (weight !== psd.weight) data.weight = weight;
     } else if (psd.weight != null) {
       data.weight = null;
+    }
+    // YAN-2449: off by default; turning it off clears the stored key.
+    if (supportsPaidCreditFallback && paidCreditFallback !== (psd.paidCreditFallback === true)) {
+      data.paidCreditFallback = paidCreditFallback ? true : null;
     }
     return data;
   };
@@ -375,6 +385,15 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
           }}
           weightError={weightError}
         />
+
+        {supportsPaidCreditFallback && (
+          <Toggle
+            checked={paidCreditFallback}
+            onChange={setPaidCreditFallback}
+            label="Use paid credit when included quota runs out"
+            description="Off by default. When on, this account stays in rotation after its included weekly or monthly quota is used up, if on-demand or prepaid credit remains. That usage is billed to the account."
+          />
+        )}
 
         {!isCompatible && !isAzure && !isCloudflareAi && (
           <div className="flex items-center gap-3">

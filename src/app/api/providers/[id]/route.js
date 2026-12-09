@@ -13,13 +13,16 @@ import { mutateBillingLockUnscoped } from "@/lib/db/repos/connectionsRepo.js";
 import { getBillingLock } from "open-sse/services/accountFallback.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { readCredentialEncryptionState } from "@/lib/db/credentialEncryptionState.js";
-import { PLAN_CAPACITY } from "open-sse/config/quotaSnapshot.js";
+import { PAID_CREDIT_QUOTA_KEYS, PLAN_CAPACITY } from "open-sse/config/quotaSnapshot.js";
 import { sanitizePlanTier, clearSnapshotPlanTier } from "open-sse/services/quotaSnapshot.js";
 
 const DANGEROUS_MAP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
+// paidCreditFallback (YAN-2449): per-connection opt-in, off by default.
+const WEIGHTED_OVERRIDE_KEYS = ["weight", "planTier", "planTierManual", "paidCreditFallback"];
+
 function validateWeightedOverrides(psd, provider) {
-  for (const key of ["weight", "planTier", "planTierManual"]) {
+  for (const key of WEIGHTED_OVERRIDE_KEYS) {
     if (!Object.hasOwn(psd, key)) continue;
     const value = psd[key];
     switch (key) {
@@ -43,9 +46,15 @@ function validateWeightedOverrides(psd, provider) {
         break;
       }
       case "planTierManual":
+      case "paidCreditFallback":
         if (value === null) break;
         if (typeof value !== "boolean") {
-          return { error: "providerSpecificData.planTierManual must be a boolean" };
+          return { error: `providerSpecificData.${key} must be a boolean` };
+        }
+        if (key === "paidCreditFallback" && value && !PAID_CREDIT_QUOTA_KEYS.has(provider)) {
+          return {
+            error: `providerSpecificData.paidCreditFallback is not supported for ${provider}`,
+          };
         }
         break;
     }
@@ -55,7 +64,7 @@ function validateWeightedOverrides(psd, provider) {
 
 // Apply validated weighted overrides: null clears, planTier stored sanitized.
 function applyWeightedOverrides(target, psd) {
-  for (const key of ["weight", "planTier", "planTierManual"]) {
+  for (const key of WEIGHTED_OVERRIDE_KEYS) {
     if (!Object.hasOwn(psd, key)) continue;
     const value = psd[key];
     // YAN-365: null stays in the delta patch; the repo deletes the live key.

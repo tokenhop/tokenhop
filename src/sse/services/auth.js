@@ -26,7 +26,11 @@ import {
 import { getActiveReliabilityPolicy } from "open-sse/config/reliabilityPolicy.js";
 import { BILLING_UNAVAILABLE_MESSAGE } from "open-sse/config/errorConfig.js";
 import { isClientAttestationDenied } from "open-sse/utils/error.js";
-import { getExhaustedUntil, getSnapshot } from "open-sse/services/quotaSnapshot.js";
+import {
+  allowsPaidCreditFallback,
+  getExhaustedUntil,
+  getSnapshot,
+} from "open-sse/services/quotaSnapshot.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { extractClientApiKey } from "@/lib/auth/clientApiKey.js";
 import { getGatewayConnections, requireGatewayWorkspace } from "@/lib/auth/gatewayResources.js";
@@ -326,8 +330,12 @@ export async function getProviderCredentials(
       // skipping it would silently swap accounts, so the pin wins over quota.
       if (c.id === preferredConnectionId) return true;
       const snapshot = getSnapshot(c.id);
+      // YAN-2449: an opted-in connection with paid credit left stays routable
+      // while an included window is exhausted (off by default).
       const quotaUntil =
-        snapshot && resolveProviderId(snapshot.provider) === providerId
+        snapshot &&
+        resolveProviderId(snapshot.provider) === providerId &&
+        !allowsPaidCreditFallback(c, snapshot)
           ? getExhaustedUntil(snapshot, model)
           : 0;
       if (quotaUntil) {
