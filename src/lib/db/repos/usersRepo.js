@@ -23,6 +23,7 @@ import { deleteUserBudgetsUnscoped } from "./budgetOrphansRepo.js";
 import { bumpBudgetsGeneration } from "@/lib/users/budgets.js";
 import { clearCredentialCache } from "../helpers/credentialStorage.js";
 import { audit } from "@/lib/users/audit.js";
+import { countActiveUsersSync } from "@/lib/users/multiUserRule.js";
 
 const COLS =
   "id, email, username, displayName, instanceRole, status, sessionVersion, mustChangePassword, createdAt, updatedAt, lastLoginAt";
@@ -197,10 +198,7 @@ export function invalidateUserSessionCacheSync(...ids) {
 
 export async function countActiveUsersUnscoped() {
   const db = await getAdapter();
-  return cached(
-    ACTIVE_COUNT,
-    () => db.get(`SELECT COUNT(*) AS n FROM users WHERE status = 'active'`)?.n ?? 0,
-  );
+  return cached(ACTIVE_COUNT, () => countActiveUsersSync(db));
 }
 
 /** `{ id, instanceRole, status, sessionVersion, mustChangePassword }` or null. */

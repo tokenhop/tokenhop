@@ -14,14 +14,11 @@ import { getAdapter } from "../db/driver.js";
 import { readApiKeyStorageState } from "../db/apiKeyState.js";
 import { getSettings } from "../db/repos/settingsRepo.js";
 import { isMultiUserEnabled } from "../users/featureSwitch.js";
+import { countActiveUsersSync, isMultiUserCount } from "../users/multiUserRule.js";
 import { mintGatewayPrincipal } from "../security/requestCredentialScope.js";
 
 /** Admin-only keyless opt-in (YAN-363); default false. Not API-writable here. */
 export const ALLOW_KEYLESS_SETTING = "allowKeylessGatewayRequests";
-
-function activeUserCount(db) {
-  return db.get("SELECT COUNT(*) AS n FROM users WHERE status = 'active'").n;
-}
 
 function ownerPrincipal(db, via) {
   const owner = db.get("SELECT id FROM users WHERE instanceRole = 'owner' AND status = 'active'");
@@ -76,9 +73,23 @@ function mitmLoopbackProof(request) {
   );
 }
 
-function multiUserActive(db) {
+/**
+ * Keyless direct-local refusal gate (YAN-909). Builds on the shared rule
+ * (`isMultiUserCount`, the count `multiUserActive()` and `principalScope()`
+ * use) but deliberately stays stricter, so this change refuses exactly the
+ * keyless requests it refused before:
+ * - It also trips on 2+ shared workspaces, even with a single active user.
+ *   A shared workspace exists to be shared, so an install that made a second
+ *   one is treated as multi-user before the second member is active.
+ * - It does not consult security enforcement (`isUserSecurityEnforced`), which
+ *   only decides whether the multi-user UI shows. An unauthenticated gateway
+ *   request is refused on the safer side either way.
+ * Loosening it to the shared rule would admit keyless requests that are
+ * refused today; that is a separate, reviewed decision.
+ */
+function keylessMultiUser(db) {
   return (
-    activeUserCount(db) > 1 ||
+    isMultiUserCount(countActiveUsersSync(db)) ||
     db.get("SELECT COUNT(*) AS n FROM workspaces WHERE kind = 'shared'").n > 1
   );
 }
@@ -187,7 +198,7 @@ async function resolveGatewayAuthInner(request, verifyOnly) {
   if (
     await cliTokenAcceptedWith(request, {
       multiUserOn: isMultiUserEnabled,
-      activeUserCount: async () => activeUserCount(await getAdapter()),
+      activeUserCount: async () => countActiveUsersSync(await getAdapter()),
     })
   ) {
     const principal = ownerPrincipal(await getAdapter(), "cli");
@@ -204,7 +215,7 @@ async function resolveGatewayAuthInner(request, verifyOnly) {
     !request.headers.get("x-9r-via-proxy");
   if (!settings.requireApiKey && directLocal) {
     const db = await getAdapter();
-    if (!multiUserActive(db) || allowedByKeylessSetting) {
+    if (!keylessMultiUser(db) || allowedByKeylessSetting) {
       const principal = ownerPrincipal(db, "local");
       if (principal) return { principal, legacy: false };
     }

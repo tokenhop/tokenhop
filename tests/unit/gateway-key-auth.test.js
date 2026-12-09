@@ -158,6 +158,39 @@ describe("resolveGatewayAuth", () => {
     expect(local).toMatchObject({ principal: { via: "local" }, legacy: false });
   });
 
+  // YAN-909: the keyless gate stays stricter than the shared multi-user rule.
+  it("1 active user + 2 shared workspaces: keyless is refused unless opted in", async () => {
+    const { isMultiUserCount, countActiveUsersSync } = await import("@/lib/users/multiUserRule.js");
+    db.run("DELETE FROM memberships WHERE userId != 'owner'");
+    db.run("DELETE FROM users WHERE id != 'owner'");
+    db.run("UPDATE settings SET data = json_set(data, '$.requireApiKey', false) WHERE id = 1");
+    // The shared rule calls this single-user...
+    expect(isMultiUserCount(countActiveUsersSync(db))).toBe(false);
+    expect(db.get("SELECT COUNT(*) AS n FROM workspaces WHERE kind = 'shared'").n).toBe(2);
+    const local = () =>
+      resolveGatewayAuth(
+        request({
+          headers: { "x-9r-peer-token": "peer", "x-9r-real-ip": "127.0.0.1", host: "127.0.0.1" },
+        }),
+      );
+    // ...but the keyless gate still refuses on the second shared workspace.
+    const refused = await local();
+    expect(refused).toBeInstanceOf(Response);
+    expect(refused.status).toBe(401);
+
+    db.run(
+      "UPDATE settings SET data = json_set(data, '$.allowKeylessGatewayRequests', json('true')) WHERE id = 1",
+    );
+    expect(await local()).toMatchObject({ principal: { via: "local" }, legacy: false });
+
+    // One shared workspace, one active user: keyless resolves without the opt-in.
+    db.run(
+      "UPDATE settings SET data = json_set(data, '$.allowKeylessGatewayRequests', json('false')) WHERE id = 1",
+    );
+    db.run("DELETE FROM workspaces WHERE id = 'w'");
+    expect(await local()).toMatchObject({ principal: { via: "local" }, legacy: false });
+  });
+
   it("empty bearer with a valid CLI token or direct-local keyless both 401", async () => {
     insertHashedApiKeySync(db, row());
     db.run("UPDATE settings SET data = json_set(data, '$.requireApiKey', false) WHERE id = 1");
