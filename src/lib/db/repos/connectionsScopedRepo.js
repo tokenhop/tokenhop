@@ -5,7 +5,7 @@ import { memberWorkspaceId } from "./ownership.js";
 import { clearCredentialCache } from "../helpers/credentialStorage.js";
 import { recordAbsorbed } from "../helpers/codexDuplicateMerge.js";
 import { prepareCredentialCtx } from "../helpers/connectionCredentialCtx.js";
-import { rowToConn, rowToConnMetadata } from "../helpers/connectionRows.js";
+import { connectionFilter, rowToConn, rowToConnMetadata } from "../helpers/connectionRows.js";
 import { createInTx, deleteInTx, updateInTx } from "../helpers/connectionWrites.js";
 
 // ─── Scoped API (YAN-361): every call takes the request principal ─────────
@@ -14,23 +14,24 @@ import { createInTx, deleteInTx, updateInTx } from "../helpers/connectionWrites.
 // selectors: membership is re-verified in SQL. Role checks are the route's job.
 const MEMBER_ROW = `SELECT pc.* FROM providerConnections pc JOIN memberships m ON m.workspaceId = pc.workspaceId WHERE pc.id = ? AND m.userId = ?`;
 
+// Workspace predicate first; provider/active filters come from the shared
+// connectionFilter so scoped, metadata and unscoped lists never drift.
+function scopedRows(db, workspaceId, filter) {
+  const { where, params } = connectionFilter(filter);
+  const clauses = ["workspaceId = ?", ...where].join(" AND ");
+  return db.all(`SELECT * FROM providerConnections WHERE ${clauses}`, [workspaceId, ...params]);
+}
+
 /** Connections of one workspace the principal belongs to, by priority. */
 export async function listConnections(ctx, workspaceId, filter = {}) {
   const db = await getAdapter();
+  // YAN-2489: reject a non-member before any credential key work runs.
   memberWorkspaceId(ctx, db, workspaceId);
   const credCtx = await prepareCredentialCtx(db);
-  const where = ["workspaceId = ?"];
-  const params = [workspaceId];
-  if (filter.provider) {
-    where.push("provider = ?");
-    params.push(filter.provider);
-  }
-  if (filter.isActive !== undefined) {
-    where.push("isActive = ?");
-    params.push(filter.isActive ? 1 : 0);
-  }
-  const rows = db.all(`SELECT * FROM providerConnections WHERE ${where.join(" AND ")}`, params);
-  return rows
+  // The key load yields; re-check so no suspension point sits between the
+  // membership check and the query (a membership revoked meanwhile is denied).
+  memberWorkspaceId(ctx, db, workspaceId);
+  return scopedRows(db, workspaceId, filter)
     .map((row) => rowToConn(db, row, credCtx))
     .sort((a, b) => (a.priority || 999) - (b.priority || 999));
 }
@@ -43,18 +44,9 @@ export async function listConnections(ctx, workspaceId, filter = {}) {
 export async function listConnectionsMetadata(ctx, workspaceId, filter = {}) {
   const db = await getAdapter();
   memberWorkspaceId(ctx, db, workspaceId);
-  const where = ["workspaceId = ?"];
-  const params = [workspaceId];
-  if (filter.provider) {
-    where.push("provider = ?");
-    params.push(filter.provider);
-  }
-  if (filter.isActive !== undefined) {
-    where.push("isActive = ?");
-    params.push(filter.isActive ? 1 : 0);
-  }
-  const rows = db.all(`SELECT * FROM providerConnections WHERE ${where.join(" AND ")}`, params);
-  return rows.map(rowToConnMetadata).sort((a, b) => (a.priority || 999) - (b.priority || 999));
+  return scopedRows(db, workspaceId, filter)
+    .map(rowToConnMetadata)
+    .sort((a, b) => (a.priority || 999) - (b.priority || 999));
 }
 
 /** A connection in any workspace the principal belongs to, else null. */
