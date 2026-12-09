@@ -11,6 +11,7 @@ import {
   getProviderConnectionsUnscoped,
 } from "@/lib/db/index.js";
 import { isMultiUserEnabled } from "./featureSwitch.js";
+import { isMultiUserCount } from "./multiUserRule.js";
 import { can } from "./principal.js";
 import { getPrincipal } from "./session.js";
 
@@ -23,7 +24,7 @@ export async function principalScope() {
   // caller can only be the owner, whose view is today's unscoped one.
   // ponytail: single-user keeps the unscoped view even after bootstrap; the
   // scoped view starts at the second user (handbook: UI unchanged until then).
-  if ((await countActiveUsersUnscoped()) <= 1) return null;
+  if (!isMultiUserCount(await countActiveUsersUnscoped())) return null;
   const ctx = await getPrincipal();
   return ctx ? { ctx } : json("Unauthorized", 401);
 }

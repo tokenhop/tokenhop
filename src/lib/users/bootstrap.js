@@ -21,6 +21,7 @@ import {
 import { getAdapter } from "@/lib/db/driver.js";
 import { makeBackupDir, backupDbLite, pruneOldBackups } from "@/lib/db/backup.js";
 import { isMultiUserEnabled } from "./featureSwitch.js";
+import { isMultiUserCount } from "./multiUserRule.js";
 import { audit } from "./audit.js";
 
 export const OWNER_EMAIL_ENV = "TOKENHOP_OWNER_EMAIL";
@@ -304,5 +305,5 @@ export function takeSetupToken(cookieStore) {
 export async function multiUserActive() {
   const { isUserSecurityEnforced } = await import("./securityState.js");
   if (!(await isUserSecurityEnforced())) return false;
-  return (await countActiveUsersUnscoped()) >= 2;
+  return isMultiUserCount(await countActiveUsersUnscoped());
 }
