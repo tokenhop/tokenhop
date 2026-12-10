@@ -209,6 +209,9 @@ export function markBackupUnverified(dir) {
     fs.closeSync(fd);
   }
   fsyncDirSync(dir);
+  // The dir itself is a new entry in its parent: sync that too, so a crash
+  // cannot drop the marked dir before verification syncs BACKUPS_DIR.
+  fsyncDirSync(path.dirname(dir));
 }
 
 /** Durably clear the marker once the backup passed verification. */
