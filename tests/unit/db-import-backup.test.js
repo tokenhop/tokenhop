@@ -13,8 +13,8 @@ import { BACKUPS_DIR } from "@/lib/db/paths.js";
 import { __setFreeBytesProbeForTests } from "@/lib/db/stagingFiles.js";
 import {
   PRE_IMPORT_BACKUP_PREFIX,
-  UNVERIFIED_BACKUP_MARKER,
   makeBackupDir,
+  findUnverifiedPreImportBackups,
   makeProtectedBackupDir,
   markBackupUnverified,
   pruneOldBackups,
@@ -379,25 +379,27 @@ describe("pre-import backup (legacy instance)", () => {
     expect(fs.readdirSync(backupDir)).toEqual(["data.sqlite"]);
   });
 
-  it("the next import sweeps a crash-left unverified pre-import dir and keeps verified ones (YAN-1249)", async () => {
+  it("a crash-left unverified pre-import dir stays marked and reported, never deleted (YAN-1249)", async () => {
     await dbApi.importDb(legacyPayload());
-    const [verified] = preImportDirs();
     // Crash between create and verify: marker still present.
     const crashed = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
     markBackupUnverified(crashed);
     fs.writeFileSync(path.join(crashed, "data.sqlite"), "partial");
-    // A pre-marker (older build) dir without the marker is never swept.
-    const older = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
-    fs.writeFileSync(path.join(older, "data.sqlite"), "older");
+    expect(findUnverifiedPreImportBackups()).toEqual([crashed]);
 
-    const prior = new Set(preImportDirs());
-    await dbApi.importDb(legacyPayload());
-    const dirs = preImportDirs();
-    expect(dirs).not.toContain(crashed);
-    expect(dirs).toContain(verified);
-    expect(dirs).toContain(older);
-    expect(dirs.filter((d) => !prior.has(d))).toHaveLength(1); // this import's new backup
-    for (const d of dirs) expect(fs.existsSync(path.join(d, UNVERIFIED_BACKUP_MARKER))).toBe(false);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await dbApi.importDb(legacyPayload());
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(crashed));
+    } finally {
+      warn.mockRestore();
+    }
+    // Never deleted automatically (full data copy); the new backup is unmarked.
+    expect(fs.existsSync(path.join(crashed, "data.sqlite"))).toBe(true);
+    expect(findUnverifiedPreImportBackups()).toEqual([crashed]);
+    pruneOldBackups();
+    expect(fs.existsSync(crashed)).toBe(true);
+    fs.rmSync(crashed, { recursive: true, force: true });
   });
 
   it("pruneOldBackups keeps pre-import copies past 3 ordinary backups", async () => {

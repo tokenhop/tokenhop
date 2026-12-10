@@ -183,9 +183,10 @@ export function removeUnverifiedBackupDir(dir) {
 }
 
 // YAN-1249: a pre-import dir carries this marker from creation until its
-// backup is verified. A crash in between leaves the marker behind, so the next
-// import can tell an unverified leftover (swept) from a real pre-import backup
-// (kept; older ones never had the marker and are never swept).
+// backup is verified. A crash in between leaves the marker behind, so an
+// unverified leftover is told apart from a real pre-import backup. Nothing
+// deletes it automatically (backups are full data copies): the next import
+// logs it, and the operator removes it by hand.
 export const UNVERIFIED_BACKUP_MARKER = ".unverified";
 
 function fsyncDirSync(dir) {
@@ -217,29 +218,26 @@ export function markBackupVerified(dir) {
 }
 
 /**
- * Remove pre-import dirs a crash left unverified (marker still present). Call
- * only under the instance import lock, so no live import's dir is swept.
- * Best-effort: never throws.
- * @returns {string[]} removed dirs
+ * Pre-import dirs a crash left unverified (marker still present). Read-only and
+ * best-effort: never throws, never deletes.
+ * @returns {string[]} the marked dirs
  */
-export function sweepUnverifiedPreImportBackups() {
-  const removed = [];
+export function findUnverifiedPreImportBackups() {
+  const found = [];
   let entries;
   try {
     entries = fs.readdirSync(BACKUPS_DIR, { withFileTypes: true });
   } catch {
-    return removed;
+    return found;
   }
   for (const e of entries) {
     if (!e.isDirectory() || !e.name.startsWith(PRE_IMPORT_BACKUP_PREFIX)) continue;
     const dir = path.join(BACKUPS_DIR, e.name);
-    let marked = false;
     try {
-      marked = fs.lstatSync(path.join(dir, UNVERIFIED_BACKUP_MARKER)).isFile();
+      if (fs.lstatSync(path.join(dir, UNVERIFIED_BACKUP_MARKER)).isFile()) found.push(dir);
     } catch {}
-    if (marked && removeUnverifiedBackupDir(dir)) removed.push(dir);
   }
-  return removed;
+  return found;
 }
 
 export function backupFile(srcPath, destDir, destName = null) {

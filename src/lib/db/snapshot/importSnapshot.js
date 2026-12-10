@@ -27,7 +27,7 @@ import {
   markBackupVerified,
   prepareProtectedBackupVerifier,
   removeUnverifiedBackupDir,
-  sweepUnverifiedPreImportBackups,
+  findUnverifiedPreImportBackups,
 } from "../backup.js";
 import { assertImportDiskSpace } from "../diskPreflight.js";
 import {
@@ -197,8 +197,10 @@ async function importStaged(
   // a recoverable private pre-import-* snapshot before either destructive
   // transaction. Backup failure aborts with zero mutation.
   // A crash between creating and verifying an earlier pre-import backup left
-  // an unverified dir that prune never touches: sweep it (we hold the lock).
-  sweepUnverifiedPreImportBackups();
+  // a marked, unverified dir that prune never touches: name it for the operator.
+  for (const dir of findUnverifiedPreImportBackups()) {
+    console.warn(`[db-import] unverified pre-import backup left by a crash: ${dir}`);
+  }
   let preImportDir;
   try {
     preImportDir = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
