@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAdapter } from "@/lib/db/driver.js";
 import * as dbApi from "@/lib/db/index.js";
 import { exportDb, exportDbToFile } from "@/lib/db/snapshot/exportSnapshot.js";
+import { INSTANCE_SNAPSHOT_SECTION_NAMES } from "@/lib/db/helpers/instanceSnapshotTables.js";
+import { createSnapshotSplitter } from "@/shared/utils/snapshotJsonSplitter.js";
 import { assertIsolatedHome } from "../helpers/isolatedHome.js";
 import {
   MASTER,
@@ -85,6 +87,41 @@ describe("review fixes: large rows, stalls, schema gate, lock", () => {
     handle.cleanup();
   });
 
+  it("export refuses a head the importer would reject, at the importer's exact threshold (YAN-1249)", async () => {
+    await expect(exportDbToFile({ __maxHeadBytes: 100 })).rejects.toMatchObject({
+      code: "EXPORT_HEAD_TOO_LARGE",
+    });
+    expect(stagingEntries()).toEqual([]);
+    // Smallest cap the export accepts for this instance.
+    let lo = 1;
+    let hi = 64 * 1024 * 1024;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      try {
+        (await exportDbToFile({ __maxHeadBytes: mid })).cleanup();
+        hi = mid;
+      } catch (error) {
+        if (error?.code !== "EXPORT_HEAD_TOO_LARGE") throw error;
+        lo = mid + 1;
+      }
+    }
+    const handle = await exportDbToFile({ __maxHeadBytes: lo });
+    const bytes = fs.readFileSync(handle.file);
+    handle.cleanup();
+    // The stream importer's splitter keeps exactly that many head bytes.
+    const split = (maxKeptBytes) => {
+      const s = createSnapshotSplitter({
+        streamedArrays: new Set(INSTANCE_SNAPSHOT_SECTION_NAMES),
+        maxElementBytes: 64 * 1024 * 1024,
+        maxKeptBytes,
+      });
+      s.write(new Uint8Array(bytes));
+      s.end();
+    };
+    expect(() => split(lo)).not.toThrow();
+    expect(() => split(lo - 1)).toThrow(/head_too_large|too large/i);
+  });
+
   it("export pages are byte-bounded: rows split across pages keep order and content", async () => {
     const pad = "p".repeat(100_000);
     db.exec(`WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 120)
@@ -130,6 +167,40 @@ describe("review fixes: large rows, stalls, schema gate, lock", () => {
       dbApi.importDbStream(stalled, { masterKey: MASTER, idleTimeoutMs: 30 }),
     ).rejects.toMatchObject({ code: "TRANSFER_FORMAT_INVALID", message: "Upload was incomplete" });
     expect(returned).toBe(true);
+    expect(fullDump()).toBe(before);
+    expect(stagingEntries()).toEqual([]);
+    expect(attachedNames()).not.toContain("xstage");
+  });
+
+  it("aborts a trickling upload at the total deadline even under the idle limit (YAN-1249)", async () => {
+    const bytes = docBytes(await exportDb());
+    let returned = false;
+    let i = 0;
+    // One byte every 5 ms: never idle for 1 s, never finishes before the deadline.
+    const trickle = {
+      [Symbol.asyncIterator]() {
+        return {
+          next: () =>
+            new Promise((resolve) =>
+              setTimeout(() => resolve({ done: false, value: bytes.subarray(i, ++i) }), 5),
+            ),
+          return() {
+            returned = true;
+            return Promise.resolve({ done: true });
+          },
+        };
+      },
+    };
+    const before = fullDump();
+    await expect(
+      dbApi.importDbStream(trickle, {
+        masterKey: MASTER,
+        idleTimeoutMs: 1000,
+        uploadDeadlineMs: 80,
+      }),
+    ).rejects.toMatchObject({ code: "TRANSFER_FORMAT_INVALID", message: "Upload took too long" });
+    expect(returned).toBe(true);
+    expect(i).toBeLessThan(bytes.length);
     expect(fullDump()).toBe(before);
     expect(stagingEntries()).toEqual([]);
     expect(attachedNames()).not.toContain("xstage");

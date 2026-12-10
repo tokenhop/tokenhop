@@ -14,10 +14,11 @@ import {
   STREAMED_SECTION,
   validateSectionRow,
 } from "../helpers/instanceSnapshotTables.js";
-import { MAX_SNAPSHOT_ROW_BYTES } from "./limits.js";
+import { MAX_SNAPSHOT_HEAD_BYTES, MAX_SNAPSHOT_ROW_BYTES } from "./limits.js";
 import { forEachBoundedSectionPage } from "./pagedRows.js";
 
 export const EXPORT_ROW_TOO_LARGE = "EXPORT_ROW_TOO_LARGE";
+export const EXPORT_HEAD_TOO_LARGE = "EXPORT_HEAD_TOO_LARGE";
 
 const FLUSH_CHARS = 1 << 20; // ~1 MiB buffer
 const DEFAULT_PAGE = 500;
@@ -36,6 +37,30 @@ function rowTooLarge(section, maxRowBytes) {
   );
 }
 
+function headTooLarge(maxHeadBytes) {
+  return Object.assign(
+    new Error(
+      `The backup's settings and configuration are larger than ${Math.floor(maxHeadBytes / (1024 * 1024))} MiB and could not be imported again. Remove unused connections, models or settings, then retry the export.`,
+    ),
+    { code: EXPORT_HEAD_TOO_LARGE },
+  );
+}
+
+// Bytes the stream importer keeps for this head (snapshotJsonSplitter's
+// keptTotal): every key's JSON, plus each value except streamed section arrays.
+function keptHeadBytes(head, sectionByName) {
+  let total = 0;
+  for (const key of Object.keys(head)) {
+    const value = head[key];
+    const json = value === STREAMED_SECTION ? "" : JSON.stringify(value);
+    if (json === undefined) continue; // omitted from the file
+    total += Buffer.byteLength(JSON.stringify(key), "utf8");
+    const streamed = sectionByName.has(key) && (value === STREAMED_SECTION || Array.isArray(value));
+    if (!streamed) total += Buffer.byteLength(json, "utf8");
+  }
+  return total;
+}
+
 // True when the UTF-8 size of `json` exceeds `max` (cheap for the common small row).
 function exceedsBytes(json, max) {
   if (json.length > max) return true; // bytes >= chars
@@ -48,17 +73,20 @@ function exceedsBytes(json, max) {
  * @param {object} db sync adapter
  * @param {object} head export head; `head.__refs` (non-enumerable) carries validation refs
  * @param {number} fd open, writable file descriptor
- * @param {{ onProgress?: (p: {phase: "export", section: string, rows: number}) => void, maxRowBytes?: number }} [opts]
- *   a serialized row above `maxRowBytes` throws EXPORT_ROW_TOO_LARGE (the importer would reject it)
+ * @param {{ onProgress?: (p: {phase: "export", section: string, rows: number}) => void, maxRowBytes?: number, maxHeadBytes?: number }} [opts]
+ *   a serialized row above `maxRowBytes` throws EXPORT_ROW_TOO_LARGE, and a head
+ *   above `maxHeadBytes` throws EXPORT_HEAD_TOO_LARGE before anything is written
+ *   (the importer would reject either)
  * @returns {{ bytes: number }}
  */
 export function writeSnapshotFileSync(
   db,
   head,
   fd,
-  { onProgress, maxRowBytes = MAX_SNAPSHOT_ROW_BYTES } = {},
+  { onProgress, maxRowBytes = MAX_SNAPSHOT_ROW_BYTES, maxHeadBytes = MAX_SNAPSHOT_HEAD_BYTES } = {},
 ) {
   const sectionByName = new Map(SECTIONS.map((s) => [s.name, s]));
+  if (keptHeadBytes(head, sectionByName) > maxHeadBytes) throw headTooLarge(maxHeadBytes);
   let buf = "";
   let bytes = 0;
 

@@ -11,7 +11,14 @@ const getAdapter = driver.getAdapter;
 import * as dbApi from "@/lib/db/index.js";
 import { BACKUPS_DIR } from "@/lib/db/paths.js";
 import { __setFreeBytesProbeForTests } from "@/lib/db/stagingFiles.js";
-import { makeBackupDir, pruneOldBackups } from "@/lib/db/backup.js";
+import {
+  PRE_IMPORT_BACKUP_PREFIX,
+  makeBackupDir,
+  findUnverifiedPreImportBackups,
+  makeProtectedBackupDir,
+  markBackupUnverified,
+  pruneOldBackups,
+} from "@/lib/db/backup.js";
 import * as credentialMaintenance from "@/lib/db/credentialMaintenance.js";
 import { deriveApiKeyHashKey, hashApiKey, masterKeyId } from "@/lib/security/masterKey.js";
 
@@ -274,8 +281,9 @@ describe("pre-import backup (legacy instance)", () => {
         !queued &&
         stat.isFile() &&
         preImportDirs().some((dir) => {
-          const backup = fs.statSync(path.join(dir, "data.sqlite"));
-          return backup.dev === stat.dev && backup.ino === stat.ino;
+          // The unverified marker is fsynced before data.sqlite exists.
+          const backup = fs.statSync(path.join(dir, "data.sqlite"), { throwIfNoEntry: false });
+          return backup?.dev === stat.dev && backup?.ino === stat.ino;
         })
       ) {
         queued = true;
@@ -362,6 +370,36 @@ describe("pre-import backup (legacy instance)", () => {
     expect((mitm.default ?? mitm).getCachedPassword()).toBe("cached-sudo-sentinel");
     await dbApi.importDb(legacyPayload());
     expect((mitm.default ?? mitm).getCachedPassword()).toBeNull();
+  });
+
+  it("a verified pre-import backup carries no unverified marker (YAN-1249)", async () => {
+    const prior = new Set(preImportDirs());
+    await dbApi.importDb(legacyPayload());
+    const [backupDir] = preImportDirs().filter((d) => !prior.has(d));
+    expect(fs.readdirSync(backupDir)).toEqual(["data.sqlite"]);
+  });
+
+  it("a crash-left unverified pre-import dir stays marked and reported, never deleted (YAN-1249)", async () => {
+    await dbApi.importDb(legacyPayload());
+    // Crash between create and verify: marker still present.
+    const crashed = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
+    markBackupUnverified(crashed);
+    fs.writeFileSync(path.join(crashed, "data.sqlite"), "partial");
+    expect(findUnverifiedPreImportBackups()).toEqual([crashed]);
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await dbApi.importDb(legacyPayload());
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(crashed));
+    } finally {
+      warn.mockRestore();
+    }
+    // Never deleted automatically (full data copy); the new backup is unmarked.
+    expect(fs.existsSync(path.join(crashed, "data.sqlite"))).toBe(true);
+    expect(findUnverifiedPreImportBackups()).toEqual([crashed]);
+    pruneOldBackups();
+    expect(fs.existsSync(crashed)).toBe(true);
+    fs.rmSync(crashed, { recursive: true, force: true });
   });
 
   it("pruneOldBackups keeps pre-import copies past 3 ordinary backups", async () => {

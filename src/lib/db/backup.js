@@ -182,6 +182,67 @@ export function removeUnverifiedBackupDir(dir) {
   }
 }
 
+// YAN-1249: a pre-import dir carries this marker from creation until its
+// backup is verified. A crash in between leaves the marker behind, so an
+// unverified leftover is told apart from a real pre-import backup. Nothing
+// deletes it automatically (backups are full data copies): the next import
+// logs it, and the operator removes it by hand.
+export const UNVERIFIED_BACKUP_MARKER = ".unverified";
+
+function fsyncDirSync(dir) {
+  if (process.platform === "win32") return;
+  const fd = fs.openSync(dir, "r");
+  try {
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Durably mark a just-created pre-import dir as not yet verified. */
+export function markBackupUnverified(dir) {
+  const file = path.join(dir, UNVERIFIED_BACKUP_MARKER);
+  const fd = fs.openSync(file, "wx", 0o600);
+  try {
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fsyncDirSync(dir);
+  // The dir itself is a new entry in its parent: sync that too, so a crash
+  // cannot drop the marked dir before verification syncs BACKUPS_DIR.
+  fsyncDirSync(path.dirname(dir));
+}
+
+/** Durably clear the marker once the backup passed verification. */
+export function markBackupVerified(dir) {
+  fs.unlinkSync(path.join(dir, UNVERIFIED_BACKUP_MARKER));
+  fsyncDirSync(dir);
+}
+
+/**
+ * Pre-import dirs a crash left unverified (marker still present). Read-only and
+ * best-effort: never throws, never deletes.
+ * @returns {string[]} the marked dirs
+ */
+export function findUnverifiedPreImportBackups() {
+  const found = [];
+  let entries;
+  try {
+    entries = fs.readdirSync(BACKUPS_DIR, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const e of entries) {
+    if (!e.isDirectory() || !e.name.startsWith(PRE_IMPORT_BACKUP_PREFIX)) continue;
+    const dir = path.join(BACKUPS_DIR, e.name);
+    try {
+      if (fs.lstatSync(path.join(dir, UNVERIFIED_BACKUP_MARKER)).isFile()) found.push(dir);
+    } catch {}
+  }
+  return found;
+}
+
 export function backupFile(srcPath, destDir, destName = null) {
   if (!fs.existsSync(srcPath)) return null;
   const name = destName || path.basename(srcPath);

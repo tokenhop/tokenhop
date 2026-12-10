@@ -167,14 +167,19 @@ async function portableBundle(db, settings, multiUserTransfer, passphrase) {
 
 /**
  * Export the instance to a private staging file.
- * @param {{ passphrase?: string, __onProgress?: Function, __maxRowBytes?: number }} [opts]
+ * @param {{ passphrase?: string, __onProgress?: Function, __maxRowBytes?: number, __maxHeadBytes?: number }} [opts]
  * @returns {Promise<{ file: string, size: number, openStream: () => fs.ReadStream, cleanup: () => void }>}
  */
 export function exportDbToFile(opts = {}) {
   return withInstanceExportLock(() => exportDbToFileUnlocked(opts));
 }
 
-async function exportDbToFileUnlocked({ passphrase, __onProgress, __maxRowBytes } = {}) {
+async function exportDbToFileUnlocked({
+  passphrase,
+  __onProgress,
+  __maxRowBytes,
+  __maxHeadBytes,
+} = {}) {
   // ---- async preparation (all awaits happen before the sync section) ----
   const db = await getAdapter();
   const { exportSettings } = await import("../repos/settingsRepo.js");
@@ -216,6 +221,7 @@ async function exportDbToFileUnlocked({ passphrase, __onProgress, __maxRowBytes 
     const { bytes } = writeSnapshotFileSync(db, head, fd, {
       onProgress: __onProgress,
       ...(__maxRowBytes === undefined ? {} : { maxRowBytes: __maxRowBytes }),
+      ...(__maxHeadBytes === undefined ? {} : { maxHeadBytes: __maxHeadBytes }),
     });
     fs.fsyncSync(fd);
     fs.closeSync(fd);
