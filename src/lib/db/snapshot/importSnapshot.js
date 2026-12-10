@@ -23,8 +23,11 @@ import {
   PRE_IMPORT_BACKUP_PREFIX,
   backupDbLite,
   makeProtectedBackupDir,
+  markBackupUnverified,
+  markBackupVerified,
   prepareProtectedBackupVerifier,
   removeUnverifiedBackupDir,
+  sweepUnverifiedPreImportBackups,
 } from "../backup.js";
 import { assertImportDiskSpace } from "../diskPreflight.js";
 import {
@@ -40,6 +43,9 @@ const STAGE_BATCH_ROWS = 500;
 const STAGE_BATCH_BYTES = 4 * 1024 * 1024;
 // A client that stops sending must not pin the import lock and its staging disk.
 const DEFAULT_IDLE_TIMEOUT_MS = 60_000;
+// ...and one that keeps trickling bytes under the idle limit must not either:
+// the whole upload has to finish within this total deadline.
+const DEFAULT_UPLOAD_DEADLINE_MS = 2 * 60 * 60_000;
 
 function assertSnapshotObject(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -190,11 +196,16 @@ async function importStaged(
   // Pre-import backup AFTER all validation above (shape, root, preflight):
   // a recoverable private pre-import-* snapshot before either destructive
   // transaction. Backup failure aborts with zero mutation.
+  // A crash between creating and verifying an earlier pre-import backup left
+  // an unverified dir that prune never touches: sweep it (we hold the lock).
+  sweepUnverifiedPreImportBackups();
   let preImportDir;
   try {
     preImportDir = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
+    markBackupUnverified(preImportDir);
     const preImportFile = backupDbLite(db, preImportDir, "data.sqlite", true);
     verifyBackup(preImportDir, preImportFile);
+    markBackupVerified(preImportDir);
   } catch (error) {
     removeUnverifiedBackupDir(preImportDir);
     throw Object.assign(
@@ -309,15 +320,27 @@ function openSource(body) {
   };
 }
 
-// Next chunk of `source`, or an "Upload was incomplete" error when none
-// arrives within `idleMs` (the caller then cancels the stalled source).
-async function nextChunk(source, idleMs) {
-  if (!(idleMs > 0)) return source.next();
+const uploadTimedOut = () => new TransferError("TRANSFER_FORMAT_INVALID", "Upload took too long");
+
+// Next chunk of `source`, or an error when none arrives within `idleMs`
+// ("Upload was incomplete") or before the absolute `deadline` ("Upload took
+// too long"); the caller then cancels the source.
+async function nextChunk(source, idleMs, deadline) {
+  const remaining = deadline === null ? Infinity : deadline - Date.now();
+  if (remaining <= 0) throw uploadTimedOut();
+  const idle = idleMs > 0 ? idleMs : Infinity;
+  if (idle === Infinity && remaining === Infinity) return source.next();
+  const byDeadline = remaining < idle;
   let timer;
   const stalled = new Promise((_, reject) => {
     timer = setTimeout(
-      () => reject(new TransferError("TRANSFER_FORMAT_INVALID", "Upload was incomplete")),
-      idleMs,
+      () =>
+        reject(
+          byDeadline
+            ? uploadTimedOut()
+            : new TransferError("TRANSFER_FORMAT_INVALID", "Upload was incomplete"),
+        ),
+      Math.min(idle, remaining),
     );
   });
   try {
@@ -330,8 +353,14 @@ async function nextChunk(source, idleMs) {
 async function feedStream(
   body,
   stage,
-  { maxBytes, declaredBytes, idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS },
+  {
+    maxBytes,
+    declaredBytes,
+    idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
+    uploadDeadlineMs = DEFAULT_UPLOAD_DEADLINE_MS,
+  },
 ) {
+  const deadline = uploadDeadlineMs > 0 ? Date.now() + uploadDeadlineMs : null;
   const head = {};
   const sections = new Set(INSTANCE_SNAPSHOT_SECTION_NAMES);
   let batch = [];
@@ -379,7 +408,7 @@ async function feedStream(
   try {
     source = openSource(body);
     for (;;) {
-      const { done, value: chunk } = await nextChunk(source, idleTimeoutMs);
+      const { done, value: chunk } = await nextChunk(source, idleTimeoutMs, deadline);
       if (done) break;
       const bytes = typeof chunk === "string" ? encoder.encode(chunk) : chunk;
       total += bytes.length;
@@ -405,7 +434,14 @@ async function feedStream(
 }
 
 async function importStreamUnlocked(body, opts) {
-  const { maxBytes, declaredBytes, idleTimeoutMs, transformHead, stripKeys = STRIP_KEYS } = opts;
+  const {
+    maxBytes,
+    declaredBytes,
+    idleTimeoutMs,
+    uploadDeadlineMs,
+    transformHead,
+    stripKeys = STRIP_KEYS,
+  } = opts;
   // Before any byte is staged: fail with zero side effects when the disk is short.
   assertImportDiskSpace({ phase: "staging", incomingBytes: declaredBytes ?? maxBytes ?? 0 });
   return withStage(opts, async (stage) => {
@@ -413,6 +449,7 @@ async function importStreamUnlocked(body, opts) {
       maxBytes,
       declaredBytes,
       ...(idleTimeoutMs === undefined ? {} : { idleTimeoutMs }),
+      ...(uploadDeadlineMs === undefined ? {} : { uploadDeadlineMs }),
     });
     // An uploaded file never carries request control (auth/force).
     for (const key of stripKeys) delete head[key];
@@ -434,6 +471,7 @@ export function importDb(payload, opts = {}) {
  * Uint8Array). Rows go straight into the staging DB; the heap holds only the
  * head and one batch. Options: maxBytes, declaredBytes, transformHead,
  * stripKeys, idleTimeoutMs (per-chunk stall limit, default 60 s; 0 = off),
+ * uploadDeadlineMs (total upload limit, default 2 h; 0 = off),
  * __onProgress plus the importDb options.
  */
 export function importDbStream(body, opts = {}) {

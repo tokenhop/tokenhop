@@ -70,7 +70,9 @@ function rowFromStage(section, rec) {
 // REALs is compensated while the original JS path adds left to right, so the
 // REAL totals of merged groups are recomputed in JS to stay bit-identical.
 // Integer SUM() (tokens/requests) raises on 64-bit overflow where JS would lose
-// precision; real counters are far below 2^63, so that edge is not handled.
+// precision. Kept on purpose (YAN-1249): no CAST to REAL. Real counters are far
+// below 2^63, and this runs in preflight, so an overflow fails the import
+// before any backup or mutation instead of silently storing a rounded total.
 function retainBudgetCarryNative(db, stageTable, section) {
   const cols = section.columns.map(q).join(", ");
   const W = `CASE WHEN "workspaceId" <> '' AND "workspaceId" IN (SELECT id FROM xstage._refWorkspaces) THEN "workspaceId" ELSE '' END`;

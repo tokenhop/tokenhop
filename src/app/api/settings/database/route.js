@@ -57,6 +57,7 @@ const IMPORT_CODES = {
 const EXPORT_CODES = {
   EXPORT_DISK_INSUFFICIENT: 507,
   EXPORT_ROW_TOO_LARGE: 422,
+  EXPORT_HEAD_TOO_LARGE: 422,
 };
 function exportFailure(err) {
   const code = typeof err?.code === "string" ? err.code : undefined;

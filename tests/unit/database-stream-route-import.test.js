@@ -306,6 +306,7 @@ describe("GET streams the staged export", () => {
   it.each([
     ["EXPORT_DISK_INSUFFICIENT", 507, "Not enough free disk space to stage the export"],
     ["EXPORT_ROW_TOO_LARGE", 422, "A row is too large to be imported again"],
+    ["EXPORT_HEAD_TOO_LARGE", 422, "The backup's settings are too large to be imported again"],
   ])("maps %s to %i with the server message and a failure audit", async (code, status, message) => {
     db.exportDbToFile.mockRejectedValueOnce(Object.assign(new Error(message), { code }));
     const res = await get();

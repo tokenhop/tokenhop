@@ -11,7 +11,14 @@ const getAdapter = driver.getAdapter;
 import * as dbApi from "@/lib/db/index.js";
 import { BACKUPS_DIR } from "@/lib/db/paths.js";
 import { __setFreeBytesProbeForTests } from "@/lib/db/stagingFiles.js";
-import { makeBackupDir, pruneOldBackups } from "@/lib/db/backup.js";
+import {
+  PRE_IMPORT_BACKUP_PREFIX,
+  UNVERIFIED_BACKUP_MARKER,
+  makeBackupDir,
+  makeProtectedBackupDir,
+  markBackupUnverified,
+  pruneOldBackups,
+} from "@/lib/db/backup.js";
 import * as credentialMaintenance from "@/lib/db/credentialMaintenance.js";
 import { deriveApiKeyHashKey, hashApiKey, masterKeyId } from "@/lib/security/masterKey.js";
 
@@ -274,8 +281,9 @@ describe("pre-import backup (legacy instance)", () => {
         !queued &&
         stat.isFile() &&
         preImportDirs().some((dir) => {
-          const backup = fs.statSync(path.join(dir, "data.sqlite"));
-          return backup.dev === stat.dev && backup.ino === stat.ino;
+          // The unverified marker is fsynced before data.sqlite exists.
+          const backup = fs.statSync(path.join(dir, "data.sqlite"), { throwIfNoEntry: false });
+          return backup?.dev === stat.dev && backup?.ino === stat.ino;
         })
       ) {
         queued = true;
@@ -362,6 +370,34 @@ describe("pre-import backup (legacy instance)", () => {
     expect((mitm.default ?? mitm).getCachedPassword()).toBe("cached-sudo-sentinel");
     await dbApi.importDb(legacyPayload());
     expect((mitm.default ?? mitm).getCachedPassword()).toBeNull();
+  });
+
+  it("a verified pre-import backup carries no unverified marker (YAN-1249)", async () => {
+    const prior = new Set(preImportDirs());
+    await dbApi.importDb(legacyPayload());
+    const [backupDir] = preImportDirs().filter((d) => !prior.has(d));
+    expect(fs.readdirSync(backupDir)).toEqual(["data.sqlite"]);
+  });
+
+  it("the next import sweeps a crash-left unverified pre-import dir and keeps verified ones (YAN-1249)", async () => {
+    await dbApi.importDb(legacyPayload());
+    const [verified] = preImportDirs();
+    // Crash between create and verify: marker still present.
+    const crashed = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
+    markBackupUnverified(crashed);
+    fs.writeFileSync(path.join(crashed, "data.sqlite"), "partial");
+    // A pre-marker (older build) dir without the marker is never swept.
+    const older = makeProtectedBackupDir(PRE_IMPORT_BACKUP_PREFIX);
+    fs.writeFileSync(path.join(older, "data.sqlite"), "older");
+
+    const prior = new Set(preImportDirs());
+    await dbApi.importDb(legacyPayload());
+    const dirs = preImportDirs();
+    expect(dirs).not.toContain(crashed);
+    expect(dirs).toContain(verified);
+    expect(dirs).toContain(older);
+    expect(dirs.filter((d) => !prior.has(d))).toHaveLength(1); // this import's new backup
+    for (const d of dirs) expect(fs.existsSync(path.join(d, UNVERIFIED_BACKUP_MARKER))).toBe(false);
   });
 
   it("pruneOldBackups keeps pre-import copies past 3 ordinary backups", async () => {

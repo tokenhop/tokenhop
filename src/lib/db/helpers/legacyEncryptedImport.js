@@ -12,6 +12,7 @@ import { isCredentialMaintenancePoisoned } from "../credentialMaintenance.js";
 import { defaultWorkspaceIdUnscoped } from "../repos/ownership.js";
 import { TransferError, preflightGatewayKeyImport } from "./gatewayKeyTransfer.js";
 import { encodeCredentialRowSync, prepareCredentialContext } from "./credentialStorage.js";
+import { INSTANCE_SNAPSHOT_SECTION_NAMES } from "./instanceSnapshotTables.js";
 
 const CODE_MAP = { KEY_MISMATCH: "TRANSFER_ROOT_MISMATCH" };
 
@@ -121,6 +122,17 @@ export function preflightLegacyEncryptedImport(payload, { instance, db, masterKe
       "Restore refused: credential maintenance is unavailable",
     );
   }
+  // Instance sections only ever travel in hashed (v2+) exports, and the legacy
+  // apply never writes them: a v1 file carrying one (even []) is malformed and
+  // would otherwise be staged, silently ignored and never validated.
+  for (const name of INSTANCE_SNAPSHOT_SECTION_NAMES) {
+    if (Object.hasOwn(payload, name) || stage?.present.has(name)) {
+      throw new TransferError(
+        "TRANSFER_FORMAT_INVALID",
+        `A legacy (version 1) backup cannot carry the ${name} section`,
+      );
+    }
+  }
   if (masterKey === null || masterKey === undefined) {
     throw new TransferError(
       "TRANSFER_MASTER_REQUIRED",
@@ -145,8 +157,8 @@ export function preflightLegacyEncryptedImport(payload, { instance, db, masterKe
   // here is resolveApiKeyHashKeySync inside the plan (authenticated unwrap
   // under the current KEK), so present the shadow instance whose hashKid is
   // the proven root, then restore the frozen kid on the returned plan.
-  // `stage` only lets preflight see staged section names (a legacy plan
-  // never applies a staged section; see the offBudgets/budgets check).
+  // `stage` only lets preflight see staged section names (rejected above; a
+  // legacy plan never applies a staged section).
   const plan = preflightGatewayKeyImport(payload, {
     instance: { ...instance, hashKid: live.kekKid },
     db,

@@ -233,6 +233,16 @@ describe("legacy import on encrypted destination", () => {
     expect(snapshotDb()).toBe(before);
   });
 
+  it("rejects instance sections in a legacy file instead of staging and ignoring them (YAN-1249)", async () => {
+    const before = snapshotDb();
+    for (const extra of [{ budgets: [] }, { auditEvents: [{ id: "unvalidated" }] }]) {
+      await expect(
+        dbApi.importDb({ ...legacyPayload(), ...extra }, { masterKey: MASTER }),
+      ).rejects.toThrow(transferError("TRANSFER_FORMAT_INVALID"));
+      expect(snapshotDb()).toBe(before);
+    }
+  });
+
   it("rejects a legacy payload while the switch is off with zero mutation", async () => {
     multiUserState.on = false;
     const before = snapshotDb();
