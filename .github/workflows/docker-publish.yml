@@ -3,6 +3,9 @@ name: Docker Image
 # Pushing a v* tag builds and pushes ghcr.io/<owner>/<repo> (ghcr.io/tokenhop/tokenhop):
 #   :<version> and :<major>.<minor> from the tag (e.g. v1.2.3 → 1.2.3, 1.2)
 #   :latest    only when the tag is the highest stable vX.Y.Z tag in the repo
+#   :beta      only when the tag is the highest vX.Y.Z-beta.N tag in the repo
+#              (the newest beta, which can be older than :latest once a stable
+#              release ships; other prereleases such as -rc.N never move it)
 #   :sha-<sha>
 # Pushing to master builds and pushes :dev and :develop (the same image, the
 # rolling unreleased build) plus :sha-<sha>, but only when the push touches a
@@ -213,6 +216,18 @@ jobs:
           echo "highest stable tag: ${highest:-none}; this tag: ${TAG}"
           echo "is_latest=$([ "$highest" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
+      # Tag :beta only when this tag is the highest vX.Y.Z-beta.N tag, so an
+      # older beta pushed later never moves it backwards.
+      - name: Resolve beta tag
+        id: beta
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          highest=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$' | head -n1 || true)
+          echo "highest beta tag: ${highest:-none}; this tag: ${TAG}"
+          echo "is_beta=$([ "$highest" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Download digests
         uses: actions/download-artifact@v8
         with:
@@ -239,6 +254,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ steps.latest.outputs.is_latest == 'true' }}
+            type=raw,value=beta,enable=${{ steps.beta.outputs.is_beta == 'true' }}
             type=raw,value=dev,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
             type=raw,value=develop,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
             type=ref,event=branch,enable=${{ github.event_name == 'workflow_dispatch' }}

@@ -281,12 +281,13 @@ Pushing a `v*` tag, or pushing application code to `master`, runs
 pushes run nothing. The same `v*` tag publishes the `tokenhop` CLI to npm from
 [`release-npm.yml`](.github/workflows/release-npm.yml) (prerelease tags go to the `beta` dist-tag).
 
-| Tag                | When                                                                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:1.2.3`, `:1.2`   | From the git tag `v1.2.3`                                                                                                                                                                      |
-| `:latest`          | Only when the tag is the highest stable `vX.Y.Z` in the repo — prerelease tags (`v1.3.0-rc.1`) and older-version backports don't move it                                                       |
-| `:dev`, `:develop` | Every push to `master` that changes application code (docs, tests and tooling don't build) — the latest unreleased build, ahead of the betas and unsupported. No git tag or release is created |
-| `:sha-<commit>`    | Every build                                                                                                                                                                                    |
+| Tag                | When                                                                                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:1.2.3`, `:1.2`   | From the git tag `v1.2.3`                                                                                                                                                                           |
+| `:latest`          | Only when the tag is the highest stable `vX.Y.Z` in the repo — prerelease tags (`v1.3.0-rc.1`) and older-version backports don't move it                                                            |
+| `:beta`            | Only when the tag is the highest `vX.Y.Z-beta.N` in the repo — the newest beta, which can be older than `:latest` after a stable release. Older betas and other prereleases (`-rc.N`) don't move it |
+| `:dev`, `:develop` | Every push to `master` that changes application code (docs, tests and tooling don't build) — the latest unreleased build, ahead of the betas and unsupported. No git tag or release is created      |
+| `:sha-<commit>`    | Every build                                                                                                                                                                                         |
 
 ```bash
 git tag v1.2.3 && git push origin v1.2.3        # builds and publishes the image
