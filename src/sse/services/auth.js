@@ -30,6 +30,7 @@ import {
   allowsPaidCreditFallback,
   getExhaustedUntil,
   getSnapshot,
+  hasLiveExhaustedWindow,
 } from "open-sse/services/quotaSnapshot.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { extractClientApiKey } from "@/lib/auth/clientApiKey.js";
@@ -336,7 +337,7 @@ export async function getProviderCredentials(
       // while an included window is exhausted (off by default).
       const ownSnapshot = snapshot && resolveProviderId(snapshot.provider) === providerId;
       if (ownSnapshot && allowsPaidCreditFallback(c, snapshot)) {
-        if (getExhaustedUntil(snapshot, model)) paidCreditOnly.add(c.id);
+        if (hasLiveExhaustedWindow(snapshot, model)) paidCreditOnly.add(c.id);
         return true;
       }
       const quotaUntil = ownSnapshot ? getExhaustedUntil(snapshot, model) : 0;

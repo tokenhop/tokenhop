@@ -469,6 +469,42 @@ export function getHeadroom(provider, snapshot, model) {
 
 const SHORT_WINDOW_KINDS = new Set(QUOTA_SNAPSHOT.shortWindowKinds);
 
+/** Live, model-applicable exhausted windows of a snapshot (no cooldown cap). */
+function liveExhaustedWindows(snapshot, model, now) {
+  if (!snapshot || typeof snapshot !== "object" || !Array.isArray(snapshot.windows)) return [];
+  const modelLower = typeof model === "string" ? model.trim().toLowerCase() : "";
+  const out = [];
+  for (const window of snapshot.windows) {
+    if (!window || typeof window !== "object") continue;
+    const kind = sanitizedWindowKind(window.kind);
+    const usedFraction = normalizeUsedFraction(window.usedFraction, "used01");
+    const observedAt = finiteNumber(window.observedAt);
+    if (!kind || usedFraction === null || usedFraction < 1 || observedAt === null) continue;
+    const resetsAt = finiteNumber(window.resetsAt) ?? 0;
+    if (
+      !isLiveWindow({ resetsAt, observedAt }, now) ||
+      !windowApplies(snapshot.provider, kind, modelLower)
+    ) {
+      continue;
+    }
+    out.push({ kind, observedAt, resetsAt });
+  }
+  return out;
+}
+
+/**
+ * Whether the snapshot shows a live, model-applicable window exhausted, ignoring
+ * the re-probe cooldown cap of getExhaustedUntil (YAN-3372: a capped deadline
+ * must not read as included quota recovered). Never throws.
+ */
+export function hasLiveExhaustedWindow(snapshot, model, nowMs = Date.now()) {
+  try {
+    return liveExhaustedWindows(snapshot, model, validNow(nowMs)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Epoch ms until which the snapshot shows the model's quota exhausted (0 = not
  * known exhausted). Each exhausted window is capped at observedAt + the
@@ -476,24 +512,9 @@ const SHORT_WINDOW_KINDS = new Set(QUOTA_SNAPSHOT.shortWindowKinds);
  */
 export function getExhaustedUntil(snapshot, model, nowMs = Date.now()) {
   try {
-    if (!snapshot || typeof snapshot !== "object" || !Array.isArray(snapshot.windows)) return 0;
     const now = validNow(nowMs);
-    const modelLower = typeof model === "string" ? model.trim().toLowerCase() : "";
     let until = 0;
-    for (const window of snapshot.windows) {
-      if (!window || typeof window !== "object") continue;
-      const kind = sanitizedWindowKind(window.kind);
-      const usedFraction = normalizeUsedFraction(window.usedFraction, "used01");
-      const observedAt = finiteNumber(window.observedAt);
-      if (!kind || usedFraction === null || usedFraction < 1 || observedAt === null) continue;
-      const resetsAt = finiteNumber(window.resetsAt) ?? 0;
-      if (
-        !isLiveWindow({ resetsAt, observedAt }, now) ||
-        !windowApplies(snapshot.provider, kind, modelLower)
-      ) {
-        continue;
-      }
-
+    for (const { kind, observedAt, resetsAt } of liveExhaustedWindows(snapshot, model, now)) {
       const policy = getActiveReliabilityPolicy();
       const cap = observedAt + policy.cooldowns.rateLimitCapMs;
       let windowUntil = cap;

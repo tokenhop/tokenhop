@@ -342,6 +342,32 @@ describe("getProviderCredentials prefers included quota over paid credit", () =>
     },
   );
 
+  it("keeps preferring included quota after the exhausted window's re-probe cap", async () => {
+    // An hour later the month window is still exhausted (resets tomorrow), but
+    // getExhaustedUntil's 30-minute cap has expired.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      clearQuotaSnapshots();
+      recordProbeWindows(
+        "paid",
+        "grok-cli",
+        [
+          {
+            kind: "month",
+            usedFraction: 1,
+            resetsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          },
+        ],
+        { paidCreditAvailable: true },
+      );
+      vi.setSystemTime(Date.now() + 3_600_000);
+      expect(getExhaustedUntil(getSnapshot("paid"), "grok-4")).toBe(0);
+      await expect(pick([paid("paid"), free()], "fill-first")).resolves.toBe("free");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps an explicit connection pin on the paid-credit account", async () => {
     await expect(pick([paid("paid"), free()], "fill-first", "paid")).resolves.toBe("paid");
   });
