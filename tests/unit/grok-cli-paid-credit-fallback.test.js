@@ -288,3 +288,61 @@ describe("weighted selection with a paid-credit fallback account", () => {
     expect(pick([paid], { paid: month(1) })).toBe("paid");
   });
 });
+
+// YAN-3372: free quota first under every strategy; the opt-in only makes an
+// exhausted account eligible once no account with included quota is left.
+describe("getProviderCredentials prefers included quota over paid credit", () => {
+  const exhaust = (id) =>
+    recordProbeWindows(id, "grok-cli", [{ kind: "month", usedFraction: 1, resetsAt: resetAt() }], {
+      paidCreditAvailable: true,
+    });
+  const paid = (id, extra = {}) => ({
+    id,
+    provider: "grok-cli",
+    priority: 1,
+    providerSpecificData: { paidCreditFallback: true },
+    ...extra,
+  });
+  const free = (extra = {}) => ({ id: "free", provider: "grok-cli", priority: 2, ...extra });
+  const pick = async (connections, strategy, preferred = null) => {
+    mocks.getProviderConnectionsUnscoped.mockResolvedValue(connections);
+    mocks.getSettings.mockResolvedValue(strategy ? { fallbackStrategy: strategy } : {});
+    return (
+      await getProviderCredentials("grok-cli", null, "grok-4", { preferredConnectionId: preferred })
+    )?.connectionId;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearQuotaSnapshots();
+    resetAccountSelection();
+    exhaust("paid");
+  });
+
+  it.each(["fill-first", "round-robin", "weighted"])(
+    "%s picks the account with included quota before a higher-priority paid one",
+    async (strategy) => {
+      const recent = new Date().toISOString();
+      for (let i = 0; i < 4; i++) {
+        // round-robin: the paid account is the sticky current one and the least recent.
+        const connections = [
+          paid("paid", { lastUsedAt: recent, consecutiveUseCount: 0 }),
+          free({ lastUsedAt: new Date(Date.now() - 60_000).toISOString() }),
+        ];
+        await expect(pick(connections, strategy)).resolves.toBe("free");
+      }
+    },
+  );
+
+  it.each(["fill-first", "round-robin", "weighted"])(
+    "%s falls back to paid credit once no included quota is left",
+    async (strategy) => {
+      exhaust("free");
+      await expect(pick([paid("paid"), free()], strategy)).resolves.toBe("paid");
+    },
+  );
+
+  it("keeps an explicit connection pin on the paid-credit account", async () => {
+    await expect(pick([paid("paid"), free()], "fill-first", "paid")).resolves.toBe("paid");
+  });
+});
