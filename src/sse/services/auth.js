@@ -30,6 +30,7 @@ import {
   allowsPaidCreditFallback,
   getExhaustedUntil,
   getSnapshot,
+  hasLiveExhaustedWindow,
 } from "open-sse/services/quotaSnapshot.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { extractClientApiKey } from "@/lib/auth/clientApiKey.js";
@@ -272,6 +273,8 @@ export async function getProviderCredentials(
     // Filter out model-locked, excluded, quota-snapshot-exhausted (YAN-384), and
     // Antigravity quota-exhausted connections. Unknown quota stays eligible.
     const quotaExpiries = [];
+    // YAN-3372: opted-in accounts kept routable only by paid credit (YAN-2449).
+    const paidCreditOnly = new Set();
     const grantLimits = [];
     const budgetLimits = [];
     const estimateTokens = grantEstimator(options?.estimateTokens);
@@ -332,12 +335,12 @@ export async function getProviderCredentials(
       const snapshot = getSnapshot(c.id);
       // YAN-2449: an opted-in connection with paid credit left stays routable
       // while an included window is exhausted (off by default).
-      const quotaUntil =
-        snapshot &&
-        resolveProviderId(snapshot.provider) === providerId &&
-        !allowsPaidCreditFallback(c, snapshot)
-          ? getExhaustedUntil(snapshot, model)
-          : 0;
+      const ownSnapshot = snapshot && resolveProviderId(snapshot.provider) === providerId;
+      if (ownSnapshot && allowsPaidCreditFallback(c, snapshot)) {
+        if (hasLiveExhaustedWindow(snapshot, model)) paidCreditOnly.add(c.id);
+        return true;
+      }
+      const quotaUntil = ownSnapshot ? getExhaustedUntil(snapshot, model) : 0;
       if (quotaUntil) {
         const until = new Date(quotaUntil).toISOString();
         quotaExpiries.push(until);
@@ -362,6 +365,17 @@ export async function getProviderCredentials(
       proxyByConnection.set(c.id, proxyResults[i]);
       availableConnections.push(c);
     });
+    // YAN-3372: free quota first under every strategy. While any account still has
+    // included quota, paid-credit-only accounts are not candidates (an explicit
+    // x-connection-id pin still wins).
+    if (availableConnections.some((c) => !paidCreditOnly.has(c.id))) {
+      for (let i = availableConnections.length - 1; i >= 0; i--) {
+        const id = availableConnections[i].id;
+        if (paidCreditOnly.has(id) && id !== preferredConnectionId) {
+          availableConnections.splice(i, 1);
+        }
+      }
+    }
 
     if (reauthSkipped > 0) log.debug("AUTH", `${provider} | REAUTH_SKIP ${reauthSkipped}`);
     log.debug(
