@@ -8,7 +8,22 @@ import * as core from "./core.mjs";
 import * as evidence from "./evidence.mjs";
 import { failedClosed, isTransientStartupError, sanitizeLogs, waitForHealth } from "./harness.mjs";
 import { ownerLoginFrom, passwordLoginBody } from "./client.mjs";
-import { parseOptions, interval } from "../gateway-overhead-bench.mjs";
+import { parseOptions, interval, variants } from "../gateway-overhead-bench.mjs";
+
+// --- bench variants (YAN-1914): 1.0.3 baseline first; both master-on and the
+// switch-off budget variant carry the gauge budget and are gated; plain
+// master-off stays the no-budget switch-off path.
+assert.equal(variants[0].name, "1.0.3");
+assert.deepEqual(
+  variants.map((v) => [v.name, v.mode, v.on, v.gauge]),
+  [
+    ["1.0.3", "off", false, false],
+    ["master-off", "off", false, false],
+    ["master-on", "on", true, true],
+    ["master-off-budget", "off", false, true],
+  ],
+);
+assert.equal(variants[1].image, variants[3].image, "off variants share the master image");
 
 // --- bench option parsing: input validation at the trust boundary
 assert.deepEqual(parseOptions(["--rounds", "6"], 8), {

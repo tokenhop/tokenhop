@@ -3,27 +3,29 @@
 //   node tests/e2e/gateway-overhead-bench.mjs [--rounds 5] [--requests 120]
 //     [--concurrency 4] [--max-load 20] [--reuse-master]
 // Same pinned v1.0.3 seed database (one connection, one combo, one key, usage
-// warm) copied to three scratch dirs, one per variant:
+// warm) copied to four scratch dirs, one per variant:
 //   A ghcr.io/tokenhop/tokenhop:1.0.3
 //   B yan378-master with TOKENHOP_MULTI_USER=off
 //   C yan378-master with TOKENHOP_MULTI_USER=on  (owner+Default bootstrapped,
 //     gateway keys + credentials migrated to hashed/encrypted storage)
+//   D yan378-master with TOKENHOP_MULTI_USER=off plus one budget (YAN-1914):
+//     the switch-off enforcement path (YAN-1829) next to B's no-budget path
 // Each round measures four cells (sequential/concurrent x stream/non-stream).
-// Inside a cell the three variants are interleaved batch by batch in an order
+// Inside a cell the four variants are interleaved batch by batch in an order
 // that is shuffled per round, against one loopback mock upstream with a fixed
 // 2ms artificial latency. Each round yields one p50/p95 per variant; the gate is
-// the MEDIAN over >=5 rounds of (master-on - 1.0.3)/1.0.3, per cell and per
-// percentile, and exits 1 above 5%. The 95% t-interval over rounds is printed
+// the MEDIAN over >=5 rounds of (variant - 1.0.3)/1.0.3 for master-on and
+// master-off-budget, per cell and per percentile, and exits 1 above 5%. The 95% t-interval over rounds is printed
 // for context only. Threshold is unchanged: with ~20ms requests 5% is ~1ms, so
 // on a noisy host read absolute deltas and the CI before trusting a verdict.
-// Budgets are in scope: master-on additionally carries exactly one active,
-// non-limiting workspace TOTAL budget (limits >100x anything the run can reach)
-// in the single user's Default workspace. The run asserts the budget exists,
-// its spend delta equals master-on's requests (guard really engaged), it stays
-// <1% of every limit and no budget_exceeded appears. Known-vs-unknown model
+// Budgets are in scope: master-on and master-off-budget each carry exactly one
+// active, non-limiting workspace TOTAL budget (limits >100x anything the run
+// can reach) in the single user's Default workspace. The run asserts each
+// budget exists, its spend delta equals that variant's requests (guard really
+// engaged), it stays <1% of every limit and no budget_exceeded appears. Known-vs-unknown model
 // pricing timing is NOT a hard gate here; the gate is the 5% median below plus
 // the parity/zero-extra-upstream proofs. Aborts (exit 2) when 1-min load exceeds --max-load. Run on a quiet host: all
-// three gateways and the mock share its CPUs. Streams are timed to completion.
+// four gateways and the mock share its CPUs. Streams are timed to completion.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -78,11 +80,16 @@ const opts =
     ? parseOptions(process.argv.slice(2))
     : null;
 
-const variants = [
-  { name: "1.0.3", image: OLD, mode: "off", on: false },
-  { name: "master-off", image: MASTER, mode: "off", on: false },
-  { name: "master-on", image: MASTER, mode: "on", on: true },
+// `gauge`: carries the one non-limiting budget and is gated at THRESHOLD_PCT
+// against 1.0.3. Index 0 is the baseline every delta is measured against.
+export const variants = [
+  { name: "1.0.3", image: OLD, mode: "off", on: false, gauge: false },
+  { name: "master-off", image: MASTER, mode: "off", on: false, gauge: false },
+  { name: "master-on", image: MASTER, mode: "on", on: true, gauge: true },
+  { name: "master-off-budget", image: MASTER, mode: "off", on: false, gauge: true },
 ];
+const ALL = variants.map((_v, i) => i);
+const NAME_WIDTH = Math.max(...variants.map((v) => v.name.length));
 const quantile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 const median = (v) => {
   const s = [...v].sort((a, b) => a - b);
@@ -185,35 +192,50 @@ async function main() {
       );
       if (!valid) fail(`${v.name}: activation precondition failed`);
     }
-    // Budget fixture, master-on only: one non-limiting TOTAL-window workspace
-    // budget (single user's Default workspace; nothing else seeded anywhere).
+    // Budget fixture, gauge variants only (master-on, master-off-budget): one
+    // non-limiting TOTAL-window workspace budget in the single user's Default
+    // workspace; nothing else seeded anywhere.
     // Limits are astronomical vs ~40-keystroke synthetic traffic: proves the
     // guard evaluates on an enforced path (hasBudgets true) without any denial
-    // risk, compares budget + spend only on the master-on copy, and keeps the
+    // risk, compares budget + spend only on the gauge copies, and keeps the
     // fixture single-user (creating a budget is not user creation).
+    // Switch on: the owner's session and the Default workspace id. Switch off
+    // (YAN-1829): the dashboard admin session and the `default` path alias.
     const defaultWs = (rows) => rows.find((w) => w.name === "Default")?.id;
-    let ownerLogin = null;
-    try {
-      ownerLogin = ownerLoginFrom(
-        h.dbRead(
-          apps[2],
-          "SELECT username,email FROM users WHERE instanceRole='owner' AND status='active'",
-        ),
-      );
-    } catch (err) {
-      fail(`master-on owner login identifier: ${err.message}`);
-    }
-    const onSession = await login(apps[2], false, ownerLogin);
-    const wsId = defaultWs((await onSession.call("GET", "/api/workspaces")).json.workspaces);
     const gauge = { limitRequests: 10_000_000, limitUsd: 1_000_000, limitTokens: 1_000_000_000 };
-    if (!wsId) fail("master-on Default workspace missing for budget fixture");
-    const gaugeBody = { scopeType: "workspace", scopeId: wsId, window: "total", ...gauge };
-    const gaugeCreate = await onSession.call("POST", `/api/workspaces/${wsId}/budgets`, gaugeBody);
-    check(
-      "master-on gauge budget seeded",
-      gaugeCreate.status === 201 && gaugeCreate.json.budget.scopeType === "workspace",
-      `HTTP ${gaugeCreate.status} ${gaugeCreate.text.slice(0, 120)}`,
-    );
+    const gauges = new Map();
+    for (const [i, v] of variants.entries()) {
+      if (!v.gauge) continue;
+      let session;
+      let wsId;
+      if (v.on) {
+        let ownerLogin = null;
+        try {
+          ownerLogin = ownerLoginFrom(
+            h.dbRead(
+              apps[i],
+              "SELECT username,email FROM users WHERE instanceRole='owner' AND status='active'",
+            ),
+          );
+        } catch (err) {
+          fail(`${v.name} owner login identifier: ${err.message}`);
+        }
+        session = await login(apps[i], false, ownerLogin);
+        wsId = defaultWs((await session.call("GET", "/api/workspaces")).json.workspaces);
+      } else {
+        session = await login(apps[i], false);
+        wsId = "default";
+      }
+      if (!wsId) fail(`${v.name} Default workspace missing for budget fixture`);
+      const gaugeBody = { scopeType: "workspace", scopeId: wsId, window: "total", ...gauge };
+      const created = await session.call("POST", `/api/workspaces/${wsId}/budgets`, gaugeBody);
+      check(
+        `${v.name} gauge budget seeded`,
+        created.status === 201 && created.json.budget.scopeType === "workspace",
+        `HTTP ${created.status} ${created.text.slice(0, 120)}`,
+      );
+      gauges.set(i, { session, wsId });
+    }
     const served = await Promise.all(
       apps.map(
         async (app) =>
@@ -224,12 +246,19 @@ async function main() {
           ).ok,
       ),
     );
-    check("all three variants serve the seeded key", served.every(Boolean));
+    check("all variants serve the seeded key", served.every(Boolean));
     // Spend BEFORE timing: legacy rows may or may not be attributed to Default,
     // so the assertion below is a delta, never an absolute count.
-    const spentBefore = (await onSession.call("GET", `/api/workspaces/${wsId}/budgets`)).json
-      ?.budgets?.[0]?.spent;
-    check("budget readable before timing", !!spentBefore, JSON.stringify(spentBefore));
+    for (const [i, g] of gauges) {
+      g.spentBefore = (
+        await g.session.call("GET", `/api/workspaces/${g.wsId}/budgets`)
+      ).json?.budgets?.[0]?.spent;
+      check(
+        `${variants[i].name}: budget readable before timing`,
+        !!g.spentBefore,
+        JSON.stringify(g.spentBefore),
+      );
+    }
     const base = apps.map((app) => h.dbRead(app, "SELECT COUNT(*) n FROM usageHistory")[0].n);
     const sent = variants.map(() => 0);
     const upstreamBefore = h.hits();
@@ -267,7 +296,7 @@ async function main() {
     for (const stream of [false, true]) {
       // Concurrent warmup (unmeasured), sized to whole batches.
       const n = concurrency * 8;
-      const w = await cell(shuffled([0, 1, 2]), concurrency, stream, n);
+      const w = await cell(shuffled(ALL), concurrency, stream, n);
       check(
         `concurrent ${stream ? "stream" : "non-stream"} warmup succeeded on all variants`,
         w.every((t) => t.length === n),
@@ -281,7 +310,7 @@ async function main() {
     for (let round = 0; round < rounds; round++) {
       loadGuard(`round ${round + 1}`);
       for (const c of shuffled(cells)) {
-        const order = shuffled([0, 1, 2]);
+        const order = shuffled(ALL);
         const times = await cell(order, c.conc, c.stream, requests);
         c.rounds.push({
           order,
@@ -305,50 +334,56 @@ async function main() {
         (err) => check(`${v.name}: usage rows delta equals requests`, false, err.message),
       );
     }
-    // Budget gauge: still exactly one, spend equals what master-on sent, and it
-    // is far below every limit (no denial possible, so no timing path skipped).
-    const after = await onSession.call("GET", `/api/workspaces/${wsId}/budgets`);
-    const rowsOut = after.json?.budgets ?? [];
-    const gaugeRow = rowsOut[0];
-    check(
-      "budget row survived intact",
-      !!gaugeRow &&
-        gaugeRow.window === "total" &&
-        gaugeRow.limitRequests === gauge.limitRequests &&
-        gaugeRow.limitUsd === gauge.limitUsd &&
-        gaugeRow.limitTokens === gauge.limitTokens,
-      JSON.stringify(gaugeRow),
-    );
-    check("master-on has exactly one budget", rowsOut.length === 1, `n=${rowsOut.length}`);
-    const used = gaugeRow?.spent;
-    check(
-      "budget spend delta equals master-on requests (counter engaged)",
-      !!used &&
-        !!spentBefore &&
-        used.requests - spentBefore.requests === sent[2] &&
-        used.tokens - spentBefore.tokens === sent[2] * 10,
-      `before=${JSON.stringify(spentBefore)} after=${JSON.stringify(used)} sent=${sent[2]}`,
-    );
-    check(
-      "budget far below limits (<1%)",
-      !!used &&
-        used.requests < gauge.limitRequests / 100 &&
-        used.usd < gauge.limitUsd / 100 &&
-        used.tokens < gauge.limitTokens / 100,
-    );
+    // Budget gauges: still exactly one each, spend equals what that variant
+    // sent, and far below every limit (no denial possible, so no timing path
+    // skipped).
+    for (const [i, g] of gauges) {
+      const name = variants[i].name;
+      const after = await g.session.call("GET", `/api/workspaces/${g.wsId}/budgets`);
+      const rowsOut = after.json?.budgets ?? [];
+      const gaugeRow = rowsOut[0];
+      check(
+        `${name}: budget row survived intact`,
+        !!gaugeRow &&
+          gaugeRow.window === "total" &&
+          gaugeRow.limitRequests === gauge.limitRequests &&
+          gaugeRow.limitUsd === gauge.limitUsd &&
+          gaugeRow.limitTokens === gauge.limitTokens,
+        JSON.stringify(gaugeRow),
+      );
+      check(`${name} has exactly one budget`, rowsOut.length === 1, `n=${rowsOut.length}`);
+      const used = gaugeRow?.spent;
+      check(
+        `${name}: budget spend delta equals its requests (counter engaged)`,
+        !!used &&
+          !!g.spentBefore &&
+          used.requests - g.spentBefore.requests === sent[i] &&
+          used.tokens - g.spentBefore.tokens === sent[i] * 10,
+        `before=${JSON.stringify(g.spentBefore)} after=${JSON.stringify(used)} sent=${sent[i]}`,
+      );
+      check(
+        `${name}: budget far below limits (<1%)`,
+        !!used &&
+          used.requests < gauge.limitRequests / 100 &&
+          used.usd < gauge.limitUsd / 100 &&
+          used.tokens < gauge.limitTokens / 100,
+      );
+      check(
+        `${name}: no budget denial observed`,
+        !JSON.stringify(after.json).includes("budget_exceeded"),
+      );
+    }
     for (const [i, v] of variants.entries()) {
-      if (v.on) continue;
+      if (v.gauge) continue;
       const hasBudgets = h.dbRead(
         apps[i],
         "SELECT name FROM sqlite_master WHERE type='table' AND name='budgets'",
       ).length;
       check(
-        `${v.name}: no budgets seeded on non-master-on variants`,
+        `${v.name}: no budgets seeded on non-gauge variants`,
         !hasBudgets || h.dbRead(apps[i], "SELECT COUNT(*) n FROM budgets")[0].n === 0,
       );
     }
-    const denied = JSON.stringify(after.json).includes("budget_exceeded");
-    check("no budget denial observed", !denied);
 
     // Fixture must not have drifted: still exactly the same single-user shape,
     // and every cell has the full round count (stream/non-stream never pooled).
@@ -382,13 +417,12 @@ async function main() {
         const p50 = median(c.rounds.map((r) => r.stats[i].p50));
         const p95 = median(c.rounds.map((r) => r.stats[i].p95));
         console.log(
-          `${v.name.padEnd(11)} median-of-rounds p50=${p50.toFixed(2)}ms p95=${p95.toFixed(2)}ms`,
+          `${v.name.padEnd(NAME_WIDTH)} median-of-rounds p50=${p50.toFixed(2)}ms p95=${p95.toFixed(2)}ms`,
         );
       }
-      for (const [vi, who] of [
-        [1, "master-off"],
-        [2, "master-on "],
-      ]) {
+      for (const [vi, v] of variants.entries()) {
+        if (vi === 0) continue;
+        const who = v.name.padEnd(NAME_WIDTH);
         const line = [];
         for (const p of ["p50", "p95"]) {
           const per = c.rounds.map((r) => ((r.stats[vi][p] - r.stats[0][p]) / r.stats[0][p]) * 100);
@@ -397,9 +431,9 @@ async function main() {
           line.push(
             `${p} median ${median(per).toFixed(2)}% (${abs.toFixed(2)}ms) CI95[${lo.toFixed(1)},${hi.toFixed(1)}]`,
           );
-          if (vi === 2)
+          if (v.gauge)
             check(
-              `${label} master-on overhead <= ${THRESHOLD_PCT}% at ${p} (median of ${rounds} rounds)`,
+              `${label} ${v.name} overhead <= ${THRESHOLD_PCT}% at ${p} (median of ${rounds} rounds)`,
               median(per) <= THRESHOLD_PCT,
               `${median(per).toFixed(2)}%`,
             );
