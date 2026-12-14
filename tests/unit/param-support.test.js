@@ -54,4 +54,29 @@ describe("stripUnsupportedParams", () => {
 
     expect(body.max_tokens).toBe(64000);
   });
+
+  it.each([
+    ["anthropic", "claude-sonnet-5-5"],
+    ["claude", "claude-opus-5-5"],
+    ["anthropic", "claude-fable-5-1"],
+    ["anthropic", "claude-mythos-5-1"],
+    ["anthropic", "anthropic/claude-sonnet-5-5-20261001"],
+  ])("drops every sampling param for adaptive-only %s/%s", (provider, model) => {
+    const body = { temperature: 0.2, top_p: 0.9, top_k: 40, max_tokens: 1024 };
+
+    stripUnsupportedParams(provider, model, body);
+
+    expect(body).toEqual({ max_tokens: 1024 });
+  });
+
+  it.each([
+    ["anthropic", "claude-sonnet-4-6"],
+    ["anthropic", "claude-haiku-5-5"],
+  ])("keeps top_k for %s/%s, which has no fixedSampling flag", (provider, model) => {
+    const body = { temperature: 0.2, top_p: 0.9, top_k: 40 };
+
+    stripUnsupportedParams(provider, model, body);
+
+    expect(body).toEqual({ top_k: 40 });
+  });
 });

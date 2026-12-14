@@ -53,6 +53,7 @@ export const DEFAULT_CAPABILITIES = {
   tools: true, // function / tool calling
   fim: false, // upstream serves native prompt/suffix FIM (needs a "fim-native" transport)
   forcedToolChoice: true, // false → forced choice downgraded to auto; "any" → named tool narrowed to required
+  fixedSampling: false, // true → model rejects non-default temperature/top_p/top_k (HTTP 400); they are dropped before dispatch
   reasoning: false, // thinking / reasoning
   // thinking wire format (only meaningful when reasoning:true). null → derive from transport.format.
   // enum: openai|claude-adaptive|claude-budget|gemini-level|gemini-budget|zai|qwen|deepseek|kimi|minimax|mimo|hunyuan|step|tokenrouter|commandcode
@@ -100,6 +101,7 @@ export const MODEL_CAPABILITIES = {
     contextWindow: 1000000,
     maxOutput: 128000,
     forcedToolChoice: false,
+    fixedSampling: true,
   },
   "claude-mythos-5-1": {
     vision: true,
@@ -112,6 +114,7 @@ export const MODEL_CAPABILITIES = {
     contextWindow: 1000000,
     maxOutput: 128000,
     forcedToolChoice: false,
+    fixedSampling: true,
   },
   "claude-opus-5-5": {
     thinkingEnabledRejected: true,
@@ -124,6 +127,7 @@ export const MODEL_CAPABILITIES = {
     contextWindow: 1000000,
     maxOutput: 128000,
     forcedToolChoice: false,
+    fixedSampling: true,
   },
   // Sonnet 5.5: adaptive-only; thinking:{type:"disabled"} and enabled+budget are rejected.
   // Thinking "off" is thinking:{type:"between_tools"} (no up-front thinking), effort <= high.
@@ -139,6 +143,7 @@ export const MODEL_CAPABILITIES = {
     contextWindow: 1000000,
     maxOutput: 128000,
     forcedToolChoice: false,
+    fixedSampling: true,
   },
   // Haiku 5.5: adaptive-only (rejects thinking.type "enabled"); effort low..max incl. xhigh,
   // "disabled" still accepted (only at effort <= high). Haiku 4.5 keeps the budget pattern.
@@ -938,6 +943,7 @@ export const PATTERN_CAPABILITIES = [
       contextWindow: 1000000,
       maxOutput: 128000,
       forcedToolChoice: false,
+      fixedSampling: true,
     },
   },
   {
@@ -990,6 +996,7 @@ export const PATTERN_CAPABILITIES = [
       contextWindow: 1000000,
       maxOutput: 128000,
       forcedToolChoice: false,
+      fixedSampling: true,
     },
   },
   {
@@ -1007,6 +1014,7 @@ export const PATTERN_CAPABILITIES = [
       thinkingFormat: "claude-adaptive",
       thinkingCanDisable: false,
       forcedToolChoice: false,
+      fixedSampling: true,
     },
   },
   {
@@ -1031,6 +1039,7 @@ export const PATTERN_CAPABILITIES = [
       thinkingFormat: "claude-adaptive",
       thinkingCanDisable: false,
       forcedToolChoice: false,
+      fixedSampling: true,
     },
   },
   {
