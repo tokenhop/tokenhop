@@ -2627,6 +2627,7 @@
   "YAGNI extremist, deletion first": "YAGNI экстремист, сначала удаление",
   "Yes": "Да",
   "Yesterday": "Вчера",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Вы уже создали здесь ключ. Он остаётся активным, но больше не будет показан. Создать ещё один? Отзовите неиспользуемые ключи в разделе API-ключи.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Вы вошли как администратор. Попросите владельца инстанса выполнить импорт.",
   "You come back to this dialog": "Вы вернётесь к этому диалогу",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "У вас пока нет ни одного воркспейса, нечего экспортировать. Владельцы воркспейсов делают бэкап своего воркспейса здесь; менеджеры не могут.",

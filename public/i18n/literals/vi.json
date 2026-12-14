@@ -2623,6 +2623,7 @@
   "YAGNI extremist, deletion first": "Cực đoan YAGNI, xóa trước",
   "Yes": "Có",
   "Yesterday": "Hôm qua",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Bạn đã tạo một khóa tại đây rồi. Khóa vẫn hoạt động nhưng không thể hiển thị lại. Tạo khóa khác? Thu hồi các khóa không dùng trong mục khóa API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Bạn đang đăng nhập với vai trò admin. Hãy nhờ chủ sở hữu instance thực hiện nhập này.",
   "You come back to this dialog": "Hộp thoại chào mừng bạn quay lại",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Bạn chưa sở hữu workspace nào nên không có gì để xuất. Chủ workspace có thể sao lưu workspace của mình tại đây; quản lý thì không.",

@@ -2758,6 +2758,7 @@
   "Xiaomi MiMo Desktop credentials found.": "พบข้อมูลรับรอง Xiaomi MiMo Desktop",
   "YAGNI extremist, deletion first": "พวกสาย YAGNI ขั้นสุด ลบก่อนเลย",
   "Yesterday": "เมื่อวาน",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "คุณได้สร้างคีย์ที่นี่ไปแล้ว คีย์นี้ยังใช้งานได้อยู่ แต่จะแสดงไม่ได้อีก สร้างอีกหรือไม่? เพิกถอนคีย์ที่ไม่ได้ใช้งานภายใต้คีย์ API",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "คุณลงชื่อเข้าใช้ในฐานะผู้ดูแลระบบ โปรดขอให้เจ้าของอินสแตนซ์ทำการนำเข้านี้",
   "You come back to this dialog": "คุณกลับมาที่กล่องโต้ตอบนี้",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "คุณยังไม่ได้เป็นเจ้าของเวิร์กสเปซใด จึงไม่มีข้อมูลให้ส่งออก เจ้าของเวิร์กสเปซสามารถสำรองเวิร์กสเปซของตนเองที่นี่ ผู้จัดการทำไม่ได้",

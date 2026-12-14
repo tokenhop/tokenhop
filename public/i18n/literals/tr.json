@@ -2623,6 +2623,7 @@
   "YAGNI extremist, deletion first": "YAGNI aşırılığı, önce silme",
   "Yes": "Evet",
   "Yesterday": "Dün",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Burada zaten bir anahtar oluşturdunuz. Anahtar etkin kalır ama bir daha gösterilemez. Yenisini oluşturmak ister misiniz? Kullanılmayan anahtarları API anahtarları bölümünden iptal edin.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Yönetici olarak oturum açtınız. Bu içe aktarmayı yapması için örnek sahibinden isteyin.",
   "You come back to this dialog": "Geri dönüş iletişim kutusu",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Henüz sahip olduğunuz bir çalışma alanı yok, bu yüzden dışa aktarılacak bir şey yok. Çalışma alanı sahipleri kendi çalışma alanlarını buradan yedekleyebilir; yöneticiler yapamaz.",

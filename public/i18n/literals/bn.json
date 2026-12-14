@@ -2627,6 +2627,7 @@
   "YAGNI extremist, deletion first": "YAGNI চরমপন্থী, আগে মুছে ফেলুন",
   "Yes": "হ্যাঁ",
   "Yesterday": "গতকাল",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "আপনি এখানে ইতিমধ্যেই একটি কী তৈরি করেছেন। এটি সক্রিয় থাকবে, তবে আর দেখানো যাবে না। আরও একটি তৈরি করবেন? API কীগুলির অধীনে অব্যবহৃত কীগুলি বাতিল করুন।",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "আপনি অ্যাডমিন হিসেবে সাইন ইন করেছেন। এই ইমপোর্টটি করতে ইনস্ট্যান্স মালিককে বলুন।",
   "You come back to this dialog": "আপনি এই ডায়ালগে ফিরে আসুন",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "আপনি এখনো কোনো ওয়ার্কস্পেসের মালিক নন, তাই এক্সপোর্ট করার কিছু নেই। ওয়ার্কস্পেস মালিকরা এখানে নিজেদের ওয়ার্কস্পেস ব্যাক আপ করতে পারেন; ম্যানেজাররা পারেন না।",

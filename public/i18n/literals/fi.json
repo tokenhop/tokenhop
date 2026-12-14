@@ -2608,6 +2608,7 @@
   "YAGNI extremist, deletion first": "YAGNI-uitsuri, ensin poistetaan",
   "Yes": "Kyllä",
   "Yesterday": "Eilen",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Olet jo luonut avaimen tähän. Se pysyy aktiivisena, mutta sitä ei voi näyttää uudelleen. Luodaanko toinen? Mitätöi käyttämättömät avaimet kohdassa API-avaimet.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Olet kirjautunut sisään ylläpitäjänä. Pyydä instanssin omistajaa suorittamaan tämä tuonti.",
   "You come back to this dialog": "Palaat tähän valintaikkunaan",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Sinulla ei ole vielä yhtään työtilaa, joten ei ole mitään vietävää. Työtilojen omistajat voivat varmuuskopioida oman työtilansa tässä; managerit eivät voi.",

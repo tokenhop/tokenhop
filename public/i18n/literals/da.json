@@ -2615,6 +2615,7 @@
   "YAGNI extremist, deletion first": "YAGNI-ekstremist, sletning først",
   "Yes": "Ja",
   "Yesterday": "I går",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Du har allerede oprettet en nøgle her. Den forbliver aktiv, men kan ikke vises igen. Opret en ny? Tilbagekald ubrugte nøgler under API-nøgler.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Du er logget ind som administrator. Bed instansejeren om at udføre denne import.",
   "You come back to this dialog": "Du vender tilbage til denne dialog",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Du ejer endnu intet arbejdsområde, så der er intet at eksportere. Arbejdsområdeejere kan sikkerhedskopiere deres eget arbejdsområde her; managere kan ikke.",

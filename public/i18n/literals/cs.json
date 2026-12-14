@@ -2619,6 +2619,7 @@
   "YAGNI extremist, deletion first": "YAGNI extremist, mazání na prvním místě",
   "Yes": "Ano",
   "Yesterday": "Včera",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Zde jste si už vytvořili klíč. Zůstává aktivní, ale už se znovu nezobrazí. Vytvořit další? Nepoužívané klíče odvoláte v části API klíče.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Jste přihlášeni jako administrátor. Požádejte vlastníka instance o provedení tohoto importu.",
   "You come back to this dialog": "Vrátíte se do tohoto dialogu",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Zatím nevlastníte žádný pracovní prostor, takže není co exportovat. Vlastníci pracovních prostorů si zde mohou zálohovat vlastní pracovní prostor; manažeři nemohou.",

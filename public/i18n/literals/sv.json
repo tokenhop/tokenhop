@@ -2620,6 +2620,7 @@
   "YAGNI extremist, deletion first": "YAGNI-extremist, radering först",
   "Yes": "Ja",
   "Yesterday": "Igår",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Du har redan skapat en nyckel här. Den förblir aktiv men kan inte visas igen. Skapa en till? Återkalla oanvända nycklar under API-nycklar.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Du är inloggad som administratör. Be instansägaren att utföra denna import.",
   "You come back to this dialog": "Du kommer tillbaka till den här dialogrutan",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Du äger ännu ingen arbetsyta, så det finns ingenting att exportera. Arbetsyteägare kan säkerhetskopiera sin egen arbetsyta här; chefer kan inte.",

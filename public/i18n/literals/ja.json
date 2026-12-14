@@ -2628,6 +2628,7 @@
   "YAGNI extremist, deletion first": "YAGNI 過激派、削除優先",
   "Yes": "はい",
   "Yesterday": "昨日",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "ここではすでにキーを作成済みです。キーはアクティブのままですが、再度表示することはできません。別のキーを作成しますか？未使用のキーは「APIキー」で取り消してください。",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "管理者としてサインインしています。このインポートを実行するようインスタンスオーナーに依頼してください。",
   "You come back to this dialog": "このダイアログに戻ってください",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "まだワークスペースを所有していないため、エクスポートするものがありません。ワークスペースオーナーはここで自分のワークスペースをバックアップできます。マネージャーはできません。",

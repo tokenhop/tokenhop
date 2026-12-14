@@ -2613,6 +2613,7 @@
   "YAGNI extremist, deletion first": "YAGNI-extremist, eerst verwijderen",
   "Yes": "Ja",
   "Yesterday": "Gisteren",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Je hebt hier al een sleutel aangemaakt. Die blijft actief, maar kan niet opnieuw worden weergegeven. Nog een aanmaken? Trek ongebruikte sleutels in onder API-sleutels.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Je bent aangemeld als beheerder. Vraag de instantie-eigenaar om deze import uit te voeren.",
   "You come back to this dialog": "Je keert terug naar dit dialoogvenster",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Je bezit nog geen werkruimte, dus er valt niets te exporteren. Werkruimte-eigenaren kunnen hier een back-up van hun eigen werkruimte maken; managers niet.",

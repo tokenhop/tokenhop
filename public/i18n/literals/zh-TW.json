@@ -2627,6 +2627,7 @@
   "YAGNI extremist, deletion first": "YAGNI 極簡主義，優先刪除",
   "Yes": "是",
   "Yesterday": "昨天",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "您已在此建立過金鑰。金鑰仍保持啟用，但無法再次顯示。要再建立一個嗎？請在 API 金鑰下撤銷未使用的金鑰。",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "你目前以管理員身分登入。請洽執行個體擁有者執行此匯入。",
   "You come back to this dialog": "您回到此對話方塊",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "你尚未擁有任何工作區，因此沒有可匯出的內容。工作區擁有者可在此備份自己的工作區；管理者則不可。",
