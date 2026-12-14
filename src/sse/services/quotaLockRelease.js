@@ -138,7 +138,8 @@ export function planQuotaLockRelease(
 // and they say nothing on their own (overage may be permitted yet the budget
 // spent), so the first poll after the lock records a baseline and a later poll
 // releases only on a change past it: overage turning permitted, or the overage
-// count growing (paid requests are being served again).
+// count growing (paid requests are being served again). Manual and background
+// polls overlap, so a release needs a poll that started after the baseline's.
 const OVERAGE_LOCK_WINDOW = `${QUOTA_KEY_WINDOW_PREFIX}premium_interactions`;
 
 /**
@@ -179,6 +180,7 @@ export function planOverageLockRelease(connection, probeStartedAt, overage) {
     if (!(probeStartedAt > meta.lockedAt)) continue;
     const baseline = overageReadingFor(meta.overage);
     if (!baseline) plan.baseline.push({ metaKey, generation: meta.generation });
+    else if (!(probeStartedAt > meta.overage.observedAt)) continue;
     else if (overageShowsRoom(baseline, overage)) {
       plan.release.push({ lockKey, metaKey, generation: meta.generation });
     }
@@ -192,8 +194,9 @@ export function planOverageLockRelease(connection, probeStartedAt, overage) {
  * @param {string} connectionId
  * @param {Array<{ metaKey: string, generation: number }>} baseline
  * @param {{ permitted: boolean|null, count: number|null }} overage
+ * @param {number} observedAt epoch ms when the baseline poll's fetch started
  */
-async function applyOverageBaseline(connectionId, baseline, overage) {
+async function applyOverageBaseline(connectionId, baseline, overage, observedAt) {
   if (baseline.length === 0) return;
   await mutateProviderConnectionUnscoped(connectionId, (live) => {
     const patch = {};
@@ -203,7 +206,7 @@ async function applyOverageBaseline(connectionId, baseline, overage) {
       if (overageReadingFor(meta.overage)) continue;
       patch[metaKey] = {
         ...meta,
-        overage: { overagePermitted: overage.permitted, overageCount: overage.count },
+        overage: { overagePermitted: overage.permitted, overageCount: overage.count, observedAt },
       };
     }
     return Object.keys(patch).length > 0 ? patch : null;
@@ -288,7 +291,9 @@ export async function releaseQuotaLocksFromPoll({
     const planned = new Set(headroomPlan.map((p) => p.metaKey));
     const plan = [...headroomPlan, ...overagePlan.release.filter((p) => !planned.has(p.metaKey))];
     const baseline = overagePlan.baseline.filter((b) => !planned.has(b.metaKey));
-    if (baseline.length > 0) await applyOverageBaseline(connectionId, baseline, overageReading);
+    if (baseline.length > 0) {
+      await applyOverageBaseline(connectionId, baseline, overageReading, probeStartedAt);
+    }
     if (plan.length === 0) return [];
     const { released } = await applyQuotaLockRelease(connectionId, plan);
     if (released.length > 0) {

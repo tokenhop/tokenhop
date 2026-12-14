@@ -138,8 +138,25 @@ describe("GitHub 402 overage lock release", () => {
     expect(after[LOCK]).toBe(conn[LOCK]);
     expect(after[META]).toMatchObject({
       generation: conn[META].generation,
-      overage: { overagePermitted: true, overageCount: 40 },
+      overage: { overagePermitted: true, overageCount: 40, observedAt: conn[META].lockedAt + 1 },
     });
+  });
+
+  it("ignores an older overlapping poll that lands after a newer baseline", async () => {
+    const conn = await lockedGithubConn();
+    // The newer poll (started at +2) records its baseline first...
+    await poll(conn, payload({ permitted: false, count: 40 }), 2);
+    // ...then an older poll (started at +1) finishes with a permitted reading.
+    const after = await poll(conn, payload({ permitted: true, count: 41 }), 1);
+    expect(after[LOCK]).toBe(conn[LOCK]);
+    expect(after[META].overage).toMatchObject({ overagePermitted: false, overageCount: 40 });
+  });
+
+  it("ignores a poll that started at the same time as the baseline poll", async () => {
+    const conn = await lockedGithubConn();
+    await poll(conn, payload({ permitted: false, count: 40 }), 2);
+    const after = await poll(conn, payload({ permitted: true, count: 41 }), 2);
+    expect(after[LOCK]).toBe(conn[LOCK]);
   });
 
   it("releases once overage turns permitted after the baseline", async () => {
