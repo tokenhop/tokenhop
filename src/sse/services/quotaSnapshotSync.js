@@ -19,7 +19,11 @@ import {
 } from "@/lib/db/index.js";
 import { recordQuotaHistorySamplesUnscoped } from "@/lib/db/repos/quotaHistoryRepo.js";
 import { releaseExactQuotaBlocks } from "./antigravityQuota.js";
-import { clearQuotaOwnedLocks, releaseQuotaLocksFromPoll } from "./quotaLockRelease.js";
+import {
+  clearQuotaOwnedLocks,
+  overageReadingFor,
+  releaseQuotaLocksFromPoll,
+} from "./quotaLockRelease.js";
 
 export { getSnapshot };
 
@@ -382,6 +386,8 @@ async function releaseQuotaLocks(connectionId, provider, usage, windows, probeSt
       // Codex reports the binding limit explicitly; a rounded used_percent below
       // 100 must not release while it still says the limit is reached.
       limitReached: provider === "codex" && usage.limitReached === true,
+      // GitHub's 402 overage-budget lock releases only on overage changes (YAN-1794).
+      overage: provider === "github" ? overageReadingFor(usage.quotas?.premium_interactions) : null,
     });
   } catch (error) {
     console.warn(`[QuotaSnapshot] lock release failed for ${provider}: ${error?.message}`);

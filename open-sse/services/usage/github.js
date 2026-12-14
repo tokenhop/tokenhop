@@ -103,5 +103,12 @@ function formatGitHubQuotaSnapshot(quota) {
     total: quota.entitlement,
     remaining: quota.remaining,
     unlimited: quota.unlimited || false,
+    // YAN-1794: paid overage past the entitlement. The 402 "additional usage
+    // limit" lock can only release early on these: the entitlement reading
+    // stays exhausted until the month boundary whatever the overage budget.
+    ...(typeof quota.overage_permitted === "boolean"
+      ? { overagePermitted: quota.overage_permitted }
+      : {}),
+    ...(Number.isFinite(quota.overage_count) ? { overageCount: quota.overage_count } : {}),
   };
 }
