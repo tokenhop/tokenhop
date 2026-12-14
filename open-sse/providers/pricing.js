@@ -46,6 +46,16 @@ export const MODEL_PRICING = {
     reasoning: 5.0,
     cache_creation: 1.25,
   },
+  // Haiku 5.5: official rates for prompts up to 100K tokens
+  // (https://platform.claude.com/docs/en/about-claude/pricing). Prompts over 100K
+  // bill at 5x; prompt-length tiers aren't modeled yet, so long prompts undercount.
+  "claude-haiku-5-5": {
+    input: 0.1,
+    output: 0.5,
+    cached: 0.01,
+    reasoning: 0.5,
+    cache_creation: 0.125,
+  },
   "claude-sonnet-4-20250514": {
     input: 3.0,
     output: 15.0,
@@ -926,6 +936,11 @@ export const PATTERN_PRICING = [
   {
     pattern: "claude-sonnet-*",
     pricing: { input: 3.0, output: 15.0, cached: 0.3, reasoning: 15.0, cache_creation: 3.75 },
+  },
+  {
+    // Dated / suffixed Haiku 5.5 ids: same rates as the exact entry, not the 4.5 fallback.
+    pattern: "claude-haiku-5-5*",
+    pricing: { input: 0.1, output: 0.5, cached: 0.01, reasoning: 0.5, cache_creation: 0.125 },
   },
   {
     pattern: "claude-haiku-*",
