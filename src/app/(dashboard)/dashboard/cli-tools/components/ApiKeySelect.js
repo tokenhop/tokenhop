@@ -51,6 +51,12 @@ function HashedKeyPicker({
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const [created, setCreated] = useState(false);
+  // YAN-1067: keys made here this session. A raw key is shown once and never
+  // again, so a second click would silently leave the first one active but
+  // unseen. Ask first; intentional extra keys stay one confirm away, and the
+  // shared POST /api/keys keeps its behaviour (no server throttle).
+  const [createdCount, setCreatedCount] = useState(0);
+  const [confirmAgain, setConfirmAgain] = useState(false);
   // YAN-374: members create their own workspace key here; with the switch off
   // this affordance stays exactly as before (no extra API key management).
   const canCreateKey = useCliAccessStore((s) => s.keyCanCreate);
@@ -58,6 +64,11 @@ function HashedKeyPicker({
   const pasteOnly = noHost;
 
   const createKey = async () => {
+    if (createdCount > 0 && !confirmAgain) {
+      setConfirmAgain(true);
+      return;
+    }
+    setConfirmAgain(false);
     setCreating(true);
     setCreateError("");
     try {
@@ -65,6 +76,7 @@ function HashedKeyPicker({
       setPasteMode(true);
       setPasted(raw);
       setCreated(true);
+      setCreatedCount((n) => n + 1);
       onChange(raw);
     } catch (err) {
       setCreateError(err.message || "Couldn't create a key.");
@@ -127,10 +139,22 @@ function HashedKeyPicker({
             loading={creating}
             disabled={creating}
           >
-            Create my key
+            {confirmAgain ? "Create another key" : "Create my key"}
           </Button>
-          <span className="text-[11px] text-subtle">Makes a personal key in your workspace.</span>
+          {confirmAgain ? (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmAgain(false)}>
+              Cancel
+            </Button>
+          ) : (
+            <span className="text-[11px] text-subtle">Makes a personal key in your workspace.</span>
+          )}
         </div>
+      )}
+      {canCreate && confirmAgain && (
+        <p className="text-xs text-warn" role="alert">
+          You already created a key here. It stays active but can't be shown again. Create another?
+          Revoke unused keys under API keys.
+        </p>
       )}
       <p role="status" aria-live="polite" className={created ? "text-xs text-warn" : "sr-only"}>
         {created
