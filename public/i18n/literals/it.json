@@ -2619,6 +2619,7 @@
   "YAGNI extremist, deletion first": "Estremista YAGNI, eliminazione prima",
   "Yes": "Sì",
   "Yesterday": "Ieri",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Hai già creato una chiave qui. Rimane attiva ma non può essere mostrata di nuovo. Crearne un'altra? Revoca le chiavi inutilizzate in Chiavi API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Hai effettuato l'accesso come amministratore. Chiedi al proprietario dell'istanza di eseguire questa importazione.",
   "You come back to this dialog": "Torna a questa finestra di dialogo",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Non possiedi ancora alcun workspace, quindi non c'è nulla da esportare. I proprietari di workspace possono eseguire il backup del proprio workspace qui; i manager non possono.",

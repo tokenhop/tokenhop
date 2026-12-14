@@ -2624,6 +2624,7 @@
   "YAGNI extremist, deletion first": "YAGNI-extremista, törlés először",
   "Yes": "Igen",
   "Yesterday": "Tegnap",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Itt már létrehoztál egy kulcsot. Aktív marad, de többé nem tekinthető meg. Létrehozol még egyet? Vond vissza a nem használt kulcsokat az API-kulcsok alatt.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Adminként jelentkeztél be. Kérd meg a példány tulajdonosát az importálás elvégzésére.",
   "You come back to this dialog": "Ön visszatér ebbe a párbeszédablakba",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Még nincs saját munkaterületed, nincs mit exportálni. A munkaterület-tulajdonosok itt menthetik saját munkaterületüket; a kezelők nem.",

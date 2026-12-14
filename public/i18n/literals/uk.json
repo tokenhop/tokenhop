@@ -2628,6 +2628,7 @@
   "YAGNI extremist, deletion first": "YAGNI, спочатку видалення",
   "Yes": "Так",
   "Yesterday": "Вчора",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Ви вже створили ключ тут. Він залишається активним, але більше не буде показаний. Створити ще один? Відкличте невикористані ключі в розділі «API-ключі».",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Ви ввійшли як адміністратор. Попросіть власника інстанса виконати цей імпорт.",
   "You come back to this dialog": "Діалог повернення",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "У вас поки немає жодного робочого простору, тому нічого експортувати. Власники робочих просторів можуть тут створювати резервну копію власного простору; менеджери не можуть.",

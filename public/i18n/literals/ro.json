@@ -2619,6 +2619,7 @@
   "YAGNI extremist, deletion first": "Extremist YAGNI, ștergere mai întâi",
   "Yes": "Da",
   "Yesterday": "Ieri",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Ai creat deja o cheie aici. Rămâne activă, dar nu poate fi afișată din nou. Creezi alta? Revocă cheile nefolosite din Chei API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Ești conectat ca administrator. Roagă proprietarul instanței să efectueze acest import.",
   "You come back to this dialog": "Revii la acest dialog",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Nu deții încă niciun spațiu de lucru, deci nu există nimic de exportat. Proprietarii spațiilor de lucru își pot face aici copia de rezervă a propriului spațiu de lucru; managerii nu pot.",

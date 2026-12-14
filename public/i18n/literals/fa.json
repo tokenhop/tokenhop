@@ -2758,6 +2758,7 @@
   "Xiaomi MiMo Desktop credentials found.": "گواهینامه‌های دسکتاپ Xiaomi MiMo یافت شد.",
   "YAGNI extremist, deletion first": "YAGNI افراطی، حذف در اولویت است",
   "Yesterday": "دیروز",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "شما قبلاً یک کلید اینجا ساخته‌اید. این کلید فعال می‌ماند اما دیگر نمایش داده نمی‌شود. کلید دیگری می‌سازید؟ کلیدهای استفاده‌نشده را در بخش کلیدهای API باطل کنید.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "شما به عنوان مدیر وارد شده‌اید. از مالک نمونه بخواهید این واردات را انجام دهد.",
   "You come back to this dialog": "شما به این پنجره بازمی‌گردید",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "شما هنوز هیچ فضای کاری ندارید، بنابراین چیزی برای صادرات نیست. مالکان می‌توانند فضای خود را اینجا پشتیبان بگیرند؛ مدیران نمی‌توانند.",

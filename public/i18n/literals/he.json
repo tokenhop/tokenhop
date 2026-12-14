@@ -2626,6 +2626,7 @@
   "YAGNI extremist, deletion first": "קיצוני YAGNI, מחיקה תחילה",
   "Yes": "כן",
   "Yesterday": "אתמול",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "יצרת כאן כבר מפתח. הוא נשאר פעיל, אך לא ניתן להציג אותו שוב. ליצור נוסף? ניתן לשלול מפתחות שאינם בשימוש תחת מפתחות API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "אתה מחובר כמנהל. בקש מבעלי המופע לבצע את הייבוא הזה.",
   "You come back to this dialog": "תחזור לתיבת הדו-שיח הזו",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "אין לך עדיין סביבת עבודה משלך, ולכן אין מה לייצא. בעלי סביבות עבודה יכולים לגבות כאן את סביבת העבודה שלהם; מנהלים לא יכולים.",

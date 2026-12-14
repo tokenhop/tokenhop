@@ -2624,6 +2624,7 @@
   "YAGNI extremist, deletion first": "Υπερβολικός YAGNI, πρώτα διαγραφή",
   "Yes": "Ναι",
   "Yesterday": "Χθες",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "Έχετε ήδη δημιουργήσει ένα κλειδί εδώ. Παραμένει ενεργό, αλλά δεν μπορεί να εμφανιστεί ξανά. Να δημιουργηθεί άλλο; Ανακαλέστε τα αχρησιμοποίητα κλειδιά στην ενότητα Κλειδιά API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "Έχετε συνδεθεί ως διαχειριστής. Ζητήστε από τον κάτοχο του στιγμιότυπου να εκτελέσει αυτήν την εισαγωγή.",
   "You come back to this dialog": "Επιστρέφετε σε αυτό το παράθυρο διαλόγου",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "Δεν έχετε ακόμη κανέναν χώρο εργασίας, επομένως δεν υπάρχει τίποτα για εξαγωγή. Οι κάτοχοι χώρων εργασίας μπορούν να δημιουργήσουν αντίγραφο ασφαλείας του δικού τους χώρου εργασίας εδώ· οι υπεύθυνοι δεν μπορούν.",

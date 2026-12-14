@@ -2627,6 +2627,7 @@
   "YAGNI extremist, deletion first": "متشدد YAGNI، الحذف أولاً",
   "Yes": "نعم",
   "Yesterday": "أمس",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "لقد أنشأت مفتاحًا هنا بالفعل. سيبقى نشطًا ولكن لا يمكن عرضه مرة أخرى. هل تريد إنشاء مفتاح آخر؟ قم بإلغاء المفاتيح غير المستخدمة ضمن مفاتيح API.",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "قمت بتسجيل الدخول كمسؤول. اطلب من مالك الحالة إجراء الاستيراد.",
   "You come back to this dialog": "ستعود إلى مربع الحوار هذا",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "لا تمتلك أي مساحة عمل حتى الآن، لا شيء للتصدير. يمكن لمالكي مساحة العمل النسخ الاحتياطي لمساحة عملهم هنا؛ لا يمكن للمديرين.",

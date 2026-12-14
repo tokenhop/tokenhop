@@ -2758,6 +2758,7 @@
   "Xiaomi MiMo Desktop credentials found.": "已检测到 Xiaomi MiMo 桌面版凭据。",
   "YAGNI extremist, deletion first": "YAGNI 极端派，先删再说",
   "Yesterday": "昨天",
+  "You already created a key here. It stays active but can't be shown again. Create another? Revoke unused keys under API keys.": "您已在此处创建过密钥。该密钥仍有效，但不会再显示。要再创建一个吗？可在“API 密钥”下撤销未使用的密钥。",
   "You are signed in as an admin. Ask the instance owner to perform this import.": "您以管理员身份登录。请让实例所有者执行导入。",
   "You come back to this dialog": "您返回此对话框",
   "You do not own any workspace yet, so there is nothing to export. Workspace owners can back up their own workspace here; managers cannot.": "您尚未拥有任何工作区，无可导出内容。工作区所有者可在此备份自己的工作区；管理者不可。",
