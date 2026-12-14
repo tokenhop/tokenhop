@@ -50,6 +50,12 @@ Managers can create **service keys** for CI, bots and shared tools: in **Endpoin
 
 ---
 
+## Workspace Settings and Instance Defaults
+
+A workspace inherits the instance's settings. Per-provider settings (provider routing strategies, default thinking levels, quota visibility, and Claude Code and OpenAI Codex auto-ping) inherit one entry at a time: when a workspace changes one provider, every other provider keeps following the instance.
+
+Workspaces edited on an early beta may hold a full copy of one of these settings, so later instance changes don't reach them. To fix that, an owner or manager opens **Settings → Workspace → Providers & models**, finds **Workspace overrides**, and selects **Reset to instance defaults** next to the setting. This removes only the workspace's own entries for that setting. Nothing is reset automatically.
+
 ## Budgets per Member
 
 Budgets turn a shared credential into something you can ration. Open **Usage → Budgets** in the workspace.

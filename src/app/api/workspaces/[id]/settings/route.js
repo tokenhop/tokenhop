@@ -1,6 +1,8 @@
 // Workspace settings overrides (YAN-362). Switch off: 404 (requireMultiUser).
 // Non-member workspace id: 404 (`memberWorkspaceId` throws NOT_FOUND).
 // Member without `workspace.preferences.manage`: 403.
+// DELETE ?key=<map key> (YAN-910): explicit "reset to instance defaults" for
+// one per-entry map key; drops the workspace's own entries for that key.
 import { NextResponse } from "next/server";
 import { requireMultiUser } from "@/lib/users/featureSwitch.js";
 import { getPrincipal } from "@/lib/users/session.js";
@@ -14,6 +16,7 @@ import {
 } from "@/lib/settings/settingsScope.js";
 import { getEffectivePreferences, getSettings } from "@/lib/db/index.js";
 import {
+  clearWorkspaceMapKey,
   getWorkspaceSettings,
   resolveWorkspaceComboId,
   updateWorkspaceComboStrategies,
@@ -161,6 +164,48 @@ export async function PATCH(request, { params }) {
       : undefined;
     const effective = mergeWorkspaceLayer({ ...inherited }, data);
     runSettingsSideEffects(body, effective, { workspaceId: wsId, previous });
+    const row = await getWorkspaceSettings(ctx, wsId);
+    return json({ data: pickKeys(row.data, WORKSPACE_KEYS), updatedAt: row.updatedAt });
+  } catch (error) {
+    return json({ error: error.message }, 500);
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    const hidden = await requireMultiUser();
+    if (hidden) return hidden;
+    const ctx = await getPrincipal();
+    if (!ctx) return json({ error: "Unauthorized" }, 401);
+    const { id } = await params;
+    const key = new URL(request.url).searchParams.get("key");
+    if (!key || !MAP_KEYS.has(key)) {
+      return json({ error: `Only these settings can be reset: ${[...MAP_KEYS].join(", ")}` }, 400);
+    }
+
+    let wsId;
+    try {
+      wsId = (await getWorkspaceSettings(ctx, id)).workspaceId;
+    } catch (error) {
+      return toError(error);
+    }
+    if (!can(ctx, "workspace.preferences.manage", { workspaceId: wsId })) {
+      return json({ error: "Forbidden" }, 403);
+    }
+
+    const snapshot = {};
+    const data = await clearWorkspaceMapKey(ctx, wsId, key, snapshot);
+    if (Object.hasOwn(snapshot.previous, key)) {
+      // Same effective-view comparison as PATCH, so routing state resets only
+      // for the providers whose effective strategy actually changed.
+      const inherited = await getSettings({ secretMode: "metadata" });
+      const previous = mergeWorkspaceLayer({ ...inherited }, snapshot.previous);
+      const effective = mergeWorkspaceLayer({ ...inherited }, data);
+      runSettingsSideEffects({ [key]: effective[key] }, effective, {
+        workspaceId: wsId,
+        previous,
+      });
+    }
     const row = await getWorkspaceSettings(ctx, wsId);
     return json({ data: pickKeys(row.data, WORKSPACE_KEYS), updatedAt: row.updatedAt });
   } catch (error) {

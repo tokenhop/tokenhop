@@ -6,7 +6,7 @@ import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
 import { assertCtx } from "@/lib/users/errors.js";
 import { COMBO_NOT_FOUND } from "./settingsRepo.js";
 import { defaultWorkspaceIdUnscoped, memberWorkspaceId } from "./ownership.js";
-import { WORKSPACE_KEYS, USER_KEYS, pickKeys } from "@/lib/settings/settingsScope.js";
+import { MAP_KEYS, WORKSPACE_KEYS, USER_KEYS, pickKeys } from "@/lib/settings/settingsScope.js";
 
 const WS_UPSERT = `INSERT INTO workspaceSettings(workspaceId, data, updatedAt) VALUES(?, ?, ?)
   ON CONFLICT(workspaceId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt`;
@@ -49,6 +49,36 @@ export async function updateWorkspaceSettings(ctx, workspaceId, patch, snapshot)
     const previous = readWsData(db, ws);
     if (snapshot) snapshot.previous = previous;
     next = { ...previous, ...picked };
+    db.run(WS_UPSERT, [ws, stringifyJson(next), now()]);
+  });
+  return next;
+}
+
+/**
+ * Drop one per-entry map key (MAP_KEYS) from the workspace's overrides, so
+ * every entry inherits the instance again (YAN-910). Rows written before
+ * per-entry inheritance (YAN-770) may hold a pinned copy of the whole
+ * instance map; this is the explicit, opt-in way to clear it. Instance
+ * settings and other keys are untouched; a key the row doesn't hold is a
+ * no-op (no write). @returns {Promise<object>} the row data after the clear.
+ * @param {object} [snapshot] Optional output: `previous` receives the raw
+ * workspace overrides read inside the write transaction.
+ */
+export async function clearWorkspaceMapKey(ctx, workspaceId, key, snapshot) {
+  assertCtx(ctx);
+  if (!MAP_KEYS.has(key)) throw new Error(`Not a per-entry map setting: ${key}`);
+  const db = await getAdapter();
+  const ws = memberWorkspaceId(ctx, db, workspaceId);
+  let next;
+  db.transaction(() => {
+    const previous = readWsData(db, ws);
+    if (snapshot) snapshot.previous = previous;
+    if (!Object.hasOwn(previous, key)) {
+      next = previous;
+      return;
+    }
+    const { [key]: _cleared, ...rest } = previous;
+    next = rest;
     db.run(WS_UPSERT, [ws, stringifyJson(next), now()]);
   });
   return next;
