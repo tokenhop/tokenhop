@@ -132,6 +132,87 @@ export function planQuotaLockRelease(
   return plan;
 }
 
+// YAN-1794: the GitHub 402 "additional usage limit" lock names the premium
+// entitlement window, which stays at 100% until the month boundary even after
+// the overage budget is raised. Its overage fields are the only early signal,
+// and they say nothing on their own (overage may be permitted yet the budget
+// spent), so the first poll after the lock records a baseline and a later poll
+// releases only on a change past it: overage turning permitted, or the overage
+// count growing (paid requests are being served again). Manual and background
+// polls overlap, so a release needs a poll that started after the baseline's.
+const OVERAGE_LOCK_WINDOW = `${QUOTA_KEY_WINDOW_PREFIX}premium_interactions`;
+
+/**
+ * Normalized overage reading from a GitHub premium_interactions quota.
+ * @param {object|null|undefined} quota usage quota ({ overagePermitted, overageCount })
+ * @returns {{ permitted: boolean|null, count: number|null }|null} null when the poll carries none
+ */
+export function overageReadingFor(quota) {
+  if (!quota || typeof quota !== "object") return null;
+  const permitted = typeof quota.overagePermitted === "boolean" ? quota.overagePermitted : null;
+  const count = Number.isFinite(quota.overageCount) ? quota.overageCount : null;
+  return permitted === null && count === null ? null : { permitted, count };
+}
+
+function overageShowsRoom(baseline, now) {
+  if (baseline.permitted === false && now.permitted === true) return true;
+  return (
+    Number.isFinite(baseline.count) && Number.isFinite(now.count) && now.count > baseline.count
+  );
+}
+
+/**
+ * Plan overage-based work for the premium-window locks (pure; no DB access).
+ * @param {object|null} connection row as read before the transaction
+ * @param {number|undefined} probeStartedAt epoch ms when the poll's fetch started
+ * @param {{ permitted: boolean|null, count: number|null }|null} overage this poll's reading
+ * @returns {{ release: Array<{ lockKey: string, metaKey: string, generation: number }>, baseline: Array<{ metaKey: string, generation: number }> }}
+ */
+export function planOverageLockRelease(connection, probeStartedAt, overage) {
+  const plan = { release: [], baseline: [] };
+  if (!connection || !overage || !Number.isFinite(probeStartedAt)) return plan;
+  for (const [metaKey, meta] of Object.entries(connection)) {
+    if (!metaKey.startsWith(MODEL_LOCK_META_PREFIX) || !isQuotaLockMeta(meta)) continue;
+    if (meta.window !== OVERAGE_LOCK_WINDOW) continue;
+    const lockKey = getModelLockKeyForMeta(metaKey);
+    if (!lockIsSet(connection, lockKey)) continue;
+    // A poll already in flight when the lock was written proves nothing.
+    if (!(probeStartedAt > meta.lockedAt)) continue;
+    const baseline = overageReadingFor(meta.overage);
+    if (!baseline) plan.baseline.push({ metaKey, generation: meta.generation });
+    else if (!(probeStartedAt > meta.overage.observedAt)) continue;
+    else if (overageShowsRoom(baseline, overage)) {
+      plan.release.push({ lockKey, metaKey, generation: meta.generation });
+    }
+  }
+  return plan;
+}
+
+/**
+ * Record the overage baseline on locks that have none, only while the live
+ * metadata generation still equals the planned one.
+ * @param {string} connectionId
+ * @param {Array<{ metaKey: string, generation: number }>} baseline
+ * @param {{ permitted: boolean|null, count: number|null }} overage
+ * @param {number} observedAt epoch ms when the baseline poll's fetch started
+ */
+async function applyOverageBaseline(connectionId, baseline, overage, observedAt) {
+  if (baseline.length === 0) return;
+  await mutateProviderConnectionUnscoped(connectionId, (live) => {
+    const patch = {};
+    for (const { metaKey, generation } of baseline) {
+      const meta = live[metaKey];
+      if (!isQuotaLockMeta(meta) || meta.generation !== generation) continue;
+      if (overageReadingFor(meta.overage)) continue;
+      patch[metaKey] = {
+        ...meta,
+        overage: { overagePermitted: overage.permitted, overageCount: overage.count, observedAt },
+      };
+    }
+    return Object.keys(patch).length > 0 ? patch : null;
+  });
+}
+
 /** Health reset when no other active lock remains on a routing-failed row. */
 function withHealthReset(live, clearedLockKeys, patch) {
   const now = Date.now();
@@ -181,6 +262,7 @@ export async function applyQuotaLockRelease(connectionId, plan) {
  * @param {Map<string, number|null>} [input.readings] raw usage quota key → used fraction
  * @param {number} [input.probeStartedAt] epoch ms when the poll's fetch started
  * @param {boolean} [input.limitReached] provider says the limit is still reached
+ * @param {{ permitted: boolean|null, count: number|null }|null} [input.overage] GitHub premium overage reading
  * @returns {Promise<string[]>} released lock keys
  */
 export async function releaseQuotaLocksFromPoll({
@@ -190,17 +272,28 @@ export async function releaseQuotaLocksFromPoll({
   readings = new Map(),
   probeStartedAt,
   limitReached = false,
+  overage = null,
 } = {}) {
   try {
     if (!connectionId || !QUOTA_LOCK_PROVIDERS.has(provider) || limitReached) return [];
     if (!Number.isFinite(probeStartedAt) || !Array.isArray(windows)) return [];
+    const overageReading = provider === "github" ? overage : null;
     const headroom =
       windows.some((w) => w.usedFraction < 1) ||
       [...readings.values()].some((u) => Number.isFinite(u) && u < 1);
-    if (!headroom) return [];
+    if (!headroom && !overageReading) return [];
     // Pre-read outside the write transaction: the common no-op path never locks the row.
     const connection = await getProviderConnectionByIdUnscoped(connectionId);
-    const plan = planQuotaLockRelease(connection, windows, probeStartedAt, readings);
+    const headroomPlan = headroom
+      ? planQuotaLockRelease(connection, windows, probeStartedAt, readings)
+      : [];
+    const overagePlan = planOverageLockRelease(connection, probeStartedAt, overageReading);
+    const planned = new Set(headroomPlan.map((p) => p.metaKey));
+    const plan = [...headroomPlan, ...overagePlan.release.filter((p) => !planned.has(p.metaKey))];
+    const baseline = overagePlan.baseline.filter((b) => !planned.has(b.metaKey));
+    if (baseline.length > 0) {
+      await applyOverageBaseline(connectionId, baseline, overageReading, probeStartedAt);
+    }
     if (plan.length === 0) return [];
     const { released } = await applyQuotaLockRelease(connectionId, plan);
     if (released.length > 0) {
