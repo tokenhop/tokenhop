@@ -29,19 +29,74 @@ import { assertIsolatedHome } from "../helpers/isolatedHome.js";
 const loadActivate = () => import("../../src/lib/db/activateCredentialEncryption.js");
 const loadRotation = () => import("../../src/lib/security/keyRotation.js");
 
-function collectChildResult(child) {
+// Children print this right after the DB adapter opens: the sql.js WASM init
+// is done and nothing has been written to the fixture yet.
+const CHILD_OPENED = "CHILD_DB_OPENED";
+
+function collectChildResult(child, { label = "child", openTimeoutMs = 0, runTimeoutMs = 0 } = {}) {
   return new Promise((resolve, reject) => {
     let stdout = "";
     let stderr = "";
-    child.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
+    let opened = false;
+    let timer = null;
+    let settled = false;
+    const arm = (ms, phase) => {
+      clearTimeout(timer);
+      if (ms > 0) timer = setTimeout(() => hang(phase, ms), ms);
+    };
+    const hang = (phase, ms) => {
+      if (settled) return;
+      settled = true;
+      child.kill("SIGKILL");
+      const tail = (stdout + stderr).slice(-2000) || "(no output)";
+      const err = new Error(
+        `${label} hung ${phase} for ${ms} ms and was killed (pid ${child.pid}). ` +
+          "A hang before the DB opened matches the Node 22 V8 GC/TurboFan deadlock in " +
+          `sql.js WASM init (YAN-1635). Output so far:\n${tail}`,
+      );
+      err.code = opened ? "CHILD_HUNG_RUNNING" : "CHILD_HUNG_BEFORE_OPEN";
+      reject(err);
+    };
+    child.stdout.setEncoding("utf8").on("data", (chunk) => {
+      stdout += chunk;
+      if (!opened && stdout.includes(CHILD_OPENED)) {
+        opened = true;
+        arm(runTimeoutMs, "after the DB opened");
+      }
+    });
     child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
-    child.once("error", reject);
+    child.once("error", (err) => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
     // A child can exit while output is still buffered in its pipes.
-    child.once("close", (exitCode, signal) =>
-      resolve({ exitCode, signal, out: stdout + stderr, stderr }),
-    );
+    child.once("close", (exitCode, signal) => {
+      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      resolve({ exitCode, signal, out: stdout + stderr, stderr });
+    });
+    arm(openTimeoutMs, "before the DB opened");
   });
 }
+
+// A child that hangs before its DB opens has written nothing, so it is safe to
+// kill and start again. A hang after the DB opened fails with the diagnostic.
+async function runChildWithWatchdog(start, { attempts = 3, ...opts } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await collectChildResult(start(), opts);
+    } catch (err) {
+      if (err.code !== "CHILD_HUNG_BEFORE_OPEN" || attempt >= attempts) throw err;
+      console.warn(`${err.message}\nRetrying (attempt ${attempt + 1} of ${attempts}).`);
+    }
+  }
+}
+
+const CHILD_WATCHDOG = { openTimeoutMs: 15000, runTimeoutMs: 30000, attempts: 3 };
 
 const NOW = "2026-10-06T00:00:00.000Z";
 const MASTER = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) % 256));
@@ -520,6 +575,7 @@ const { createSqlJsAdapter } = await import("@/lib/db/adapters/sqljsAdapter.js")
 const { runMigrationOnce } = await import("@/lib/db/migrate.js");
 const { activateCredentialEncryption } = await import("@/lib/db/activateCredentialEncryption.js");
 const db = await createSqlJsAdapter(process.env.FIXTURE_DB);
+console.log("CHILD_DB_OPENED");
 await runMigrationOnce(db);
 const root = { kid: process.env.FAKE_KID, key: Buffer.from(process.env.FAKE_KEY_B64, "base64") };
 const res = await activateCredentialEncryption(db, {
@@ -540,21 +596,23 @@ db.close();
       CRASH_AT: crashAt ?? "",
       // Child inherits the isolated HOME/DATA_DIR from this test process.
     };
-    return collectChildResult(
-      spawn(
-        process.execPath,
-        [
-          "--input-type=module",
-          "--import",
-          `data:text/javascript,${encodeURIComponent(REGISTER)}`,
-          "-e",
-          CHILD,
-        ],
-        {
-          env,
-          stdio: ["ignore", "pipe", "pipe"],
-        },
-      ),
+    return runChildWithWatchdog(
+      () =>
+        spawn(
+          process.execPath,
+          [
+            "--input-type=module",
+            "--import",
+            `data:text/javascript,${encodeURIComponent(REGISTER)}`,
+            "-e",
+            CHILD,
+          ],
+          {
+            env,
+            stdio: ["ignore", "pipe", "pipe"],
+          },
+        ),
+      { label: `activation child (crashAt=${crashAt ?? "none"})`, ...CHILD_WATCHDOG },
     );
   }
 
@@ -594,7 +652,7 @@ db.close();
       clearCredentialCache(reopened);
       reopened.close();
     }
-  }, 30000);
+  }, 180000);
 });
 
 describe("KEK rotation safety (B4)", () => {
@@ -964,6 +1022,7 @@ const NEW = Buffer.from(process.env.NEW_KEY_B64, "base64");
 const KID = masterKeyId(MASTER);
 const NEW_KID = masterKeyId(NEW);
 const db = await open(process.env.FIXTURE_DB);
+console.log("CHILD_DB_OPENED");
 await runMigrationOnce(db);
 for (const sql of ${"JSON_PLACEHOLDER"}) {
   if (process.env.CHILD_MODE === "rotate") db.exec(sql);
@@ -1020,20 +1079,57 @@ function matrixChild({ mode, driver, fixtureDb, crashAt = null, hardKill = false
     CRASH_AT: crashAt ?? "",
     HARD_KILL: hardKill ? "1" : "",
   };
-  return collectChildResult(
-    spawn(
-      process.execPath,
-      [
-        "--input-type=module",
-        "--import",
-        `data:text/javascript,${encodeURIComponent(register)}`,
-        "-e",
-        child,
-      ],
-      { env, stdio: ["ignore", "pipe", "pipe"] },
-    ),
+  return runChildWithWatchdog(
+    () =>
+      spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--import",
+          `data:text/javascript,${encodeURIComponent(register)}`,
+          "-e",
+          child,
+        ],
+        { env, stdio: ["ignore", "pipe", "pipe"] },
+      ),
+    { label: `${driver} ${mode} child (crashAt=${crashAt ?? "none"})`, ...CHILD_WATCHDOG },
   );
 }
+
+describe("crash-matrix child watchdog", () => {
+  const hangChild = (code) =>
+    spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "pipe"] });
+
+  it("kills and retries a child that hangs before its DB opens, then fails with a diagnostic", async () => {
+    let starts = 0;
+    const err = await runChildWithWatchdog(
+      () => {
+        starts++;
+        return hangChild("setInterval(() => {}, 1000)");
+      },
+      { label: "stuck child", openTimeoutMs: 300, attempts: 2 },
+    ).catch((e) => e);
+    expect(starts).toBe(2);
+    expect(err.code).toBe("CHILD_HUNG_BEFORE_OPEN");
+    expect(err.message).toMatch(/stuck child hung before the DB opened.*YAN-1635/s);
+  });
+
+  it("does not retry a child that hangs after its DB opened", async () => {
+    let starts = 0;
+    const err = await runChildWithWatchdog(
+      () => {
+        starts++;
+        return hangChild(
+          `console.log(${JSON.stringify(CHILD_OPENED)}); console.log("partial-write"); setInterval(() => {}, 1000)`,
+        );
+      },
+      { label: "late child", openTimeoutMs: 5000, runTimeoutMs: 300, attempts: 3 },
+    ).catch((e) => e);
+    expect(starts).toBe(1);
+    expect(err.code).toBe("CHILD_HUNG_RUNNING");
+    expect(err.message).toContain("partial-write");
+  });
+});
 
 const cases = [
   // [boundary, hardKill, expectNew, expectPendingAfter, expectFiles]
@@ -1078,7 +1174,7 @@ for (const driver of ["native", "sqljs"]) {
         } finally {
           fs.rmSync(fixture, { recursive: true, force: true });
         }
-      }, 45000);
+      }, 180000);
     }
   });
 }
