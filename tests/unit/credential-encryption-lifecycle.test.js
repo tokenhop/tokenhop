@@ -575,7 +575,7 @@ const { createSqlJsAdapter } = await import("@/lib/db/adapters/sqljsAdapter.js")
 const { runMigrationOnce } = await import("@/lib/db/migrate.js");
 const { activateCredentialEncryption } = await import("@/lib/db/activateCredentialEncryption.js");
 const db = await createSqlJsAdapter(process.env.FIXTURE_DB);
-console.log("CHILD_DB_OPENED");
+console.log(${JSON.stringify(CHILD_OPENED)});
 await runMigrationOnce(db);
 const root = { kid: process.env.FAKE_KID, key: Buffer.from(process.env.FAKE_KEY_B64, "base64") };
 const res = await activateCredentialEncryption(db, {
@@ -1022,7 +1022,7 @@ const NEW = Buffer.from(process.env.NEW_KEY_B64, "base64");
 const KID = masterKeyId(MASTER);
 const NEW_KID = masterKeyId(NEW);
 const db = await open(process.env.FIXTURE_DB);
-console.log("CHILD_DB_OPENED");
+console.log(${JSON.stringify(CHILD_OPENED)});
 await runMigrationOnce(db);
 for (const sql of ${"JSON_PLACEHOLDER"}) {
   if (process.env.CHILD_MODE === "rotate") db.exec(sql);
