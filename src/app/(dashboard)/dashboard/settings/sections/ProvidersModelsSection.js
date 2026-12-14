@@ -405,6 +405,7 @@ export default function ProvidersModelsSection({
       {scope?.workspaceId && (
         <WorkspaceMapReset
           workspaceId={scope.workspaceId}
+          settings={settings}
           onReset={() => onSettingsChange?.(null)}
         />
       )}

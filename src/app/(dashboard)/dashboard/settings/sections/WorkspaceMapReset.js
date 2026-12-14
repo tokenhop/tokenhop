@@ -20,9 +20,11 @@ const LABELS = {
  * hold a pinned copy of the whole instance map, so later instance changes
  * never reach the workspace. Nothing is cleaned automatically: a manager
  * picks the key, confirms, and only that key's workspace entries are dropped.
- * @param {{ workspaceId: string, onReset?: () => void }} props
+ * `settings` is the page's settings object: every save replaces it, so the
+ * card re-reads which keys the workspace owns after edits made elsewhere.
+ * @param {{ workspaceId: string, settings?: object, onReset?: () => void }} props
  */
-export default function WorkspaceMapReset({ workspaceId, onReset }) {
+export default function WorkspaceMapReset({ workspaceId, settings, onReset }) {
   const [owned, setOwned] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [pending, setPending] = useState(null);
@@ -41,9 +43,10 @@ export default function WorkspaceMapReset({ workspaceId, onReset }) {
     }
   }, [workspaceId]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `settings` only signals a save happened.
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, settings]);
 
   const confirmReset = useCallback(async () => {
     const data = await resetWorkspaceMapKey(workspaceId, pending);
