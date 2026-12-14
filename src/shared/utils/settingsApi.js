@@ -209,3 +209,19 @@ export const hidesNothing = (entry) => !entry?.hidden?.length;
 
 const isPlainMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const plainCopy = (v) => (isPlainMap(v) ? { ...v } : {});
+
+/**
+ * Reset one per-entry map key (MAP_KEYS) of a workspace to the instance
+ * defaults (YAN-910): drops the workspace's own entries for `key`, so every
+ * entry inherits again. Resolves with the workspace's remaining overrides.
+ * @param {string} workspaceId
+ * @param {string} key
+ * @returns {Promise<Record<string, *>>}
+ */
+export async function resetWorkspaceMapKey(workspaceId, key) {
+  const url = `/api/workspaces/${encodeURIComponent(workspaceId)}/settings?key=${encodeURIComponent(key)}`;
+  const res = await fetch(url, { method: "DELETE" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Failed to reset setting");
+  return data.data ?? {};
+}

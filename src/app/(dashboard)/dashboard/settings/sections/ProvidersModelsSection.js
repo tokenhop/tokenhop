@@ -20,6 +20,7 @@ import {
   patchSettings,
 } from "@/shared/utils/settingsApi";
 import AutoPingList from "./AutoPingList";
+import WorkspaceMapReset from "./WorkspaceMapReset";
 
 import {
   hiddenKeysForProvider,
@@ -401,6 +402,13 @@ export default function ProvidersModelsSection({
           </div>
         </div>
       </div>
+      {scope?.workspaceId && (
+        <WorkspaceMapReset
+          workspaceId={scope.workspaceId}
+          settings={settings}
+          onReset={() => onSettingsChange?.(null)}
+        />
+      )}
     </div>
   );
 }
