@@ -3,7 +3,8 @@ import { getCapabilitiesForModel } from "../../providers/capabilities.js";
 // Strip request params a given provider/model rejects upstream (e.g. HTTP 400).
 // Config-driven: add a rule instead of scattering `delete body.x` across executors.
 
-// Each rule: optional provider, regex match on model, list of params to drop.
+// Each rule: optional provider, regex match on model, optional capability flag
+// (getCapabilitiesForModel must report it truthy), list of params to drop.
 // A param is removed only when it is present (!== undefined).
 const STRIP_RULES = [
   // All Claude models: temperature deprecated/rejected upstream (Anthropic 400). #1748
@@ -13,6 +14,9 @@ const STRIP_RULES = [
   // together, and Opus 4.7 rejects non-default top_p — strip both with temperature
   // so forwarded sampling params can't create new 400s.
   { match: /claude/i, drop: ["temperature", "top_p"] },
+  // Adaptive-only Claude 5.x (Sonnet/Opus 5.5, Fable/Mythos 5.1): any non-default
+  // sampling param, top_k included, is a 400. Keyed on the capability flag, not ids.
+  { capability: "fixedSampling", drop: ["temperature", "top_p", "top_k"] },
   // GitHub Copilot gpt-5.4: temperature unsupported.
   { provider: "github", match: /gpt-5\.4/i, drop: ["temperature"] },
   // GitHub Copilot Claude (except opus/sonnet 4.6): thinking + reasoning_effort rejected. #713
@@ -53,6 +57,7 @@ export function stripUnsupportedParams(provider, model, body) {
   for (const rule of STRIP_RULES) {
     if (rule.provider && rule.provider !== provider) continue;
     if (!matches(rule, model)) continue;
+    if (rule.capability && !getCapabilitiesForModel(provider, model)[rule.capability]) continue;
     for (const key of rule.drop || []) {
       if (body[key] !== undefined) delete body[key];
     }

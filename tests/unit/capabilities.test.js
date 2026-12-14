@@ -129,6 +129,25 @@ describe("getCapabilitiesForModel", () => {
       expect(getCapabilitiesForModel("anthropic", id).thinkingEnabledRejected, id).toBe(false);
   });
 
+  it("flags only the adaptive-only 5.x families as fixedSampling", () => {
+    for (const id of [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "claude-fable-5-1",
+      "claude-mythos-5-1",
+      "anthropic/claude-opus-5-5-20261101",
+      "claude-fable-5-1-20260901",
+    ])
+      expect(getCapabilitiesForModel("anthropic", id).fixedSampling, id).toBe(true);
+    for (const id of [
+      "claude-sonnet-4-6",
+      "claude-opus-4-7",
+      "claude-haiku-5-5",
+      "claude-sonnet-5",
+    ])
+      expect(getCapabilitiesForModel("anthropic", id).fixedSampling, id).toBe(false);
+  });
+
   it.each([
     "claude-opus-4-7",
     "claude-opus-4-8",
