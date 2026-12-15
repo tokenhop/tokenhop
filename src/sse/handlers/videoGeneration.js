@@ -31,13 +31,13 @@ import {
   getVideoConfig,
   sanitizeSecrets,
 } from "open-sse/handlers/videoCore.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import * as log from "../utils/logger.js";
 import { grantRateLimitResponse, releaseGrantReservation } from "../services/grantRateLimiter.js";
-import { budgetResponse, withBudgetScope } from "../services/budgetGuard.js";
-import { reauthRequiredResponse } from "open-sse/services/reauthState.js";
+import { withBudgetScope } from "../services/budgetGuard.js";
+import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 // Video generation is xAI-only today; requests without a provider prefix
 // (bare model id, or multipart bodies we deliberately don't parse) land here.
@@ -333,66 +333,43 @@ export async function handleVideoCreate(request, action) {
 
   const apiKey = auth.legacy ? extractApiKey(request) : null;
   // YAN-372: budgets on the principal's path (job creation is non-token).
-  return withBudgetScope(gateway, { provider, model, nonToken: true, apiKey }, async () => {
-    const excludeConnectionIds = new Set();
-    let lastError = null;
-    let lastStatus = null;
-
-    while (true) {
+  return withBudgetScope(gateway, { provider, model, nonToken: true, apiKey }, () =>
+    withAccountFallback({
+      provider,
+      model,
+      label: `${provider}/${model || "video"}`,
+      tag: "VIDEO",
       // Workspace principal (hashed mode) scopes every candidate connection to
       // the key's workspace before any upstream call.
-      const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
-        preferredConnectionId,
-        ...(gateway ? { principal: gateway } : {}),
-      });
+      credentialOptions: { preferredConnectionId, ...(gateway ? { principal: gateway } : {}) },
+      canFallback: (result) => CREATE_ROTATION_STATUSES.has(result.status),
+      attempt: async (credentials) => {
+        const refreshedCredentials = await checkAndRefreshToken(provider, credentials);
+        const result = await handleVideoProxyCore({
+          provider,
+          action,
+          rawBody: forwardBody,
+          contentType: bodyInfo.contentType || null,
+          idempotencyKey,
+          credentials: refreshedCredentials,
+          signal: request.signal,
+          log,
+          onCredentialsRefreshed: async (newCreds) => {
+            await updateProviderCredentials(credentials.connectionId, {
+              accessToken: newCreds.accessToken,
+              refreshToken: newCreds.refreshToken,
+              providerSpecificData: newCreds.providerSpecificData,
+              testStatus: "active",
+            });
+          },
+        });
 
-      if (!credentials || credentials.allRateLimited) {
-        if (credentials?.grantRateLimit) return grantRateLimitResponse(credentials.grantRateLimit);
-        if (credentials?.budgetLimit) return budgetResponse(credentials.budgetLimit);
-        // YAN-1286: all-flagged provider → clear 503 re-auth message, not a lockup.
-        if (credentials?.reauthRequired) return reauthRequiredResponse(credentials.reauthRequired);
-        if (credentials?.allRateLimited) {
-          const errorMsg = lastError || credentials.lastError || "Unavailable";
-          const status =
-            lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
-          return unavailableResponse(
-            status,
-            `[${provider}/${model || "video"}] ${errorMsg}`,
-            credentials.retryAfter,
-            credentials.retryAfterHuman,
-          );
+        if (!result.success) {
+          // Stored on the account (dashboard shows lastError/errorCode → user sees
+          // re-auth is needed), so strip any credential the upstream echoed back.
+          return { ...result, markError: sanitizeSecrets(result.error, refreshedCredentials) };
         }
-        if (excludeConnectionIds.size === 0) {
-          return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
-        }
-        return errorResponse(
-          lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
-          lastError || "All accounts unavailable",
-        );
-      }
 
-      const refreshedCredentials = await checkAndRefreshToken(provider, credentials);
-
-      const result = await handleVideoProxyCore({
-        provider,
-        action,
-        rawBody: forwardBody,
-        contentType: bodyInfo.contentType || null,
-        idempotencyKey,
-        credentials: refreshedCredentials,
-        signal: request.signal,
-        log,
-        onCredentialsRefreshed: async (newCreds) => {
-          await updateProviderCredentials(credentials.connectionId, {
-            accessToken: newCreds.accessToken,
-            refreshToken: newCreds.refreshToken,
-            providerSpecificData: newCreds.providerSpecificData,
-            testStatus: "active",
-          });
-        },
-      });
-
-      if (result.success) {
         await clearAccountError(credentials.connectionId, credentials, model);
         if (gateway && canonicalModel) {
           await recordVideoJobProvenance(gateway, result.response, {
@@ -417,31 +394,13 @@ export async function handleVideoCreate(request, action) {
           "VIDEO",
           `${provider.toUpperCase()} | ${action} accepted (connection ${credentials.connectionId})`,
         );
-        return withConnectionHeader(result.response, credentials.connectionId);
-      }
-
-      // Record the failure (dashboard shows lastError/errorCode → user sees re-auth is needed)
-      releaseGrantReservation(credentials.grantReservation);
-      const { shouldFallback } = await markAccountUnavailable(
-        credentials.connectionId,
-        result.status,
-        sanitizeSecrets(result.error, refreshedCredentials),
-        provider,
-        model,
-        null,
-        { grantId: credentials.grantId },
-      );
-
-      if (shouldFallback && CREATE_ROTATION_STATUSES.has(result.status)) {
-        excludeConnectionIds.add(credentials.connectionId);
-        lastError = result.error;
-        lastStatus = result.status;
-        continue;
-      }
-
-      return result.response;
-    }
-  });
+        return {
+          success: true,
+          response: withConnectionHeader(result.response, credentials.connectionId),
+        };
+      },
+    }),
+  );
 }
 
 /**

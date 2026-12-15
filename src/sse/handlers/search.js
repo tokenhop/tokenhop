@@ -1,9 +1,4 @@
-import {
-  getProviderCredentials,
-  markAccountUnavailable,
-  clearAccountError,
-  extractApiKey,
-} from "../services/auth.js";
+import { clearAccountError, extractApiKey } from "../services/auth.js";
 import {
   authorizeGatewayTarget,
   gatewayKeyContext,
@@ -14,15 +9,14 @@ import { getGatewayCombos } from "@/lib/auth/gatewayResources.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { AI_PROVIDERS, resolveProviderId } from "@/shared/constants/providers.js";
 import { handleSearchCore } from "open-sse/handlers/search/index.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleComboChat, getComboModelsFromData } from "open-sse/services/combo.js";
 import { loadComboHeadroomFn } from "../services/comboHeadroom.js";
-import { grantRateLimitResponse, releaseGrantReservation } from "../services/grantRateLimiter.js";
-import { budgetResponse, budgeted } from "../services/budgetGuard.js";
-import { reauthRequiredResponse } from "open-sse/services/reauthState.js";
+import { budgeted } from "../services/budgetGuard.js";
+import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 function recordSearch(request, gateway, apiKey, providerId, connectionId, data, grantId) {
   const usage = data?.usage;
@@ -210,138 +204,54 @@ async function handleSingleProviderSearch(body, providerInput, request, gateway,
     return result.response;
   }
 
-  // Credential + fallback loop
-  const excludeConnectionIds = new Set();
-  let lastError = null;
-  let lastStatus = null;
-
   // Credential fallback: some search providers reuse the API key of a related
   // chat provider (e.g. ollama-search reuses the `ollama` chat key, zai-search
   // reuses the `glm` chat key). When the search provider has no own connection,
-  // fall back to the linked provider's credentials.
-  const fallbackProviderId = resolvedProvider.credentialFallback;
-
+  // the loop falls back to the linked provider's credentials.
+  //
   // Lock scope for this handler. Without it markAccountUnavailable would write
   // an account-wide `__all` lock, which on the credentialFallback path takes
-  // the shared chat key (e.g. glm) offline for chat as well. Must be passed to
-  // getProviderCredentials too, so the lock is read back under the same key.
-  const searchLockKey = `websearch:${providerId}`;
-
-  while (true) {
-    const denied = authorizeGatewayTarget(gateway, { modelId: `${providerId}/search` });
-    if (denied) return denied;
-    // Provider that actually owns the connection in use — differs from
-    // providerId once we fall back, and error locks must be attributed to it.
-    let credentialProviderId = providerId;
-    let credentials = await getProviderCredentials(
-      providerId,
-      excludeConnectionIds,
-      searchLockKey,
-      { principal: gateway },
-    );
-
-    // Fall back to the related chat provider's credentials when this search
-    // provider has none of its own (one key, chat + search).
-    if (!credentials && fallbackProviderId) {
-      credentials = await getProviderCredentials(
-        fallbackProviderId,
-        excludeConnectionIds,
-        searchLockKey,
-        { principal: gateway },
-      );
-      if (credentials) {
-        credentialProviderId = fallbackProviderId;
-        log.info("AUTH", `\x1b[32m${providerId} reusing ${fallbackProviderId} credentials\x1b[0m`);
-      }
-    }
-
-    if (!credentials || credentials.allRateLimited) {
-      if (credentials?.grantRateLimit) return grantRateLimitResponse(credentials.grantRateLimit);
-      if (credentials?.budgetLimit) return budgetResponse(credentials.budgetLimit);
-      // YAN-1286: all-flagged provider → clear 503 re-auth message, not a lockup.
-      if (credentials?.reauthRequired) return reauthRequiredResponse(credentials.reauthRequired);
-      if (credentials?.allRateLimited) {
-        const errorMsg = lastError || credentials.lastError || "Unavailable";
-        const status =
-          lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
-        log.warn("SEARCH", `[${providerId}] ${errorMsg} (${credentials.retryAfterHuman})`);
-        return unavailableResponse(
-          status,
-          `[${providerId}] ${errorMsg}`,
-          credentials.retryAfter,
-          credentials.retryAfterHuman,
+  // the shared chat key (e.g. glm) offline for chat as well. The loop passes it
+  // to getProviderCredentials too, so the lock is read back under the same key.
+  return withAccountFallback({
+    provider: providerId,
+    model: `websearch:${providerId}`,
+    label: providerId,
+    tag: "SEARCH",
+    credentialOptions: { principal: gateway },
+    fallbackProvider: resolvedProvider.credentialFallback,
+    attempt: async (credentials) => {
+      const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
+      const result = await handleSearchCore({
+        body: coreBody,
+        provider: resolvedProvider,
+        providerConfig,
+        credentials: refreshedCredentials,
+        log,
+        onCredentialsRefreshed: async (newCreds) => {
+          await updateProviderCredentials(credentials.connectionId, {
+            accessToken: newCreds.accessToken,
+            refreshToken: newCreds.refreshToken,
+            providerSpecificData: newCreds.providerSpecificData,
+            testStatus: "active",
+          });
+        },
+        onRequestSuccess: async () => {
+          await clearAccountError(credentials.connectionId, credentials);
+        },
+      });
+      if (result.success) {
+        recordSearch(
+          request,
+          gateway,
+          apiKey,
+          providerId,
+          credentials.connectionId,
+          result.data,
+          credentials.grantId,
         );
       }
-      if (excludeConnectionIds.size === 0) {
-        log.error("AUTH", `No credentials for provider: ${providerId}`);
-        return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${providerId}`);
-      }
-      log.warn("SEARCH", "No more accounts available", { provider: providerId });
-      return errorResponse(
-        lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
-        lastError || "All accounts unavailable",
-      );
-    }
-
-    log.info("AUTH", `\x1b[32mUsing ${providerId} account: ${credentials.connectionName}\x1b[0m`);
-
-    const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
-
-    const result = await handleSearchCore({
-      body: coreBody,
-      provider: resolvedProvider,
-      providerConfig,
-      credentials: refreshedCredentials,
-      log,
-      onCredentialsRefreshed: async (newCreds) => {
-        await updateProviderCredentials(credentials.connectionId, {
-          accessToken: newCreds.accessToken,
-          refreshToken: newCreds.refreshToken,
-          providerSpecificData: newCreds.providerSpecificData,
-          testStatus: "active",
-        });
-      },
-      onRequestSuccess: async () => {
-        await clearAccountError(credentials.connectionId, credentials);
-      },
-    });
-
-    if (result.success) {
-      recordSearch(
-        request,
-        gateway,
-        apiKey,
-        providerId,
-        credentials.connectionId,
-        result.data,
-        credentials.grantId,
-      );
-      return result.response;
-    }
-
-    releaseGrantReservation(credentials.grantReservation);
-
-    const { shouldFallback } = await markAccountUnavailable(
-      credentials.connectionId,
-      result.status,
-      result.error,
-      credentialProviderId,
-      searchLockKey,
-      null,
-      { grantId: credentials.grantId },
-    );
-
-    if (shouldFallback) {
-      log.warn(
-        "AUTH",
-        `Account ${credentials.connectionName} unavailable (${result.status}), trying fallback`,
-      );
-      excludeConnectionIds.add(credentials.connectionId);
-      lastError = result.error;
-      lastStatus = result.status;
-      continue;
-    }
-
-    return result.response;
-  }
+      return result;
+    },
+  });
 }
