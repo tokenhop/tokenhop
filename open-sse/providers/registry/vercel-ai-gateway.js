@@ -27,13 +27,9 @@ export default {
       url: "https://ai-gateway.vercel.sh/v1/credits",
     },
   },
-  serviceKinds: ["llm", "embedding", "image", "imageToText", "webSearch"],
+  serviceKinds: ["llm", "embedding", "image", "imageToText"],
   embeddingConfig: { baseUrl: "https://ai-gateway.vercel.sh/v1/embeddings" },
   imageConfig: { baseUrl: "https://ai-gateway.vercel.sh/v1/images/generations" },
-  searchViaChat: {
-    defaultModel: "openai/gpt-4o-mini",
-    pricingUrl: "https://vercel.com/docs/ai-gateway/pricing",
-  },
   passthroughModels: true,
   features: {
     usage: true,
