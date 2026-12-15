@@ -2806,6 +2806,7 @@
   "and click": "并点击",
   "and removes the 9Router configuration from it.": "并从中移除 9Router 配置。",
   "and removes the tokenhop configuration from it.": "并从中移除 tokenhop 配置。",
+  "anthropic/claude-sonnet-4, openai/gpt-4o": "anthropic/claude-sonnet-4，openai/gpt-4o",
   "apiKey": "apiKey",
   "attention": "注意",
   "authentication": "身份验证",
