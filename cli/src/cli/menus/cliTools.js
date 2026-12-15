@@ -49,6 +49,7 @@ const CLAUDE_MODEL_TYPES = [
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
 const NO_KEY = "No API key available. Create one in the API Keys menu first.";
+const HASHED_NO_KEY = "API key not set: run Quick Setup to add one.";
 const FAILED_TO_LOAD = `  ${COLORS.red}Failed to load settings${COLORS.reset}`;
 const NOT_CONFIGURED = [
   `Status:   ${COLORS.red}✗ Not configured${COLORS.reset}`,
@@ -64,9 +65,10 @@ const line = (label, value, color) => (value ? [`${label}${color}${value}${COLOR
  * key. Hashed storage never returns a saved key (YAN-3513), so offer to create
  * a personal key for the tool, else take a pasted one.
  * @param {string} toolName - Names the created key
+ * @param {{ prompt?: boolean }} [options] - prompt: false never asks (hashed → error)
  * @returns {Promise<{ key: string } | { error: string }>}
  */
-async function resolveApiKey(toolName) {
+async function resolveApiKey(toolName, { prompt: ask = true } = {}) {
   const context = await getKeyContext();
   if (!context.success) return { error: `Failed to fetch key context: ${context.error}` };
 
@@ -76,6 +78,7 @@ async function resolveApiKey(toolName) {
     return keys.length > 0 ? { key: keys[0].key } : { error: NO_KEY };
   }
 
+  if (!ask) return { error: HASHED_NO_KEY };
   console.log("\nSaved API keys are stored hashed and cannot be read back.");
   if (context.data.canCreate && (await confirm(`Create a new personal API key for ${toolName}?`))) {
     const created = await api.createApiKey(`${toolName} (Quick Setup)`, {
@@ -161,20 +164,24 @@ async function claudeSelectModel(modelType, current, port) {
   if (!selected) return;
 
   const env = { [modelType.envKey]: selected };
+  let keyNote = "";
 
   // Also set base URL if not configured yet
   const settingsResult = await api.getCliToolSettings("claude");
   if (!settingsResult.data?.settings?.env?.ANTHROPIC_BASE_URL) {
     const { endpoint } = await getEndpoint(port);
-    const { key } = await resolveApiKey("Claude Code");
+    // Picking a model never creates a key: under hashed storage the token is
+    // left for Quick Setup and the user is told so.
+    const resolved = await resolveApiKey("Claude Code", { prompt: false });
     env.ANTHROPIC_BASE_URL = endpoint;
     env.API_TIMEOUT_MS = "600000";
-    if (key) env.ANTHROPIC_AUTH_TOKEN = key;
+    if (resolved.key) env.ANTHROPIC_AUTH_TOKEN = resolved.key;
+    else keyNote = ` (${resolved.error})`;
   }
 
   await report(
     await api.applyCliToolSettings("claude", { env }),
-    `${modelType.name} → ${selected} saved!`,
+    `${modelType.name} → ${selected} saved!${keyNote}`,
   );
 }
 
@@ -407,5 +414,5 @@ module.exports = {
   findDroidCustomModel,
   readOpenClawEntry,
   // Test surface for unit tests; not used by the CLI runtime paths.
-  __test__: { resolveApiKey, toolQuickSetup, TOOLS },
+  __test__: { resolveApiKey, toolQuickSetup, claudeSelectModel, TOOLS },
 };

@@ -31,15 +31,15 @@ const isUsable = (key) =>
 
 /**
  * List keys in the current scope. Legacy keys carry a raw `key`; hashed keys
- * carry metadata (`prefix`) only. Hashed listing is manager-only, so members
- * get an empty list rather than an error.
+ * carry metadata (`prefix`) only. Under hashed storage managers see the
+ * workspace's keys and members their own; viewers get an empty list.
  * @returns {Promise<{success: boolean, hashed?: boolean, context?: Object, keys?: Object[], error?: string}>}
  */
 async function listKeys() {
   const context = await getKeyContext();
   if (!context.success) return { success: false, error: context.error };
   const hashed = isHashed(context.data);
-  if (hashed && !context.data.canManage) {
+  if (hashed && !context.data.canManage && !context.data.canCreate) {
     return { success: true, hashed, context: context.data, keys: [] };
   }
   const result = hashed ? await api.getApiKeys(context.data.workspaceId) : await api.getApiKeys();

@@ -103,12 +103,31 @@ describe("listKeys (home header)", () => {
     expect(urls()).not.toContain("GET /api/keys");
   });
 
-  it("hashed storage without manage rights makes no list request", async () => {
+  it("hashed storage lists a member's own keys", async () => {
     const loaded = load();
     await multiUserOn(loaded, HASHED_CTX({ canManage: false }));
+    routes["GET/api/keys?workspaceId=w2"] = {
+      status: 200,
+      body: { storage: "hashed", keys: [{ id: "k3", name: "mine", prefix: "sk-mine…0001" }] },
+    };
+    const result = await loaded.keyScope.listKeys();
+    expect(result.keys.map((k) => k.id)).toEqual(["k3"]);
+  });
+
+  it("hashed storage for a viewer makes no list request", async () => {
+    const loaded = load();
+    await multiUserOn(loaded, HASHED_CTX({ canManage: false, canCreate: false }));
     const result = await loaded.keyScope.listKeys();
     expect(result).toMatchObject({ success: true, keys: [] });
     expect(urls().some((u) => u.startsWith("GET /api/keys?"))).toBe(false);
+  });
+
+  it("a failed key context yields an error, not a throw", async () => {
+    const loaded = load();
+    routes["GET/api/keys/context"] = { status: 500, body: { error: "boom" } };
+    expect(await loaded.keyScope.listKeys()).toEqual({ success: false, error: "boom" });
+    const resolved = await loaded.cliTools.resolveApiKey("Codex CLI");
+    expect(resolved.error).toMatch(/Failed to fetch key context: boom/);
   });
 
   it("legacy storage keeps the pristine collection request", async () => {
@@ -163,6 +182,26 @@ describe("resolveApiKey (CLI Tools Quick Setup)", () => {
     const result = await loaded.cliTools.resolveApiKey("Codex CLI");
     expect(result.error).toMatch(/No API key available/);
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("prompt: false never asks or creates a key under hashed storage", async () => {
+    const confirm = vi.fn(async () => true);
+    const prompt = vi.fn(async () => "sk-x");
+    const loaded = load({ confirm, prompt });
+    await multiUserOn(loaded);
+    const result = await loaded.cliTools.resolveApiKey("Claude Code", { prompt: false });
+    expect(result.error).toMatch(/run Quick Setup/);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(prompt).not.toHaveBeenCalled();
+    expect(captured.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("a create response without a key is an error", async () => {
+    const loaded = load({ confirm: vi.fn(async () => true) });
+    await multiUserOn(loaded);
+    routes["POST/api/keys?workspaceId=w2"] = { status: 200, body: { id: "k9" } };
+    const result = await loaded.cliTools.resolveApiKey("Codex CLI");
+    expect(result.error).toMatch(/no key returned/);
   });
 
   it("legacy storage uses the first saved raw key", async () => {
