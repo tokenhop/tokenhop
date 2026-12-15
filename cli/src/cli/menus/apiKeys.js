@@ -1,11 +1,11 @@
 const api = require("../api/client");
-const workspace = require("../api/workspaceSelection");
 const { prompt, confirm, pause } = require("../utils/input");
 const { clearScreen, showStatus } = require("../utils/display");
 const { maskKey, formatDate } = require("../utils/format");
 const { showMenuWithBack } = require("../utils/menuHelper");
 const { copyToClipboard } = require("../utils/clipboard");
 const { getEndpoint } = require("../utils/endpoint");
+const { getKeyContext } = require("../utils/keyScope");
 
 /**
  * Handle creating new API key
@@ -381,15 +381,7 @@ async function showLegacyKeysMenu(port, breadcrumb = []) {
  */
 async function showApiKeysMenu(port, breadcrumb = []) {
   // YAN-377: owner-selected workspace (multi-user only) scopes the key context.
-  const selected = workspace.getSelectedWorkspaceId();
-  const context = selected
-    ? await api.makeRequest("GET", `/api/keys/context?workspaceId=${encodeURIComponent(selected)}`)
-    : await api.getApiKeysContext();
-
-  if (context.success && selected && context.data?.workspaceId !== selected) {
-    context.success = false;
-    context.error = "Invalid key context";
-  }
+  const context = await getKeyContext();
   if (!context.success) {
     clearScreen();
     showStatus(`Failed to fetch key context: ${context.error}`, "error");

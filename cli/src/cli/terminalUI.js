@@ -8,6 +8,7 @@ const { showSettingsMenu } = require("./menus/settings");
 const { showCliToolsMenu } = require("./menus/cliTools");
 const { showUsersWorkspacesMenu, pickWorkspace } = require("./menus/usersWorkspaces");
 const { requireShared } = require("./utils/requireShared");
+const { listKeys, keyLabel } = require("./utils/keyScope");
 
 const { ACTIVE } = requireShared("brand");
 
@@ -44,9 +45,10 @@ function renderHeader(port, keys, tunnel) {
   if (!keys || keys.length === 0) {
     lines.push(`Key:      ${COLORS.dim}No API keys yet${COLORS.reset}`);
   } else {
-    lines.push(`Key:      ${COLORS.cyan}${keys[0].key}${COLORS.reset}`);
-    keys.slice(1).forEach((k) => {
-      lines.push(`          ${COLORS.cyan}${k.key}${COLORS.reset}`);
+    keys.forEach((k, i) => {
+      lines.push(
+        `${i === 0 ? "Key:      " : "          "}${COLORS.cyan}${keyLabel(k)}${COLORS.reset}`,
+      );
     });
   }
   return lines.join("\n");
@@ -56,8 +58,9 @@ async function refreshHeaderBg(port) {
   if (fetchingHeader) return;
   fetchingHeader = true;
   try {
-    const [keysResult, tunnelResult] = await Promise.all([api.getApiKeys(), api.getTunnelStatus()]);
-    const keys = keysResult.success ? keysResult.data.keys || [] : [];
+    // YAN-3513: scoped to the key context, so hashed storage gets its workspaceId.
+    const [keysResult, tunnelResult] = await Promise.all([listKeys(), api.getTunnelStatus()]);
+    const keys = keysResult.success ? keysResult.keys : [];
     const tunnel = tunnelResult.success ? tunnelResult.data || {} : {};
     cachedHeader = renderHeader(port, keys, tunnel);
   } finally {
@@ -163,4 +166,8 @@ async function startTerminalUI(port) {
   }
 }
 
-module.exports = { startTerminalUI };
+module.exports = {
+  startTerminalUI,
+  // Test surface for unit tests; not used by the CLI runtime paths.
+  __test__: { renderHeader },
+};
