@@ -1,9 +1,10 @@
 const api = require("../api/client");
-const { pause, confirm } = require("../utils/input");
+const { pause, confirm, prompt } = require("../utils/input");
 const { showStatus } = require("../utils/display");
 const { selectModelFromList } = require("../utils/modelSelector");
 const { showMenuWithBack } = require("../utils/menuHelper");
 const { getEndpoint } = require("../utils/endpoint");
+const { getKeyContext, isHashed } = require("../utils/keyScope");
 const { requireShared } = require("../utils/requireShared");
 
 const { ACTIVE, BRAND, LEGACY } = requireShared("brand");
@@ -47,6 +48,7 @@ const CLAUDE_MODEL_TYPES = [
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
+const NO_KEY = "No API key available. Create one in the API Keys menu first.";
 const FAILED_TO_LOAD = `  ${COLORS.red}Failed to load settings${COLORS.reset}`;
 const NOT_CONFIGURED = [
   `Status:   ${COLORS.red}✗ Not configured${COLORS.reset}`,
@@ -58,21 +60,41 @@ const CONFIGURED = `Status:   ${COLORS.green}✓ Configured${COLORS.reset}`;
 const line = (label, value, color) => (value ? [`${label}${color}${value}${COLORS.reset}`] : []);
 
 /**
- * Get first available API key from server
- * @returns {Promise<string|null>}
+ * A raw API key to write into a tool's config. Legacy storage: the first saved
+ * key. Hashed storage never returns a saved key (YAN-3513), so offer to create
+ * a personal key for the tool, else take a pasted one.
+ * @param {string} toolName - Names the created key
+ * @returns {Promise<{ key: string } | { error: string }>}
  */
-async function getFirstApiKey() {
-  const result = await api.getApiKeys();
-  const keys = result.success ? result.data.keys || [] : [];
-  return keys.length > 0 ? keys[0].key : null;
+async function resolveApiKey(toolName) {
+  const context = await getKeyContext();
+  if (!context.success) return { error: `Failed to fetch key context: ${context.error}` };
+
+  if (!isHashed(context.data)) {
+    const result = await api.getApiKeys();
+    const keys = result.success ? result.data.keys || [] : [];
+    return keys.length > 0 ? { key: keys[0].key } : { error: NO_KEY };
+  }
+
+  console.log("\nSaved API keys are stored hashed and cannot be read back.");
+  if (context.data.canCreate && (await confirm(`Create a new personal API key for ${toolName}?`))) {
+    const created = await api.createApiKey(`${toolName} (Quick Setup)`, {
+      workspaceId: context.data.workspaceId,
+      type: "user",
+    });
+    if (created.success && typeof created.data?.key === "string") return { key: created.data.key };
+    return { error: `Failed to create key: ${created.error || "no key returned"}` };
+  }
+  const pasted = ((await prompt("Paste an existing API key (blank to cancel): ")) || "").trim();
+  return pasted ? { key: pasted } : { error: NO_KEY };
 }
 
-/** Endpoint + first API key, or null after telling the user to create a key. */
-async function getEndpointAndKey(port) {
+/** Endpoint + API key, or null after telling the user why there is no key. */
+async function getEndpointAndKey(port, toolName) {
   const { endpoint } = await getEndpoint(port);
-  const apiKey = await getFirstApiKey();
-  if (apiKey) return { endpoint, apiKey };
-  showStatus("No API keys found. Create one in API Keys menu first.", "error");
+  const resolved = await resolveApiKey(toolName);
+  if (resolved.key) return { endpoint, apiKey: resolved.key };
+  showStatus(resolved.error, "error");
   await pause();
   return null;
 }
@@ -115,7 +137,7 @@ async function buildClaudeHeader() {
  * @param {number} port
  */
 async function claudeQuickSetup(port) {
-  const target = await getEndpointAndKey(port);
+  const target = await getEndpointAndKey(port, "Claude Code");
   if (!target) return;
 
   const env = {
@@ -144,10 +166,10 @@ async function claudeSelectModel(modelType, current, port) {
   const settingsResult = await api.getCliToolSettings("claude");
   if (!settingsResult.data?.settings?.env?.ANTHROPIC_BASE_URL) {
     const { endpoint } = await getEndpoint(port);
-    const apiKey = await getFirstApiKey();
+    const { key } = await resolveApiKey("Claude Code");
     env.ANTHROPIC_BASE_URL = endpoint;
     env.API_TIMEOUT_MS = "600000";
-    if (apiKey) env.ANTHROPIC_AUTH_TOKEN = apiKey;
+    if (key) env.ANTHROPIC_AUTH_TOKEN = key;
   }
 
   await report(
@@ -325,10 +347,11 @@ async function buildToolHeader(tool) {
 }
 
 async function toolQuickSetup(tool, port) {
-  const target = await getEndpointAndKey(port);
-  if (!target) return;
+  // Pick first: under hashed storage resolving the key may create one.
   const picked = await tool.pick();
   if (!picked) return;
+  const target = await getEndpointAndKey(port, tool.product);
+  if (!target) return;
   const result = await api.applyCliToolSettings(tool.id, {
     baseUrl: target.endpoint,
     apiKey: target.apiKey,
@@ -379,4 +402,10 @@ async function showCliToolsMenu(port, breadcrumb = []) {
   });
 }
 
-module.exports = { showCliToolsMenu, findDroidCustomModel, readOpenClawEntry };
+module.exports = {
+  showCliToolsMenu,
+  findDroidCustomModel,
+  readOpenClawEntry,
+  // Test surface for unit tests; not used by the CLI runtime paths.
+  __test__: { resolveApiKey, toolQuickSetup, TOOLS },
+};
