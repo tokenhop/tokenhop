@@ -1,8 +1,10 @@
 /**
- * CodeBuddy CN usage handler
+ * CodeBuddy usage handler, shared by "codebuddy-cn" and "codebuddy-intl".
  *
- * Scoped to the "codebuddy-cn" provider specifically — a future "codebuddy-intl"
- * variant would get its own handler/endpoint, so keep this CN-only.
+ * Both providers expose the same billing payload; only the endpoint (from the
+ * usage URL table) and headers (from the provider transport) differ. Messages
+ * name the provider by its registry display name, so an Intl connection never
+ * reports itself as "CodeBuddy CN".
  *
  * Quota lives behind a Tencent billing endpoint (POST, payload wrapped twice
  * under data.Response.Data). It mixes two credit types that must NOT be merged:
@@ -21,9 +23,15 @@
 
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { PROVIDERS } from "../../providers/index.js";
+import REGISTRY from "../../providers/registry/index.js";
 import { U, parseResetTime } from "./shared.js";
 
 const PROVIDER_ID = "codebuddy-cn";
+
+// The registry display name ("CodeBuddy CN", "CodeBuddy"), used in messages.
+function displayName(providerId) {
+  return REGISTRY.find((entry) => entry.id === providerId)?.display?.name || providerId;
+}
 
 // Prefer the *Precise string fields (exact), fall back to the numeric ones.
 function num(precise, plain) {
@@ -50,9 +58,10 @@ async function getCodeBuddyUsage(
   providerSpecificData,
   proxyOptions = null,
 ) {
+  const name = displayName(providerId);
   const token = accessToken || apiKey;
   if (!token) {
-    return { message: `CodeBuddy (${providerId}) credential not available.` };
+    return { message: `${name} credential not available.` };
   }
 
   try {
@@ -72,21 +81,21 @@ async function getCodeBuddyUsage(
     );
 
     if (response.status === 401 || response.status === 403) {
-      return { message: "CodeBuddy CN credential invalid or expired." };
+      return { message: `${name} credential invalid or expired.` };
     }
     if (!response.ok) {
-      return { message: `CodeBuddy CN quota API error (${response.status}).` };
+      return { message: `${name} quota API error (${response.status}).` };
     }
 
     const json = await response.json();
     if (json?.code !== 0) {
-      return { message: `CodeBuddy CN quota error: ${json?.msg || "unknown"}` };
+      return { message: `${name} quota error: ${json?.msg || "unknown"}` };
     }
 
     const data = json?.data?.Response?.Data || {};
     const accounts = Array.isArray(data.Accounts) ? data.Accounts : [];
     if (accounts.length === 0) {
-      return { message: "CodeBuddy CN connected. No credit package found." };
+      return { message: `${name} connected. No credit package found.` };
     }
 
     const cycleEndMs = (acc) => {
@@ -143,7 +152,7 @@ async function getCodeBuddyUsage(
 
     return { plan, quotas };
   } catch (error) {
-    return { message: `CodeBuddy (${providerId}) error: ${error.message}` };
+    return { message: `${name} error: ${error.message}` };
   }
 }
 
