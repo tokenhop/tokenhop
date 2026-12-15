@@ -124,7 +124,7 @@ export async function probeMediaProvider(provider, apiKey, fetchImpl = fetch) {
   if (!cfg) return true;
   if (p.noAuth || cfg.authType === "none") return true;
   // Skip auth schemes that need provider-specific data
-  if (cfg.authHeader === "playht" || cfg.authHeader === "aws-sigv4") return true;
+  if (cfg.authHeader === "playht") return true;
 
   const headers = { "Content-Type": "application/json", ...(cfg.extraHeaders || {}) };
 
