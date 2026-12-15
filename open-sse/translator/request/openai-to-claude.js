@@ -11,10 +11,6 @@ import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingS
 import { getCapabilitiesForModel } from "../../providers/capabilities.js";
 import { extractThinking as captureThinkingIntent } from "../concerns/thinkingUnified.js";
 
-// Empty prefix matches real Claude Code behavior (no tool name prefix).
-// Previously "proxy_" was used but this is a detectable fingerprint difference.
-const CLAUDE_OAUTH_TOOL_PREFIX = "";
-
 // Convert OpenAI request to Claude format
 // Official Anthropic API-key traffic must not carry the Claude Code identity prompt.
 export function openaiToClaudeRequest(model, body, stream, credentials = null, provider = null) {
@@ -183,11 +179,11 @@ Respond ONLY with the JSON object, no other text.`);
     result.system = [claudeCodePrompt];
   }
 
-  // Tools - convert from OpenAI format to Claude format with prefix for OAuth
+  // Tools - convert from OpenAI format to Claude format
   if (body.tools && Array.isArray(body.tools)) {
     result.tools = [];
     for (const tool of body.tools) {
-      // Pass-through built-in tools (e.g. web_search_20250305) without prefix or conversion
+      // Pass-through built-in tools (e.g. web_search_20250305) without conversion
       const toolType = tool.type;
       if (toolType && toolType !== OPENAI_BLOCK.FUNCTION) {
         result.tools.push(tool);
@@ -203,13 +199,10 @@ Respond ONLY with the JSON object, no other text.`);
       // falls through with `toolData.name === undefined`, returning their
       // upstream code (2013) "invalid tool type". See #2435.
       const toolData = tool.function ?? tool;
-      const originalName = toolData.name;
+      const toolName = toolData.name;
 
-      // Claude OAuth requires prefixed tool names to avoid conflicts
-      const toolName = CLAUDE_OAUTH_TOOL_PREFIX + originalName;
-
-      // Store mapping for response translation (prefixed → original)
-      toolNameMap.set(toolName, originalName);
+      // Store mapping for response translation
+      toolNameMap.set(toolName, toolName);
 
       result.tools.push({
         name: toolName,
@@ -377,7 +370,6 @@ function getContentBlocksFromMessage(msg, toolNameMap = new Map(), thinkingInten
         if (part.type === OPENAI_BLOCK.TEXT && part.text) {
           blocks.push({ type: CLAUDE_BLOCK.TEXT, text: part.text });
         } else if (part.type === CLAUDE_BLOCK.TOOL_USE) {
-          // Tool name already has prefix from tool declarations, keep as-is
           blocks.push({
             type: CLAUDE_BLOCK.TOOL_USE,
             id: part.id,
@@ -402,12 +394,10 @@ function getContentBlocksFromMessage(msg, toolNameMap = new Map(), thinkingInten
       for (const tc of msg.tool_calls) {
         if (!tc || typeof tc !== "object") continue;
         if (tc.type === OPENAI_BLOCK.FUNCTION) {
-          // Apply prefix to tool name
-          const toolName = CLAUDE_OAUTH_TOOL_PREFIX + tc.function.name;
           blocks.push({
             type: CLAUDE_BLOCK.TOOL_USE,
             id: tc.id,
-            name: toolName,
+            name: tc.function.name,
             input: toolUseInput(tc.function.arguments),
           });
         }
@@ -490,44 +480,6 @@ function openaiToClaudeRequestForAntigravity(model, body, stream) {
     if (result.system.length === 0) {
       delete result.system;
     }
-  }
-
-  // Strip prefix from tool names for Antigravity (doesn't use Claude OAuth)
-  if (result.tools && Array.isArray(result.tools)) {
-    result.tools = result.tools.map((tool) => {
-      if (tool.name && tool.name.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)) {
-        return {
-          ...tool,
-          name: tool.name.slice(CLAUDE_OAUTH_TOOL_PREFIX.length),
-        };
-      }
-      return tool;
-    });
-  }
-
-  // Strip prefix from tool_use in messages
-  if (result.messages && Array.isArray(result.messages)) {
-    result.messages = result.messages.map((msg) => {
-      if (!msg.content || !Array.isArray(msg.content)) {
-        return msg;
-      }
-
-      const updatedContent = msg.content.map((block) => {
-        if (
-          block.type === CLAUDE_BLOCK.TOOL_USE &&
-          block.name &&
-          block.name.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)
-        ) {
-          return {
-            ...block,
-            name: block.name.slice(CLAUDE_OAUTH_TOOL_PREFIX.length),
-          };
-        }
-        return block;
-      });
-
-      return { ...msg, content: updatedContent };
-    });
   }
 
   return result;

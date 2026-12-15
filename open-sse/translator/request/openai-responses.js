@@ -34,7 +34,6 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
 
   // Group items by conversation turn
   let currentAssistantMsg = null;
-  let pendingToolResults = [];
   let pendingReasoning = "";
   let pendingReasoningEncrypted = "";
   const additionalTools = [];
@@ -79,13 +78,6 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
       if (currentAssistantMsg) {
         result.messages.push(currentAssistantMsg);
         currentAssistantMsg = null;
-      }
-      // Flush pending tool results
-      if (pendingToolResults.length > 0) {
-        for (const tr of pendingToolResults) {
-          result.messages.push(tr);
-        }
-        pendingToolResults = [];
       }
 
       // Convert content: input_text → text, output_text → text, input_image → image_url
@@ -161,13 +153,6 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
         result.messages.push(currentAssistantMsg);
         currentAssistantMsg = null;
       }
-      // Flush any pending tool results first
-      if (pendingToolResults.length > 0) {
-        for (const tr of pendingToolResults) {
-          result.messages.push(tr);
-        }
-        pendingToolResults = [];
-      }
       // Array output (input_text/input_image, e.g. Codex tool screenshots) maps to
       // Chat content parts so images survive as image_url parts, not JSON text.
       result.messages.push({
@@ -193,11 +178,6 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
   // Flush remaining
   if (currentAssistantMsg) {
     result.messages.push(currentAssistantMsg);
-  }
-  if (pendingToolResults.length > 0) {
-    for (const tr of pendingToolResults) {
-      result.messages.push(tr);
-    }
   }
 
   // Convert tools format.

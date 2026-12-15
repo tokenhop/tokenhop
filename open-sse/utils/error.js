@@ -53,18 +53,6 @@ export function errorResponse(statusCode, message) {
 }
 
 /**
- * Write error to SSE stream (for streaming)
- * @param {WritableStreamDefaultWriter} writer - Stream writer
- * @param {number} statusCode - HTTP status code
- * @param {string} message - Error message
- */
-export async function writeStreamError(writer, statusCode, message) {
-  const errorBody = buildErrorBody(statusCode, message);
-  const encoder = new TextEncoder();
-  await writer.write(encoder.encode(`data: ${JSON.stringify(errorBody)}\n\n`));
-}
-
-/**
  * Allowlisted structured codes (error.code / error.type / error.details.error_code)
  * from an upstream JSON body: BILLING_RULES.codes plus client_attestation_denied.
  * Everything else is ignored, so ordinary error messages stay untouched.

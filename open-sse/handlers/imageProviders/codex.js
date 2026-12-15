@@ -166,7 +166,6 @@ function buildSseResponse(providerResponse, log, onSuccess) {
 }
 
 export default {
-  stream: true,
   buildUrl: () => CODEX_RESPONSES_URL,
   buildHeaders: (creds) => {
     const accountId =

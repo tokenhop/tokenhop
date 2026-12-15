@@ -6,7 +6,6 @@ import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 const BASE_URL = PROVIDER_MEDIA["runwayml"]?.imageConfig?.baseUrl;
 
 export default {
-  async: true,
   buildUrl: (model) => {
     // Image models (gen4_image*) → text_to_image; video models → image_to_video
     return `${BASE_URL}/${model.includes("image") ? "text_to_image" : "image_to_video"}`;

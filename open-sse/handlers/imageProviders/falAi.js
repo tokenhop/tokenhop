@@ -18,7 +18,6 @@ const QUEUE_HOST = BASE_URL ? new URL(BASE_URL).hostname : "queue.fal.run";
 const isQueueHost = (host) => host === QUEUE_HOST;
 
 export default {
-  async: true,
   buildUrl: (model) => `${BASE_URL}/${model}`,
   buildHeaders: (creds) => {
     const key = creds?.apiKey || creds?.accessToken;

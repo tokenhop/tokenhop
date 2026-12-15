@@ -117,10 +117,6 @@ export function extractThinking(body) {
   return null;
 }
 
-// Capture thinking intent from a body. Alias of extractThinking, named for clarity
-// at the call-site where intent is snapshotted before format translation.
-export const captureThinking = extractThinking;
-
 const NATIVE_ONLY_FORMATS = new Set([
   "gemini-level",
   "gemini-budget",
@@ -475,7 +471,7 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display) {
 
 // Public entry: normalize thinking for the resolved target format.
 // Mutates and returns body. No-op when model has no reasoning capability.
-// `intent` is a pre-captured config (from captureThinking on the original body);
+// `intent` is a pre-captured config (from extractThinking on the original body);
 // falls back to extracting from the current body when omitted.
 export function applyThinking(targetFormat, model, body, provider = null, intent = undefined) {
   if (!body || typeof body !== "object") return body;

@@ -426,9 +426,6 @@ export async function rewriteQoderMessageAttachments(
   return stats;
 }
 
-/** Test helper kept for callers; upload memo is now per-request. */
-export function clearQoderUploadCache() {}
-
 export const __test__ = {
   extractUrlFromUploadResponse,
   decodedBytes,

@@ -149,13 +149,7 @@ const REFRESH_PROFILES = {
 };
 
 function resolveRefreshUrl(provider, config, profile) {
-  if (profile?.url) {
-    try {
-      return profile.url();
-    } catch {
-      /* fall through */
-    }
-  }
+  if (profile?.url) return profile.url();
   return config?.refreshUrl || PROVIDER_OAUTH[provider]?.tokenUrl || null;
 }
 
