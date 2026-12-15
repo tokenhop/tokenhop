@@ -73,7 +73,9 @@ module.exports = function create({ makeRequest, scoped }) {
    * @returns {Promise<Object>} { success, data: { device_code, user_code, verification_uri, verification_uri_complete, codeVerifier, extraData } }
    */
   async function getOAuthDeviceCode(provider) {
-    return makeRequest("GET", `/api/oauth/${provider}/device-code`);
+    // YAN-1101: the start binds the flow to the selected workspace, like
+    // authorize. Poll stays unscoped: it completes against that binding.
+    return makeRequest("GET", scoped(`/api/oauth/${provider}/device-code`));
   }
 
   /**
