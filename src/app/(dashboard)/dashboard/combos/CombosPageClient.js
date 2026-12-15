@@ -55,6 +55,7 @@ import {
   STRATEGIES,
   STRATEGY_PILL,
   usageTodayForCombo,
+  resolveCacheAffinity,
 } from "@/shared/components/combos/comboBuilder";
 
 const EMPTY_CAP_ENTRY = { enabled: true, roundRobin: false, models: [] };
@@ -419,7 +420,10 @@ export default function CombosPageClient() {
             selectedStrategy === "fastest"
               ? hedgeTextOf(comboStrategies[strategyKey(selected)])
               : 0,
-          cacheAffinity: comboStrategies[strategyKey(selected)]?.cacheAffinity !== false,
+          cacheAffinity: resolveCacheAffinity(
+            selectedStrategy,
+            comboStrategies[strategyKey(selected)]?.cacheAffinity,
+          ),
         })
       : null;
   const routeDirty =
@@ -457,7 +461,12 @@ export default function CombosPageClient() {
     setDraftWeights(strategies[strategyKey(combo)]?.weights || {});
     setDraftJudge(strategies[strategyKey(combo)]?.judgeModel || "");
     setDraftHedge(hedgeTextOf(strategies[strategyKey(combo)]));
-    setDraftAffinity(strategies[strategyKey(combo)]?.cacheAffinity !== false);
+    setDraftAffinity(
+      resolveCacheAffinity(
+        strategyOf(strategies, strategyKey(combo)),
+        strategies[strategyKey(combo)]?.cacheAffinity,
+      ),
+    );
     setSaveError("");
   };
   useEffect(() => {
@@ -853,6 +862,20 @@ export default function CombosPageClient() {
               onDiscard={() => applyServerState(selected, strategiesRef.current)}
               onStrategyChange={(s) => {
                 editGenerationRef.current += 1;
+                // Fallback is opt-in (YAN-2469): switching between strategies with
+                // different defaults restarts the toggle at the new strategy's
+                // default, or at the stored value when going back to the saved
+                // strategy, so a switch never opts a combo in silently.
+                if (resolveCacheAffinity(s) !== resolveCacheAffinity(draftStrategy)) {
+                  setDraftAffinity(
+                    selected && s === selectedStrategy
+                      ? resolveCacheAffinity(
+                          s,
+                          comboStrategies[strategyKey(selected)]?.cacheAffinity,
+                        )
+                      : resolveCacheAffinity(s),
+                  );
+                }
                 setDraftStrategy(s);
                 setSaveError("");
               }}

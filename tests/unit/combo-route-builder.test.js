@@ -338,19 +338,42 @@ describe("cache affinity (YAN-1211)", () => {
     );
   });
 
-  it("buildStrategyPatch applies to weighted and fastest but not fallback or fusion", () => {
+  it("buildStrategyPatch applies to weighted and fastest but not fusion", () => {
     expect(
       buildStrategyPatch({ strategy: "weighted", cacheAffinity: false }).patch.cacheAffinity,
     ).toBe(false);
     expect(
       buildStrategyPatch({ strategy: "fastest", cacheAffinity: false }).patch.cacheAffinity,
     ).toBe(false);
-    for (const strategy of ["fallback", "fusion"]) {
-      expect(
-        buildStrategyPatch({ strategy, cacheAffinity: false, savedEntry: { cacheAffinity: false } })
-          .patch,
-      ).not.toHaveProperty("cacheAffinity");
-    }
+    expect(
+      buildStrategyPatch({ strategy: "fusion", cacheAffinity: false, savedEntry: {} }).patch,
+    ).not.toHaveProperty("cacheAffinity");
+  });
+
+  it("buildStrategyPatch treats Fallback as opt-in (YAN-2469)", () => {
+    // Off is the default: an untouched Fallback save writes nothing.
+    expect(buildStrategyPatch({ strategy: "fallback", cacheAffinity: false }).patch).toEqual({
+      fallbackStrategy: "fallback",
+    });
+    expect(buildStrategyPatch({ strategy: "fallback", cacheAffinity: true }).patch).toEqual({
+      fallbackStrategy: "fallback",
+      cacheAffinity: true,
+    });
+    expect(
+      buildStrategyPatch({
+        strategy: "fallback",
+        cacheAffinity: false,
+        savedEntry: { cacheAffinity: true },
+      }).patch.cacheAffinity,
+    ).toBe(false);
+    // A stored false from a rotating strategy is already off for Fallback.
+    expect(
+      buildStrategyPatch({
+        strategy: "fallback",
+        cacheAffinity: false,
+        savedEntry: { cacheAffinity: false },
+      }).patch,
+    ).not.toHaveProperty("cacheAffinity");
   });
 
   it("comboSnapshot defaults cacheAffinity to true and isDirty sees a toggle", () => {
@@ -366,8 +389,14 @@ describe("cache affinity (YAN-1211)", () => {
 
   it("comboSnapshot normalizes cacheAffinity to true for non-affinity strategies", () => {
     const snap = (cacheAffinity) =>
-      comboSnapshot({ models: ["a"], strategy: "fallback", cacheAffinity });
+      comboSnapshot({ models: ["a"], strategy: "fusion", cacheAffinity });
     expect(snap(false).cacheAffinity).toBe(true);
     expect(isDirty({ saved: snap(true), draft: snap(false) })).toBe(false);
+  });
+
+  it("comboSnapshot sees a Fallback toggle as an edit (YAN-2469)", () => {
+    const snap = (cacheAffinity) =>
+      comboSnapshot({ models: ["a"], strategy: "fallback", cacheAffinity });
+    expect(isDirty({ saved: snap(false), draft: snap(true) })).toBe(true);
   });
 });

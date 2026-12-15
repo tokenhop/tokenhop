@@ -392,11 +392,59 @@ describe("off switches", () => {
     expect(comboPins.size).toBe(0);
   });
 
-  it("fallback strategy: order unchanged, no pin written", async () => {
+  it("fallback strategy with affinity off: order unchanged, no pin written", async () => {
     const { handle } = makeHandler();
-    const out = await heads(handle, { comboStrategy: "fallback" });
+    const out = await heads(handle, { comboStrategy: "fallback", cacheAffinity: false });
     expect(out).toEqual(["p/a", "p/a", "p/a", "p/a"]);
     expect(comboPins.size).toBe(0);
+  });
+});
+
+describe("fallback strategy session lock (YAN-2469)", () => {
+  const fb = { comboStrategy: "fallback" };
+
+  it("off: a failed first member serves one turn from the next, then the conversation returns", async () => {
+    const { handle, failing } = makeHandler(new Set(["p/a"]));
+    expect(await turn(handle, { ...fb, cacheAffinity: false })).toBe("p/b");
+    failing.clear();
+    expect(await turn(handle, { ...fb, cacheAffinity: false })).toBe("p/a");
+    expect(comboPins.size).toBe(0);
+  });
+
+  it("on: the first member that serves keeps the conversation after the first member recovers", async () => {
+    const { handle, failing, calls } = makeHandler(new Set(["p/a"]));
+    expect(await turn(handle, fb)).toBe("p/b");
+    failing.clear();
+    calls.length = 0;
+    expect(await turn(handle, fb)).toBe("p/b");
+    expect(await turn(handle, fb)).toBe("p/b");
+    expect(calls).toEqual(["p/b", "p/b"]);
+  });
+
+  it("on: a pinned member that fails returns its error instead of moving to another model", async () => {
+    const { handle, failing, calls } = makeHandler();
+    expect(await turn(handle, fb)).toBe("p/a");
+    failing.add("p/a");
+    calls.length = 0;
+    const res = await handleComboChat({
+      body: { messages: [{ role: "user", content: "x" }] },
+      models: ["p/a", "p/b", "p/c"],
+      comboName: "c",
+      comboStrategy: "fallback",
+      handleSingleModel: handle,
+      log,
+      conversationKey: "conv1",
+      cacheAffinity: true,
+    });
+    expect(res.status).toBe(500);
+    expect(calls).toEqual(["p/a"]);
+    expect(comboPins.get("\nc\nconv1")).toBe("p/a");
+  });
+
+  it("on: new conversations still start on the first member", async () => {
+    const { handle } = makeHandler();
+    expect(await turn(handle, { ...fb, conversationKey: "conv1" })).toBe("p/a");
+    expect(await turn(handle, { ...fb, conversationKey: "conv2" })).toBe("p/a");
   });
 });
 
