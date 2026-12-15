@@ -30,28 +30,6 @@ export function reorderConnections(connections, fromIndex, toIndex) {
 }
 
 /**
- * Simulate the server renumber (`reorderInTx` in connectionsRepo.js) for one
- * priority PUT: rows sort by (priority asc, updatedAt desc) and are renumbered
- * dense 1..n. Processing PUTs strictly in send order (sequential persistence)
- * makes the final server order deterministic; concurrent PUTs can arrive in
- * any order and scramble ties, which is why the client must await each PUT.
- * @param {Array<{id: string, priority: number, updatedAt?: string}>} rows
- * @param {string} id
- * @param {number} priority
- * @param {string} updatedAt ISO timestamp of this PUT
- * @returns {Array<{id: string, priority: number, updatedAt?: string}>}
- */
-export function applyServerPriorityPut(rows, id, priority, updatedAt) {
-  const next = rows.map((row) => (row.id === id ? { ...row, priority, updatedAt } : row));
-  const sorted = [...next].sort((a, b) => {
-    const diff = (a.priority || 0) - (b.priority || 0);
-    if (diff !== 0) return diff;
-    return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
-  });
-  return sorted.map((row, index) => ({ ...row, priority: index + 1 }));
-}
-
-/**
  * Connection ids in persisted priority order (missing priorities sort last).
  * @param {Array<object>} connections
  * @returns {Array<string>}

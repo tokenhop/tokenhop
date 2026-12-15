@@ -3,7 +3,6 @@ import {
   SETTINGS_SECTIONS,
   SETTINGS_GROUPS,
   filterRows,
-  sectionAnchors,
   toCommandItems,
   SETTINGS_ANCHORS,
 } from "@/app/(dashboard)/dashboard/settings/registry.js";
@@ -70,9 +69,9 @@ describe("filterRows", () => {
   });
 });
 
-describe("sectionAnchors", () => {
-  it("returns id + title pairs in section order", () => {
-    expect(sectionAnchors()).toEqual(SETTINGS_ANCHORS);
+describe("SETTINGS_ANCHORS", () => {
+  it("lists id + title pairs in section order", () => {
+    expect(SETTINGS_ANCHORS).toEqual(SETTINGS_SECTIONS.map(({ id, title }) => ({ id, title })));
     expect(SETTINGS_ANCHORS[0]).toMatchObject({ id: "general", title: "General" });
   });
 });

@@ -59,17 +59,6 @@ export const LEGACY_PILL_VARIANTS = {
 };
 
 /**
- * Map a status word to a Signal pill variant.
- * @param {string} status
- * @returns {"ok"|"warn"|"err"|"info"|"brand"|"live"|"neutral"}
- */
-export function statusVariant(status) {
-  const variant = STATUS_TO_VARIANT[status];
-  if (!variant) throw new Error(`statusVariant: unknown status "${status}"`);
-  return variant;
-}
-
-/**
  * Normalize any accepted pill variant (Signal, legacy Badge, or status word)
  * to a Signal variant. Throws on anything else so typos fail at render time.
  * @param {string} variant

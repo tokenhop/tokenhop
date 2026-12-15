@@ -5,7 +5,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import fs from "node:fs";
 import {
-  isHashedRow,
   formatPrefix,
   duplicateKeyLabel,
   isKeyExpired,
@@ -52,14 +51,7 @@ afterEach(() => {
   global.fetch = undefined;
 });
 
-describe("isHashedRow / formatPrefix", () => {
-  it("detects prefix-only rows (hashed metadata, no raw key)", () => {
-    expect(isHashedRow({ prefix: "th_abc12…wxyz" })).toBe(true);
-    expect(isHashedRow({ prefix: "th_abc12…wxyz", key: "th_secret" })).toBe(false);
-    expect(isHashedRow({ key: "sk-legacy" })).toBe(false);
-    expect(isHashedRow(null)).toBe(false);
-  });
-
+describe("formatPrefix", () => {
   it("renders stored prefixes verbatim, never re-masks them", () => {
     expect(formatPrefix("th_abc12…wxyz")).toBe("th_abc12…wxyz");
     expect(formatPrefix("")).toBe("—");

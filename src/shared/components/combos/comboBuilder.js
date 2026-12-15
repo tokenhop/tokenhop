@@ -229,32 +229,6 @@ export function validateComboName(name) {
   return { ok: true, value: trimmed };
 }
 
-function deepCopy(value) {
-  return value === undefined ? value : JSON.parse(JSON.stringify(value));
-}
-
-/**
- * Small reducer for editor dirty-state.
- * state = { saved, draft, errors }. Never mutates its input.
- * - {type:'set', field, value} → draft[field] = value
- * - {type:'reset'} → draft = copy(saved), errors = {}
- * - {type:'saved', saved} → saved + draft = copy(saved), errors = {}
- */
-export function applyEditorAction(state, action) {
-  if (!state || !action) return state;
-  if (action.type === "set") {
-    return { ...state, draft: { ...state.draft, [action.field]: action.value } };
-  }
-  if (action.type === "reset") {
-    return { ...state, draft: deepCopy(state.saved), errors: {} };
-  }
-  if (action.type === "saved") {
-    const next = deepCopy(action.saved);
-    return { ...state, saved: next, draft: deepCopy(next), errors: {} };
-  }
-  return state;
-}
-
 /** True when draft JSON differs from saved JSON. */
 export function isDirty(state) {
   if (!state) return false;

@@ -264,23 +264,6 @@ export function tooltipVariantClass(variant = "neutral") {
   return classes;
 }
 
-/** Physical left/right map to logical start/end. */
-export const TOOLTIP_POSITIONS = {
-  top: "bottom-full start-1/2 mb-1.5 -translate-x-1/2 rtl:translate-x-1/2",
-  bottom: "top-full start-1/2 mt-1.5 -translate-x-1/2 rtl:translate-x-1/2",
-  start: "end-full top-1/2 me-1.5 -translate-y-1/2",
-  end: "start-full top-1/2 ms-1.5 -translate-y-1/2",
-  left: "end-full top-1/2 me-1.5 -translate-y-1/2",
-  right: "start-full top-1/2 ms-1.5 -translate-y-1/2",
-};
-
-/** @param {string} [position="top"] */
-export function tooltipPositionClass(position = "top") {
-  const classes = TOOLTIP_POSITIONS[position];
-  if (!classes) throw new Error(`tooltipPositionClass: unknown position "${position}"`);
-  return classes;
-}
-
 const FLOAT_GAP = 6;
 const FLOAT_MARGIN = 8;
 

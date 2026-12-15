@@ -289,7 +289,3 @@ export function resetGrokBuildConfig(toml) {
   next = restorePreviousDefault(next);
   return next.replace(/\n{3,}/g, "\n\n");
 }
-
-export function getGrokSubagentSlot(type) {
-  return GROK_SUBAGENT_TYPES.includes(type) ? modelSlot(type) : null;
-}

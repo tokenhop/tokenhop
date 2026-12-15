@@ -7,7 +7,6 @@ import {
   meterValue,
   pillClasses,
   resolvePillVariant,
-  statusVariant,
   TABLE_HEAD_CELL,
   TABLE_HEAD_ROW,
   TERMINAL_LEVELS,
@@ -64,9 +63,9 @@ describe("Signal status", () => {
     ["live", "live"],
     ["disabled", "neutral"],
   ])("maps %s to %s", (status, variant) => {
-    expect(statusVariant(status)).toBe(variant);
+    expect(resolvePillVariant(status)).toBe(variant);
   });
-  it("rejects unknown status", () => expect(() => statusVariant("unknown")).toThrow());
+  it("rejects unknown status", () => expect(() => resolvePillVariant("unknown")).toThrow());
 });
 
 describe("provider monogram colors", () => {
@@ -127,10 +126,9 @@ describe("pill variant normalization", () => {
     expect(pillClasses(legacy, "md")).toBe(pillClasses(signal, "md"));
   });
 
-  it("resolves status words the same way as statusVariant", () => {
+  it("builds pill classes from resolved status words", () => {
     for (const status of ["connected", "cooldown", "empty", "oauth", "api-key", "disabled"]) {
-      expect(resolvePillVariant(status)).toBe(statusVariant(status));
-      expect(pillClasses(status)).toContain(PILL_VARIANTS[statusVariant(status)]);
+      expect(pillClasses(status)).toContain(PILL_VARIANTS[resolvePillVariant(status)]);
     }
   });
 
