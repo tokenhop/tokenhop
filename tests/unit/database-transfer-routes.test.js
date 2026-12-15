@@ -10,6 +10,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 import { Readable } from "node:stream";
 
+// YAN-1247: the route runs its routePolicy edge check itself (the proxy skips
+// it); these handler tests start past that check, as they did behind the proxy.
+// database-route-edge-guard.test.js covers the check.
+vi.mock("@/dashboardGuard", () => ({ enforceRoutePolicy: vi.fn(async () => null) }));
+
 const hidden404 = () => NextResponse.json({ error: "Not found" }, { status: 404 });
 
 // The core transfer functions live in another lane — help the module graph
