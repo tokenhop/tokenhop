@@ -1,9 +1,4 @@
-import {
-  getProviderCredentials,
-  markAccountUnavailable,
-  clearAccountError,
-  extractApiKey,
-} from "../services/auth.js";
+import { clearAccountError, extractApiKey } from "../services/auth.js";
 import {
   authorizeGatewayTarget,
   gatewayKeyContext,
@@ -14,16 +9,15 @@ import { getGatewayCombos } from "@/lib/auth/gatewayResources.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { AI_PROVIDERS, resolveProviderId } from "@/shared/constants/providers.js";
 import { handleFetchCore } from "open-sse/handlers/fetch/index.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleComboChat, getComboModelsFromData } from "open-sse/services/combo.js";
 import { loadComboHeadroomFn } from "../services/comboHeadroom.js";
 import { assertPublicUrlResolved } from "open-sse/shared/ssrfGuard.js";
-import { grantRateLimitResponse, releaseGrantReservation } from "../services/grantRateLimiter.js";
-import { budgetResponse, budgeted } from "../services/budgetGuard.js";
-import { reauthRequiredResponse } from "open-sse/services/reauthState.js";
+import { budgeted } from "../services/budgetGuard.js";
+import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 function recordFetch(request, gateway, apiKey, providerId, connectionId, data, grantId) {
   saveRequestUsageUnscoped({
@@ -195,78 +189,45 @@ async function handleSingleProviderFetch(body, providerInput, request, gateway, 
   );
   if (held) return held;
 
-  // Credential + fallback loop
-  const excludeConnectionIds = new Set();
-  let lastError = null;
-  let lastStatus = null;
-
   // Keep web-fetch failures scoped to this capability. Providers such as
   // Ollama use the same connection for chat and fetch, so an upstream fetch
   // failure must not take the account offline for LLM requests.
   const fetchLockKey = `webfetch:${providerId}`;
 
-  const gatewayCreds = gateway ? { principal: gateway } : {};
-  while (true) {
-    const denied = authorizeGatewayTarget(gateway, { modelId: `${providerId}/fetch` });
-    if (denied) return denied;
-    const credentials = await getProviderCredentials(
-      providerId,
-      excludeConnectionIds,
-      fetchLockKey,
-      gatewayCreds,
-    );
-
-    if (!credentials || credentials.allRateLimited) {
-      if (credentials?.grantRateLimit) return grantRateLimitResponse(credentials.grantRateLimit);
-      if (credentials?.budgetLimit) return budgetResponse(credentials.budgetLimit);
-      // YAN-1286: all-flagged provider → clear 503 re-auth message, not a lockup.
-      if (credentials?.reauthRequired) return reauthRequiredResponse(credentials.reauthRequired);
-      if (credentials?.allRateLimited) {
-        const errorMsg = lastError || credentials.lastError || "Unavailable";
-        const status =
-          lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
-        log.warn("FETCH", `[${providerId}] ${errorMsg} (${credentials.retryAfterHuman})`);
-        return unavailableResponse(
-          status,
-          `[${providerId}] ${errorMsg}`,
-          credentials.retryAfter,
-          credentials.retryAfterHuman,
-        );
+  return withAccountFallback({
+    provider: providerId,
+    model: fetchLockKey,
+    label: providerId,
+    tag: "FETCH",
+    credentialOptions: gateway ? { principal: gateway } : {},
+    attempt: async (credentials) => {
+      const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
+      const result = await handleFetchCore({
+        url: targetUrl,
+        format,
+        maxCharacters,
+        provider: resolvedProvider.id,
+        providerConfig,
+        credentials: refreshedCredentials,
+        log,
+        onCredentialsRefreshed: async (newCreds) => {
+          await updateProviderCredentials(credentials.connectionId, {
+            accessToken: newCreds.accessToken,
+            refreshToken: newCreds.refreshToken,
+            providerSpecificData: newCreds.providerSpecificData,
+            testStatus: "active",
+          });
+        },
+      });
+      if (!result.success) {
+        return {
+          ...result,
+          response: errorResponse(
+            result.status || HTTP_STATUS.BAD_GATEWAY,
+            result.error || "Fetch failed",
+          ),
+        };
       }
-      if (excludeConnectionIds.size === 0) {
-        log.error("AUTH", `No credentials for provider: ${providerId}`);
-        return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${providerId}`);
-      }
-      log.warn("FETCH", "No more accounts available", { provider: providerId });
-      return errorResponse(
-        lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
-        lastError || "All accounts unavailable",
-      );
-    }
-
-    log.info("AUTH", `\x1b[32mUsing ${providerId} account: ${credentials.connectionName}\x1b[0m`);
-
-    const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
-
-    const result = await handleFetchCore({
-      url: targetUrl,
-      format,
-      maxCharacters,
-      provider: resolvedProvider.id,
-      providerConfig,
-      credentials: refreshedCredentials,
-      log,
-      onCredentialsRefreshed: async (newCreds) => {
-        await updateProviderCredentials(credentials.connectionId, {
-          accessToken: newCreds.accessToken,
-          refreshToken: newCreds.refreshToken,
-          providerSpecificData: newCreds.providerSpecificData,
-          testStatus: "active",
-        });
-      },
-    });
-
-    if (result.success) {
       await clearAccountError(credentials.connectionId, credentials, fetchLockKey);
       recordFetch(
         request,
@@ -277,34 +238,12 @@ async function handleSingleProviderFetch(body, providerInput, request, gateway, 
         result.data,
         credentials.grantId,
       );
-      return new Response(JSON.stringify(result.data), {
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-      });
-    }
-
-    releaseGrantReservation(credentials.grantReservation);
-
-    const { shouldFallback } = await markAccountUnavailable(
-      credentials.connectionId,
-      result.status,
-      result.error,
-      providerId,
-      fetchLockKey,
-      null,
-      { grantId: credentials.grantId },
-    );
-
-    if (shouldFallback) {
-      log.warn(
-        "AUTH",
-        `Account ${credentials.connectionName} unavailable (${result.status}), trying fallback`,
-      );
-      excludeConnectionIds.add(credentials.connectionId);
-      lastError = result.error;
-      lastStatus = result.status;
-      continue;
-    }
-
-    return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "Fetch failed");
-  }
+      return {
+        success: true,
+        response: new Response(JSON.stringify(result.data), {
+          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+        }),
+      };
+    },
+  });
 }

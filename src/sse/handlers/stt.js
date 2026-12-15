@@ -1,4 +1,4 @@
-import { getProviderCredentials, markAccountUnavailable, extractApiKey } from "../services/auth.js";
+import { extractApiKey } from "../services/auth.js";
 import {
   authorizeGatewayTarget,
   gatewayKeyContext,
@@ -7,13 +7,12 @@ import {
 import { saveRequestUsageUnscoped } from "@/lib/db/index.js";
 import { getModelInfo } from "../services/model.js";
 import { handleSttCore } from "open-sse/handlers/sttCore.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import * as log from "../utils/logger.js";
-import { grantRateLimitResponse, releaseGrantReservation } from "../services/grantRateLimiter.js";
-import { budgetResponse, withBudgetScope } from "../services/budgetGuard.js";
-import { reauthRequiredResponse } from "open-sse/services/reauthState.js";
+import { withBudgetScope } from "../services/budgetGuard.js";
+import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 // Providers requiring credentials for STT
 const CREDENTIALED_PROVIDERS = new Set(
@@ -99,83 +98,31 @@ async function sttRoute({ formData, provider, model, gateway, gatewayCreds, apiK
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "STT failed");
   }
 
-  // Credentialed — fallback loop
-  const excludeConnectionIds = new Set();
-  let lastError = null;
-  let lastStatus = null;
-
-  while (true) {
-    const credentials = await getProviderCredentials(
-      provider,
-      excludeConnectionIds,
-      model,
-      gatewayCreds,
-    );
-
-    if (!credentials || credentials.allRateLimited) {
-      if (credentials?.grantRateLimit) return grantRateLimitResponse(credentials.grantRateLimit);
-      if (credentials?.budgetLimit) return budgetResponse(credentials.budgetLimit);
-      // YAN-1286: all-flagged provider → clear 503 re-auth message, not a lockup.
-      if (credentials?.reauthRequired) return reauthRequiredResponse(credentials.reauthRequired);
-      if (credentials?.allRateLimited) {
-        const msg = lastError || credentials.lastError || "Unavailable";
-        const status =
-          lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
-        return unavailableResponse(
-          status,
-          `[${provider}/${model}] ${msg}`,
-          credentials.retryAfter,
-          credentials.retryAfterHuman,
-        );
-      }
-      if (excludeConnectionIds.size === 0)
-        return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
-      return errorResponse(
-        lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
-        lastError || "All accounts unavailable",
-      );
-    }
-
-    log.info("AUTH", `\x1b[32mUsing ${provider} account: ${credentials.connectionName}\x1b[0m`);
-
-    const result = await handleSttCore({
-      provider,
-      model,
-      formData,
-      credentials,
-      sttConfig: AI_PROVIDERS[provider]?.sttConfig,
-    });
-
-    if (result.success) {
-      recordStt(result.response, formData.get("file"), {
+  // Credentialed — account fallback loop
+  return withAccountFallback({
+    provider,
+    model,
+    credentialOptions: gatewayCreds,
+    attempt: async (credentials) => {
+      const result = await handleSttCore({
         provider,
         model,
-        endpoint,
-        connectionId: credentials.connectionId,
-        apiKey,
-        ...gatewayKeyContext(gateway),
-        grantId: credentials.grantId ?? undefined,
+        formData,
+        credentials,
+        sttConfig: AI_PROVIDERS[provider]?.sttConfig,
       });
-      return result.response;
-    }
-
-    releaseGrantReservation(credentials.grantReservation);
-
-    const { shouldFallback } = await markAccountUnavailable(
-      credentials.connectionId,
-      result.status,
-      result.error,
-      provider,
-      model,
-      null,
-      { grantId: credentials.grantId },
-    );
-    if (shouldFallback) {
-      excludeConnectionIds.add(credentials.connectionId);
-      lastError = result.error;
-      lastStatus = result.status;
-      continue;
-    }
-    return result.response || errorResponse(result.status, result.error);
-  }
+      if (result.success) {
+        recordStt(result.response, formData.get("file"), {
+          provider,
+          model,
+          endpoint,
+          connectionId: credentials.connectionId,
+          apiKey,
+          ...gatewayKeyContext(gateway),
+          grantId: credentials.grantId ?? undefined,
+        });
+      }
+      return result;
+    },
+  });
 }

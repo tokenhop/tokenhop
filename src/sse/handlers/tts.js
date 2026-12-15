@@ -1,4 +1,4 @@
-import { getProviderCredentials, markAccountUnavailable, extractApiKey } from "../services/auth.js";
+import { extractApiKey } from "../services/auth.js";
 import {
   authorizeGatewayTarget,
   gatewayKeyContext,
@@ -8,15 +8,14 @@ import { saveRequestUsageUnscoped, getEffectivePreferences } from "@/lib/db/inde
 import { getModelInfo, getComboModels, getComboByName } from "../services/model.js";
 import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
 import { handleTtsCore } from "open-sse/handlers/ttsCore.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { handleComboChat } from "open-sse/services/combo.js";
 import { loadComboHeadroomFn } from "../services/comboHeadroom.js";
 import * as log from "../utils/logger.js";
-import { grantRateLimitResponse, releaseGrantReservation } from "../services/grantRateLimiter.js";
-import { budgetResponse, budgeted } from "../services/budgetGuard.js";
-import { reauthRequiredResponse } from "open-sse/services/reauthState.js";
+import { budgeted } from "../services/budgetGuard.js";
+import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 // Derived from providers.js: any TTS provider not noAuth requires stored credentials
 const CREDENTIALED_PROVIDERS = new Set(
@@ -166,89 +165,37 @@ async function handleSingleModelTts(
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "TTS failed");
   }
 
-  // Credentialed providers — fallback loop (same pattern as embeddings)
-  const excludeConnectionIds = new Set();
-  let lastError = null;
-  let lastStatus = null;
-
-  while (true) {
-    const credentials = await getProviderCredentials(
-      provider,
-      excludeConnectionIds,
-      model,
-      gatewayCreds,
-    );
-
-    if (!credentials || credentials.allRateLimited) {
-      if (credentials?.grantRateLimit) return grantRateLimitResponse(credentials.grantRateLimit);
-      if (credentials?.budgetLimit) return budgetResponse(credentials.budgetLimit);
-      // YAN-1286: all-flagged provider → clear 503 re-auth message, not a lockup.
-      if (credentials?.reauthRequired) return reauthRequiredResponse(credentials.reauthRequired);
-      if (credentials?.allRateLimited) {
-        const msg = lastError || credentials.lastError || "Unavailable";
-        const status =
-          lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
-        return unavailableResponse(
-          status,
-          `[${provider}/${model}] ${msg}`,
-          credentials.retryAfter,
-          credentials.retryAfterHuman,
-        );
-      }
-      if (excludeConnectionIds.size === 0)
-        return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
-      return errorResponse(
-        lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
-        lastError || "All accounts unavailable",
-      );
-    }
-
-    log.info("AUTH", `\x1b[32mUsing ${provider} account: ${credentials.connectionName}\x1b[0m`);
-
-    const result = await handleTtsCore({
-      provider,
-      model,
-      input: body.input,
-      credentials,
-      responseFormat,
-      language,
-      style,
-      voice: body.voice,
-      format: body.response_format,
-    });
-
-    if (result.success) {
-      saveRequestUsageUnscoped({
+  // Credentialed providers — account fallback loop
+  return withAccountFallback({
+    provider,
+    model,
+    credentialOptions: gatewayCreds,
+    attempt: async (credentials) => {
+      const result = await handleTtsCore({
         provider,
         model,
-        endpoint: usageCtx.endpoint,
-        connectionId: credentials.connectionId,
-        apiKey: usageCtx.apiKey,
-        ...gatewayKeyContext(gateway),
-        grantId: credentials.grantId ?? undefined,
-        units: { characters: typeof body.input === "string" ? body.input.length : 0 },
-        status: "success",
-      }).catch(() => {});
-      return result.response;
-    }
-
-    releaseGrantReservation(credentials.grantReservation);
-
-    const { shouldFallback } = await markAccountUnavailable(
-      credentials.connectionId,
-      result.status,
-      result.error,
-      provider,
-      model,
-      null,
-      { grantId: credentials.grantId },
-    );
-    if (shouldFallback) {
-      excludeConnectionIds.add(credentials.connectionId);
-      lastError = result.error;
-      lastStatus = result.status;
-      continue;
-    }
-    return result.response || errorResponse(result.status, result.error);
-  }
+        input: body.input,
+        credentials,
+        responseFormat,
+        language,
+        style,
+        voice: body.voice,
+        format: body.response_format,
+      });
+      if (result.success) {
+        saveRequestUsageUnscoped({
+          provider,
+          model,
+          endpoint: usageCtx.endpoint,
+          connectionId: credentials.connectionId,
+          apiKey: usageCtx.apiKey,
+          ...gatewayKeyContext(gateway),
+          grantId: credentials.grantId ?? undefined,
+          units: { characters: typeof body.input === "string" ? body.input.length : 0 },
+          status: "success",
+        }).catch(() => {});
+      }
+      return result;
+    },
+  });
 }
