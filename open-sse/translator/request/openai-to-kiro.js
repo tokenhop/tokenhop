@@ -310,7 +310,8 @@ function convertMessages(messages, model) {
 export function openaiToKiroRequest(model, body, stream, credentials) {
   const messages = body.messages || [];
   const tools = body.tools || [];
-  const maxTokens = 32000;
+  // max_completion_tokens is the newer OpenAI spelling (o-series/gpt-5 clients send only it)
+  const maxTokens = body.max_tokens || body.max_completion_tokens || 32000;
   const temperature = body.temperature;
   const topP = body.top_p;
 
