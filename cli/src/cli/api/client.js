@@ -569,11 +569,12 @@ async function rotateWorkspaceKey(workspaceId) {
 // ============================================================================
 
 /**
- * Get all models (internal API)
+ * Get the model catalog (internal API), scoped to the selected workspace
+ * so its custom/disabled models match the connections the TUI shows.
  * @returns {Promise<Object>} { success, data: { models } }
  */
 async function getModels() {
-  return makeRequest("GET", "/api/models");
+  return makeRequest("GET", scoped("/api/models"));
 }
 
 /**

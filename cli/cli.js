@@ -170,7 +170,6 @@ Usage: ${APP_NAME} [options]
 Options:
   -p, --port <port>   Port to run the server (default: ${DEFAULT_PORT})
   -H, --host <host>   Host to bind (default: ${DEFAULT_HOST})
-  -n, --no-browser    Don't open browser automatically
   -l, --log           Show server logs (default: hidden)
   -t, --tray          Run in system tray mode (background)
   -h, --help          Show this help message
@@ -185,7 +184,19 @@ Commands:
                       (see: ${APP_NAME} auth setup-token --help)
   keys rotate [--workspace <id>] [--port <port>] [--yes]
                       Rotate the instance master key or one workspace key (owner only)
-                      (see: ${APP_NAME} keys rotate --help)${
+                      (see: ${APP_NAME} keys rotate --help)
+  keys list | keys create <name> | keys revoke <id> | keys backup-hint
+                      Manage gateway API keys (owner only)
+                      (see: ${APP_NAME} keys --help)
+  users list | approve | role | disable | enable | reset-password | transfer-owner
+                      Manage users (owner only; needs users & teams on)
+                      (see: ${APP_NAME} users --help)
+  workspaces list | members | add-member | remove-member
+                      Manage workspaces and members (owner only; needs users & teams on)
+                      (see: ${APP_NAME} workspaces --help)
+  auth reset-mode password [--port <port>]
+                      Restore password login on the running server (owner only)
+                      (see: ${APP_NAME} auth reset-mode --help)${
   dataMigrate.AVAILABLE
     ? `
   data migrate [--dry-run]
