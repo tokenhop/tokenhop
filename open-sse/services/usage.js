@@ -33,11 +33,6 @@ import {
   getQoderUsage,
 } from "./usage/misc.js";
 
-/**
- * Get usage data for a provider connection
- * @param {Object} connection - Provider connection with accessToken
- * @returns {Object} Usage data with quotas
- */
 // provider → usage handler (ctx carries every arg each handler needs)
 const USAGE_HANDLERS = {
   github: (c) => getGitHubUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),

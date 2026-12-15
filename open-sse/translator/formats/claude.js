@@ -509,12 +509,6 @@ export function anchorClaudeCache(body) {
   return body;
 }
 
-// Prepare request for Claude format endpoints
-// - Cleanup cache_control
-// - Filter empty messages
-// - Add thinking block for Anthropic endpoint (provider === "claude")
-// - Fix tool_use/tool_result ordering
-// - Apply cloaking (billing header + fake user ID) for OAuth tokens
 export function hoistToolResultImages(body) {
   if (!Array.isArray(body?.messages)) return body;
   let touched = false;
