@@ -299,59 +299,55 @@ describe("Kiro → Claude (direct route, OpenAI-shaped chunks from executor)", (
     expect(delta.delta).toEqual({ type: "thinking_delta", thinking: "pondering" });
   });
 
-  it("tool_calls map to a tool_use block with buffered input_json_delta", () => {
+  it("tool_calls map to a tool_use block with one complete input_json_delta", () => {
     const state = {};
-    R(
-      {
-        id: "c",
-        object: "chat.completion.chunk",
-        model: "m",
-        choices: [
-          {
-            index: 0,
-            delta: {
-              tool_calls: [
-                {
-                  index: 0,
-                  id: "tu1",
-                  type: "function",
-                  function: { name: "search", arguments: "" },
-                },
-              ],
-            },
-            finish_reason: null,
+    const events = [];
+    const collect = (chunk) => events.push(...(R(chunk, state) || []));
+    collect({
+      id: "c",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "tu1",
+                type: "function",
+                function: { name: "search", arguments: "" },
+              },
+            ],
           },
-        ],
-      },
-      state,
-    );
-    R(
-      {
-        id: "c",
-        object: "chat.completion.chunk",
-        model: "m",
-        choices: [
-          {
-            index: 0,
-            delta: { tool_calls: [{ index: 0, function: { arguments: '{"q":"x"}' } }] },
-            finish_reason: null,
-          },
-        ],
-      },
-      state,
-    );
-    const events = R(
-      {
-        id: "c",
-        object: "chat.completion.chunk",
-        model: "m",
-        choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
-      },
-      state,
-    );
-    const jsonDelta = events.find(
+          finish_reason: null,
+        },
+      ],
+    });
+    collect({
+      id: "c",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [
+        {
+          index: 0,
+          delta: { tool_calls: [{ index: 0, function: { arguments: '{"q":"x"}' } }] },
+          finish_reason: null,
+        },
+      ],
+    });
+    collect({
+      id: "c",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
+    });
+    // Args stream once, as soon as they form a complete JSON object.
+    const jsonDeltas = events.filter(
       (e) => e.type === "content_block_delta" && e.delta.type === "input_json_delta",
     );
+    expect(jsonDeltas).toHaveLength(1);
+    const jsonDelta = jsonDeltas[0];
     expect(jsonDelta.index).toBeDefined();
     expect(jsonDelta.delta.partial_json).toBe('{"q":"x"}');
     const md = events.find((e) => e.type === "message_delta");
