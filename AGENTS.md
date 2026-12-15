@@ -14,7 +14,7 @@ npm run build && npm run start     # production, port 20127
 npm run lint        # Biome via scripts/style.sh
 npm run lint:fix    # auto-fix
 npm run format      # format everything
-npm test            # vitest + known-fails regression gate (needs tests/ deps)
+npm test            # Node version check + vitest (needs tests/ deps)
 ```
 
 Run tests only via `npm test`, from `tests/`, or with

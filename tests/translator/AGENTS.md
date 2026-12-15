@@ -46,7 +46,7 @@ No-cred tests make NO network calls and need NO creds. Real tests (`real/`, gate
 
 ## 4. Adding a new provider → tests cover it AUTOMATICALLY
 
-Add a provider by adding a key to `open-sse/config/providerModels.js` `PROVIDER_MODELS` (e.g. `newprov: [{ id, targetFormat?, strip?, upstreamModelId? }]`) plus its config in `open-sse/config/providers.js`.
+Add a provider as `open-sse/providers/registry/{id}.js` (copy `providers/REGISTRY_TEMPLATE.js`) with its models in the file's `models` array (e.g. `[{ id, targetFormat?, strip?, upstreamModelId? }]`), then add it to `providers/registry/index.js`. `PROVIDERS` and `PROVIDER_MODELS` are built from the registry.
 
 → `coverage-all-models.test.js` **automatically** runs for the new models with **no test edits**. `matrix.js` reads config directly.
 
