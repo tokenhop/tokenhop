@@ -45,8 +45,8 @@ const readSettings = () => readJsonConfigForStatus(getDroidSettingsPath());
 
 // Check if settings has our customModels (any brand)
 const hasTokenhopConfig = (settings) => {
-  if (!settings || !settings.customModels) return false;
-  return settings.customModels.some((m) => isCustomModelId(m.id));
+  if (!Array.isArray(settings?.customModels)) return false;
+  return settings.customModels.some((m) => isCustomModelId(m?.id));
 };
 
 // GET - Check droid CLI and read current settings

@@ -79,6 +79,44 @@ describe("CLI-tool status reads JSONC configs (YAN-3505)", () => {
     expect(body.settings.note).toBe(tricky);
   });
 
+  // Commented configs now parse, so odd nested shapes reach the status code.
+  it.each([
+    ["droid", ".factory/settings.json", '// c\n{ "customModels": {} }', () => droid.GET()],
+    [
+      "droid null entry",
+      ".factory/settings.json",
+      '// c\n{ "customModels": [null] }',
+      () => droid.GET(),
+    ],
+    [
+      "openclaw",
+      ".openclaw/openclaw.json",
+      '// c\n{ "agents": { "list": {} } }',
+      () => openclaw.GET(),
+    ],
+    [
+      "openclaw null agent",
+      ".openclaw/openclaw.json",
+      '// c\n{ "agents": { "list": [null] } }',
+      () => openclaw.GET(),
+    ],
+  ])("%s: a malformed nested shape reads as not configured", async (_name, rel, content, get) => {
+    await write(rel, content);
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect((await res.json()).hasTokenhop).toBe(false);
+  });
+
+  it.skipIf(process.platform !== "linux")(
+    "copilot: a null entry reads as not configured",
+    async () => {
+      await write(".config/Code/User/chatLanguageModels.json", "// c\n[null]");
+      const res = await copilot.GET();
+      expect(res.status).toBe(200);
+      expect((await res.json()).hasTokenhop).toBe(false);
+    },
+  );
+
   it("an unparseable config still reads as not configured", async () => {
     await write(".config/opencode/opencode.json", '{ "provider": { } "x" }');
     const res = await opencode.GET();

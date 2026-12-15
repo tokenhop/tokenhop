@@ -38,15 +38,15 @@ const readConfig = () => readJsonConfigForStatus(getConfigPath(), "array");
 
 const hasTokenhopConfig = (config) => {
   if (!Array.isArray(config)) return false;
-  return config.some((entry) => isClientKey(entry.name));
+  return config.some((entry) => isClientKey(entry?.name));
 };
 
 // Our entry, preferring the active name
 const getOurEntry = (config) => {
   if (!Array.isArray(config)) return null;
   return (
-    config.find((entry) => entry.name === CLIENT_NAME) ||
-    config.find((entry) => isClientKey(entry.name)) ||
+    config.find((entry) => entry?.name === CLIENT_NAME) ||
+    config.find((entry) => isClientKey(entry?.name)) ||
     null
   );
 };
