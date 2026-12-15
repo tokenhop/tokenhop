@@ -48,7 +48,7 @@ const PROVIDERS = [
   ["perplexity-web", {}],
 ];
 
-const KEY = "parity-test-key";
+const KEY = "pt-parity-test-key";
 
 function stripVolatile(init = {}) {
   const { signal: _signal, ...rest } = init;
@@ -109,5 +109,15 @@ describe.each([401, 200])("add vs re-test parity (upstream %i)", (status) => {
     expect(testCalls).toEqual(addCalls);
     expect(retested.valid).toBe(added.body.valid);
     expect(retested.error).toBe(added.body.error);
+  });
+});
+
+describe("qoder personal access token", () => {
+  it("rejects a token without the pt- prefix without calling upstream", async () => {
+    const { probeProviderKey } = await import("@/lib/providerKeyProbes.js");
+    const fetchImpl = vi.fn();
+    const result = await probeProviderKey({ provider: "qoder", apiKey: "abc123" }, fetchImpl);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result.valid).toBe(false);
   });
 });

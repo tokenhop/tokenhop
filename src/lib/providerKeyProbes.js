@@ -569,8 +569,14 @@ const KEY_PROBES = {
     return result(authAccepted(res));
   },
   // A PAT (pt-...) exchanges for a job token; a successful exchange proves it.
+  // The stored key is used as-is at runtime, and QoderExecutor only exchanges
+  // pt- tokens, so an unprefixed value is rejected rather than patched here.
   qoder: async ({ apiKey }, f) => {
-    const raw = apiKey || "";
+    // Same rule as isQoderPat (open-sse/services/qoderModels.js), not imported:
+    // that module pulls in the global fetch patch.
+    if (typeof apiKey !== "string" || !apiKey.startsWith("pt-")) {
+      return result(false, "Qoder personal access tokens start with pt-");
+    }
     const res = await f(QODER_JOB_TOKEN_EXCHANGE_URL, {
       method: "POST",
       headers: {
@@ -580,7 +586,7 @@ const KEY_PROBES = {
         "Cosy-Version": QODER_IDE_VERSION,
         "Cosy-ClientType": QODER_CLIENT_TYPE,
       },
-      body: JSON.stringify({ personal_token: raw.startsWith("pt-") ? raw : `pt-${raw}` }),
+      body: JSON.stringify({ personal_token: apiKey }),
     });
     return result(res.ok, "Invalid personal access token");
   },
