@@ -63,12 +63,13 @@ export const MODEL_PRICING = {
     reasoning: 15.0,
     cache_creation: 3.0,
   },
+  // Opus 4 (retired): $15 / $75, cache reads $1.50, 5-minute cache writes $18.75.
   "claude-opus-4-20250514": {
     input: 15.0,
-    output: 25.0,
-    cached: 7.5,
-    reasoning: 112.5,
-    cache_creation: 15.0,
+    output: 75.0,
+    cached: 1.5,
+    reasoning: 75.0,
+    cache_creation: 18.75,
   },
   "claude-3-5-sonnet-20241022": {
     input: 3.0,
@@ -147,6 +148,21 @@ export const MODEL_PRICING = {
     reasoning: 50.0,
     cache_creation: 12.5,
   },
+  // Fable 5.1 keeps Fable 5's token rates; cache reads drop to $0.25.
+  "claude-fable-5-1": {
+    input: 10.0,
+    output: 50.0,
+    cached: 0.25,
+    reasoning: 50.0,
+    cache_creation: 12.5,
+  },
+  "claude-fable-5-2": {
+    input: 8.0,
+    output: 40.0,
+    cached: 0.2,
+    reasoning: 40.0,
+    cache_creation: 10.0,
+  },
   "claude-opus-5-5": {
     input: 4.0,
     output: 20.0,
@@ -222,6 +238,14 @@ export const MODEL_PRICING = {
     reasoning: 12.0,
     cache_creation: 3.0,
   },
+  // GPT-5.4 / 5.5: short-context (<272K) rates from https://platform.openai.com/docs/pricing.
+  // Long prompts bill higher; prompt-length tiers aren't modeled yet.
+  "gpt-5.4": { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
+  "gpt-5.4-mini": { input: 0.75, output: 4.5, cached: 0.075, reasoning: 4.5, cache_creation: 0.75 },
+  "gpt-5.4-nano": { input: 0.2, output: 1.25, cached: 0.02, reasoning: 1.25, cache_creation: 0.2 },
+  "gpt-5.4-pro": { input: 30.0, output: 180.0, reasoning: 180.0, cache_creation: 30.0 },
+  "gpt-5.5": { input: 5.0, output: 30.0, cached: 0.5, reasoning: 30.0, cache_creation: 5.0 },
+  "gpt-5.5-pro": { input: 30.0, output: 180.0, reasoning: 180.0, cache_creation: 30.0 },
   "gpt-5.6": { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
   "gpt-5.6-luna": { input: 1.0, output: 6.0, cached: 0.1, reasoning: 6.0, cache_creation: 1.0 },
   "gpt-5.6-terra": { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
@@ -229,6 +253,9 @@ export const MODEL_PRICING = {
   "gpt-6-astra": { input: 5.0, output: 30.0, cached: 0.5, reasoning: 30.0, cache_creation: 5.0 },
   o1: { input: 15.0, output: 60.0, cached: 7.5, reasoning: 90.0, cache_creation: 15.0 },
   "o1-mini": { input: 3.0, output: 12.0, cached: 1.5, reasoning: 18.0, cache_creation: 3.0 },
+  o3: { input: 2.0, output: 8.0, cached: 0.5, reasoning: 8.0, cache_creation: 2.0 },
+  "o3-mini": { input: 1.1, output: 4.4, cached: 0.55, reasoning: 4.4, cache_creation: 1.1 },
+  "o3-pro": { input: 20.0, output: 80.0, reasoning: 80.0, cache_creation: 20.0 },
 
   // === Gemini ===
   "gemini-3.8-flash": {
@@ -947,6 +974,19 @@ export const PATTERN_PRICING = [
     pricing: { input: 1.0, output: 5.0, cached: 0.1, reasoning: 5.0, cache_creation: 1.25 },
   },
   {
+    // Dated / suffixed Fable ids: Fable rates, not the generic Claude fallback.
+    pattern: "claude-fable-5-2*",
+    pricing: { input: 8.0, output: 40.0, cached: 0.2, reasoning: 40.0, cache_creation: 10.0 },
+  },
+  {
+    pattern: "claude-fable-5-1*",
+    pricing: { input: 10.0, output: 50.0, cached: 0.25, reasoning: 50.0, cache_creation: 12.5 },
+  },
+  {
+    pattern: "claude-fable-*",
+    pricing: { input: 10.0, output: 50.0, cached: 1.0, reasoning: 50.0, cache_creation: 12.5 },
+  },
+  {
     pattern: "claude-*",
     pricing: { input: 3.0, output: 15.0, cached: 0.3, reasoning: 15.0, cache_creation: 3.75 },
   },
@@ -980,6 +1020,14 @@ export const PATTERN_PRICING = [
   // --- GPT (specific first, generic last) ---
   {
     pattern: "gpt-5.6-*",
+    pricing: { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
+  },
+  {
+    pattern: "gpt-5.5-*",
+    pricing: { input: 5.0, output: 30.0, cached: 0.5, reasoning: 30.0, cache_creation: 5.0 },
+  },
+  {
+    pattern: "gpt-5.4-*",
     pricing: { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
   },
   {
@@ -1025,8 +1073,9 @@ export const PATTERN_PRICING = [
     pricing: { input: 15.0, output: 60.0, cached: 7.5, reasoning: 90.0, cache_creation: 15.0 },
   },
   {
+    // Dated o3 ids (o3-2025-04-16): o3 rates. o3-mini / o3-pro have exact entries.
     pattern: "o3-*",
-    pricing: { input: 10.0, output: 40.0, cached: 5.0, reasoning: 60.0, cache_creation: 10.0 },
+    pricing: { input: 2.0, output: 8.0, cached: 0.5, reasoning: 8.0, cache_creation: 2.0 },
   },
   {
     pattern: "o4-*",
