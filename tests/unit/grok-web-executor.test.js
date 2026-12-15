@@ -94,4 +94,22 @@ describe("GrokWebExecutor thinking tokens", () => {
     expect(json.choices[0].message.reasoning_content).toBe("think one think two");
     expect(json.choices[0].message.content).toBe("Hello world");
   });
+
+  it("estimates prompt tokens from the request, not the reply (YAN-3510)", async () => {
+    const prompt = "x".repeat(400);
+    const exec = new GrokWebExecutor();
+    const { response } = await exec.execute({
+      model: "grok-4-thinking",
+      body: { messages: [{ role: "user", content: prompt }] },
+      stream: false,
+      credentials: { apiKey: "sso-cookie" },
+    });
+
+    const { usage } = await response.json();
+    // Single user turn is sent as-is: 400 chars at ~4 chars/token.
+    expect(usage.prompt_tokens).toBe(100);
+    // Reply "Hello world" (11 chars) at ~4 chars/token.
+    expect(usage.completion_tokens).toBe(3);
+    expect(usage.total_tokens).toBe(103);
+  });
 });
