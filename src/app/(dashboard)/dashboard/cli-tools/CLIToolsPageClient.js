@@ -7,7 +7,7 @@ import { CLI_TOOLS, MITM_TOOLS } from "@/shared/constants/cliTools";
 import { markLocalOnly, useCliAccessStore } from "@/store/cliAccessStore";
 import { isLocalOnlyResponse } from "@/shared/utils/localOnly";
 import { useToolSetupData } from "./hooks/useToolSetupData";
-import { countToolsByFilter, deriveToolStatus, filterToolEntries } from "./lib/toolStatus";
+import { countToolsByFilter, filterToolEntries } from "./lib/toolStatus";
 import ToolGridCard from "./components/ToolGridCard";
 import InterceptTools from "./components/InterceptTools";
 import ToolSetupPanel from "./components/ToolSetupPanel";
@@ -246,4 +246,3 @@ function CLIToolsView({
 }
 
 // Re-export for tests that import the derivation from the page module.
-export { deriveToolStatus };

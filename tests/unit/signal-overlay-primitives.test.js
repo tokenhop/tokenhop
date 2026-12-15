@@ -20,7 +20,6 @@ import {
   nextEnabledIndex,
   TYPEAHEAD_TIMEOUT_MS,
   typeaheadStep,
-  tooltipPositionClass,
   tooltipVariantClass,
   trapStack,
 } from "../../src/shared/components/overlayPrimitives.js";
@@ -290,11 +289,7 @@ describe("class maps", () => {
     expect(() => drawerSideClass("left")).toThrow();
   });
 
-  it("maps legacy tooltip positions to logical sides and resolves variants", () => {
-    expect(tooltipPositionClass("left")).toBe(tooltipPositionClass("start"));
-    expect(tooltipPositionClass("right")).toBe(tooltipPositionClass("end"));
-    expect(tooltipPositionClass("top")).toContain("bottom-full");
-    expect(() => tooltipPositionClass("north")).toThrow();
+  it("resolves tooltip variants", () => {
     expect(tooltipVariantClass("err")).toBe("bg-err-bg text-err");
     expect(() => tooltipVariantClass("red")).toThrow();
   });

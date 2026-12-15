@@ -127,7 +127,6 @@ describe("CLIToolsPageClient host-only fetch gating", () => {
     "./lib/toolStatus": {
       countToolsByFilter: () => ({}),
       filterToolEntries: () => [],
-      deriveToolStatus: () => null,
     },
     "./components/ToolGridCard": { default: "ToolGridCard" },
     "./components/InterceptTools": { default: "InterceptTools" },

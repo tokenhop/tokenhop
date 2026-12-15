@@ -195,27 +195,6 @@ async function handleSingleProviderFetch(body, providerInput, request, gateway, 
   );
   if (held) return held;
 
-  // No-auth fetch path (kept for parity though no current fetch provider sets noAuth)
-  if (resolvedProvider.noAuth) {
-    log.info("AUTH", `\x1b[32m${providerId} no-auth mode\x1b[0m`);
-    const result = await handleFetchCore({
-      url: targetUrl,
-      format,
-      maxCharacters,
-      provider: resolvedProvider.id,
-      providerConfig,
-      credentials: null,
-      log,
-    });
-    if (result.success) {
-      recordFetch(request, gateway, apiKey, providerId, null, result.data);
-      return new Response(JSON.stringify(result.data), {
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-      });
-    }
-    return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "Fetch failed");
-  }
-
   // Credential + fallback loop
   const excludeConnectionIds = new Set();
   let lastError = null;

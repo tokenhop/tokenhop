@@ -253,15 +253,6 @@ export function duplicateKeyLabel(key, keys) {
 }
 
 /**
- * True when a row is hashed-storage metadata: prefix present, raw key absent.
- * @param {{ prefix?: string, key?: string }} key
- * @returns {boolean}
- */
-export function isHashedRow(key) {
-  return Boolean(key) && typeof key.prefix === "string" && typeof key.key !== "string";
-}
-
-/**
  * Render a stored hashed-key prefix (`th_xxxx...yyyy`). It is already redacted
  * metadata, so display it as-is; never mask it again.
  * @param {string|null|undefined} prefix

@@ -262,8 +262,7 @@ export async function POST(request) {
         case "minimax-cn":
         case "alicode-intl":
         case "alims-intl":
-        case "alicode":
-        case "agentrouter": {
+        case "alicode": {
           // Use baseUrl from PROVIDERS (DRY); separate openai-format vs claude-format flow
           const cfg = PROVIDERS[provider];
           const isOpenAiFormat =
@@ -300,7 +299,7 @@ export async function POST(request) {
                 messages: [{ role: "user", content: "test" }],
               }),
             });
-            // 400 = model resolution error but auth passed (e.g. agentrouter "no available channel")
+            // 400 = model resolution error but auth passed
             isValid = res.status !== 401 && res.status !== 403;
           }
           break;

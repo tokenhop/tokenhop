@@ -166,30 +166,6 @@ export class KiroService {
   }
 
   /**
-   * Validate and import refresh token
-   */
-  async validateImportToken(refreshToken) {
-    // Validate token format
-    if (!refreshToken.startsWith("aorAAAAAG")) {
-      throw new Error("Invalid token format. Token should start with aorAAAAAG...");
-    }
-
-    // Try to refresh to validate
-    try {
-      const result = await this.refreshToken(refreshToken);
-      return {
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken || refreshToken,
-        profileArn: result.profileArn,
-        expiresIn: result.expiresIn,
-        authMethod: "imported",
-      };
-    } catch (error) {
-      throw new Error(`Token validation failed: ${error.message}`);
-    }
-  }
-
-  /**
    * Validate an API key against the Amazon Q model catalog. A bearer-only call
    * to ListAvailableProfiles can return HTTP 200 with an empty list for an
    * arbitrary key, so it is not proof that the key can run inference.

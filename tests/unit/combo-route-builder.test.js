@@ -11,7 +11,6 @@ import {
   isFallbackOnly,
   parseWeight,
   validateComboName,
-  applyEditorAction,
   isDirty,
   usageTodayForCombo,
   assignStepIds,
@@ -162,42 +161,19 @@ describe("validateComboName", () => {
   });
 });
 
-describe("applyEditorAction / isDirty", () => {
+describe("isDirty", () => {
   const saved = { name: "coder", models: ["a"], strategy: "fallback", weights: {}, judgeModel: "" };
-  const fresh = () => ({ saved: { ...saved }, draft: { ...saved }, errors: { w: "x" } });
 
-  it("set updates draft[field]", () => {
-    const next = applyEditorAction(fresh(), { type: "set", field: "strategy", value: "weighted" });
-    expect(next.draft.strategy).toBe("weighted");
-    expect(next.saved.strategy).toBe("fallback");
-    expect(isDirty(next)).toBe(true);
+  it("is false when draft JSON matches saved", () => {
+    expect(isDirty({ saved: { ...saved }, draft: { ...saved } })).toBe(false);
   });
 
-  it("reset copies saved→draft and clears errors", () => {
-    const dirty = { ...fresh(), draft: { ...saved, strategy: "fusion" } };
-    const next = applyEditorAction(dirty, { type: "reset" });
-    expect(next.draft).toEqual(saved);
-    expect(next.errors).toEqual({});
-    expect(isDirty(next)).toBe(false);
+  it("is true when draft differs from saved", () => {
+    expect(isDirty({ saved, draft: { ...saved, strategy: "weighted" } })).toBe(true);
   });
 
-  it("saved replaces saved and draft, clears errors", () => {
-    const nextSaved = { ...saved, strategy: "weighted" };
-    const next = applyEditorAction(fresh(), { type: "saved", saved: nextSaved });
-    expect(next.saved).toEqual(nextSaved);
-    expect(next.draft).toEqual(nextSaved);
-    expect(next.errors).toEqual({});
-    expect(isDirty(next)).toBe(false);
-  });
-
-  it("isDirty false when JSON matches", () => {
-    expect(isDirty(fresh())).toBe(false);
-  });
-
-  it("does not mutate input state", () => {
-    const s = fresh();
-    applyEditorAction(s, { type: "set", field: "name", value: "other" });
-    expect(s.draft.name).toBe("coder");
+  it("is false for a missing state", () => {
+    expect(isDirty(null)).toBe(false);
   });
 });
 

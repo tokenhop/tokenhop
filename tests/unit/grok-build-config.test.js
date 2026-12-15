@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   applyGrokBuildConfig,
   GROK_MAIN_MODEL_SLOT as S,
-  getGrokSubagentSlot,
   parseGrokBuildConfig,
   resetGrokBuildConfig,
 } from "../../src/lib/grokBuildConfig.js";
@@ -169,12 +168,5 @@ describe("grokBuildConfig", () => {
     expect(parsed.model.model).toBe("gemini/gemini-3.1-pro");
     expect(parsed.subagentMappings.explore).toBe(`${S}-explore`);
     expect(parsed.subagentModels.explore.model).toBe("gemini/gemini-3-flash");
-  });
-
-  it("returns stable slot names only for supported subagent types", () => {
-    expect(getGrokSubagentSlot("general-purpose")).toBe(`${S}-general-purpose`);
-    expect(getGrokSubagentSlot("explore")).toBe(`${S}-explore`);
-    expect(getGrokSubagentSlot("plan")).toBe(`${S}-plan`);
-    expect(getGrokSubagentSlot("unknown")).toBeNull();
   });
 });

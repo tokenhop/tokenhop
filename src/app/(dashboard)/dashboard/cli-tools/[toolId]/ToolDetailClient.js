@@ -4,7 +4,6 @@ import Link from "next/link";
 import { CardSkeleton } from "@/shared/components";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import { useToolSetupData } from "../hooks/useToolSetupData";
-import { deriveToolStatus } from "../lib/toolStatus";
 import { useCliAccessStore } from "@/store/cliAccessStore";
 import ToolSetupPanel from "../components/ToolSetupPanel";
 import LocalOnlyNotice from "../components/LocalOnlyNotice";
@@ -57,4 +56,3 @@ export default function ToolDetailClient({ toolId }) {
 }
 
 // Re-export kept for unit tests importing the derivation from this module.
-export { deriveToolStatus };
