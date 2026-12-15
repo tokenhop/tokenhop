@@ -58,14 +58,13 @@ describe("Providers menu", () => {
     expect(labels.some((l) => /Claude Code/.test(l))).toBe(true);
   });
 
-  it("reads the provider's models from the gateway's /v1/models", async () => {
-    api.getAvailableModels = async () => ({
+  it("reads the provider's models from the gateway's /api/models catalog", async () => {
+    api.getModels = async () => ({
       success: true,
       data: {
-        data: [
-          { id: "cc/live-model", owned_by: "cc" },
-          { id: "cx/other", owned_by: "cx" },
-          { id: "my-combo", owned_by: "combo" },
+        models: [
+          { provider: "cc", model: "live-model", routedModel: "cc/live-model" },
+          { provider: "cx", model: "other", routedModel: "cx/other" },
         ],
       },
     });
@@ -75,15 +74,27 @@ describe("Providers menu", () => {
     const header = await captured[1].headerContent();
     expect(header).toContain("cc/live-model");
     expect(header).not.toContain("cx/other");
-    expect(header).not.toContain("my-combo");
   });
 
   it("says no models are available when the gateway call fails", async () => {
-    api.getAvailableModels = async () => ({ success: false, error: "down" });
+    api.getModels = async () => ({ success: false, error: "down" });
     const menu = await openProvidersMenu();
     const claude = menu.items.find((item) => item.provider?.id === "claude");
     await claude.action({ connections: [] });
     expect(await captured[1].headerContent()).toContain("No models available");
+  });
+});
+
+describe("models client", () => {
+  it("scopes the /api/models catalog to the selected workspace", async () => {
+    const calls = [];
+    const create = require("../../cli/src/cli/api/modelsClient.js");
+    const client = create({
+      makeRequest: async (method, path) => calls.push([method, path]),
+      scoped: (path) => `${path}?workspaceId=ws-2`,
+    });
+    await client.getModels();
+    expect(calls).toEqual([["GET", "/api/models?workspaceId=ws-2"]]);
   });
 });
 

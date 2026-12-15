@@ -134,8 +134,9 @@ async function showProvidersMenu(breadcrumb = []) {
 }
 
 /**
- * Build provider header with alias and the models the running gateway lists
- * for it (GET /v1/models), so it never drifts from the provider registry.
+ * Build provider header with alias and the gateway's model catalog for it
+ * (GET /api/models, in the selected workspace), so it never drifts from the
+ * provider registry.
  * @param {string} providerId - Provider ID
  * @returns {Promise<string>}
  */
@@ -146,9 +147,9 @@ async function buildProviderHeader(providerId) {
   const lines = [];
   lines.push(`Alias: ${COLORS.cyan}${alias}${COLORS.reset}`);
 
-  const result = await api.getAvailableModels();
+  const result = await api.getModels();
   const models = result.success
-    ? (result.data?.data || []).filter((m) => m.owned_by === alias).map((m) => m.id)
+    ? (result.data?.models || []).filter((m) => m.provider === alias).map((m) => m.routedModel)
     : [];
   if (models.length > 0) {
     const modelList = models.slice(0, 5).join(", ");
