@@ -20,7 +20,7 @@ function sendCommand(cmd) {
  * Initialize Windows tray using PowerShell NotifyIcon
  * @param {Object} options - { iconPath, tooltip, items, onClick }
  *   items: [{ title, enabled }]
- * @returns {Object|null} controller with sendAction/kill
+ * @returns {Object|null} controller with updateItem/kill
  */
 function initWinTray(options) {
   const { iconPath, tooltip, items, onClick } = options;
@@ -75,9 +75,6 @@ function initWinTray(options) {
   return {
     updateItem(index, title, enabled) {
       sendCommand({ action: "update-item", index, title, enabled });
-    },
-    setTooltip(text) {
-      sendCommand({ action: "set-tooltip", text });
     },
     kill() {
       try {

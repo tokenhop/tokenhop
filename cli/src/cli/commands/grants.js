@@ -11,6 +11,8 @@ const run_ = require("./_runApi");
 
 const { ACTIVE } = requireShared("brand");
 const BIN = ACTIVE.npmPackage;
+const { table } = run_;
+const need = (args, n, usage) => run_.need(args, n, `${BIN} ${usage}`);
 
 const HELP = `
 Usage: ${BIN} grants <command> [options]
@@ -23,10 +25,6 @@ Requires TOKENHOP_MULTI_USER=on. The CLI token is host-local and acts as the own
 Share a connection from the dashboard (Providers → Share).
 `;
 
-const need = (args, n, usage) => {
-  if (args.length !== n) throw new Error(`Usage: ${BIN} ${usage}`);
-};
-
 /** One printable row per grant: grantee kind and id, limits, state. */
 function grantRow(grant) {
   return {
@@ -37,18 +35,6 @@ function grantRow(grant) {
     tpm: grant.tpm ?? "-",
     status: grant.revokedAt ? "revoked" : "active",
   };
-}
-
-function table(rows, columns) {
-  const cells = rows.map((row) => columns.map((c) => String(row[c] ?? "-")));
-  const widths = columns.map((c, i) => Math.max(c.length, ...cells.map((r) => r[i].length)));
-  const fmt = (r) =>
-    r
-      .map((v, i) => v.padEnd(widths[i]))
-      .join("  ")
-      .trimEnd();
-  console.log(fmt(columns));
-  for (const r of cells) console.log(fmt(r));
 }
 
 async function grantsCommand(opts, grants) {

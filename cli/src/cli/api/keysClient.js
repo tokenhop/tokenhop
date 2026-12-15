@@ -69,11 +69,6 @@ module.exports = function create({ makeRequest }) {
     return makeRequest("GET", withWorkspace("/api/keys", workspaceId));
   }
 
-  async function getApiKeyById(id, workspaceId) {
-    if (!id) return { success: false, error: "Key ID is required" };
-    return makeRequest("GET", withWorkspace(`/api/keys/${id}`, workspaceId));
-  }
-
   /**
    * Create new API key — pristine legacy shape `createApiKey(name)`.
    * Hashed storage: `createApiKey(name, { workspaceId, type })`; only `type`
@@ -113,7 +108,6 @@ module.exports = function create({ makeRequest }) {
   return {
     getApiKeysContext,
     getApiKeys,
-    getApiKeyById,
     createApiKey,
     deleteApiKey,
   };

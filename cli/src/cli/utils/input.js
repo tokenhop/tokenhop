@@ -76,19 +76,6 @@ async function prompt(question) {
   );
 }
 
-async function select(question, options) {
-  console.log(question);
-  options.forEach((opt, i) => {
-    console.log(`  ${i + 1}. ${opt}`);
-  });
-  while (true) {
-    const answer = await prompt("\nSelect option (number): ");
-    const num = parseInt(answer, 10);
-    if (!isNaN(num) && num >= 1 && num <= options.length) return num - 1;
-    console.log(`Invalid selection. Please enter a number between 1 and ${options.length}`);
-  }
-}
-
 async function confirm(question) {
   while (true) {
     const answer = await prompt(`${question} (y/n): `);
@@ -206,10 +193,7 @@ async function selectMenu(
 
 module.exports = {
   prompt,
-  select,
   confirm,
   pause,
   selectMenu,
-  requestInterrupt,
-  COLORS,
 };

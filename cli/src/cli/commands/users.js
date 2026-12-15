@@ -9,6 +9,8 @@ const run_ = require("./_runApi");
 
 const { ACTIVE } = requireShared("brand");
 const BIN = ACTIVE.npmPackage;
+const { table } = run_;
+const need = (args, n, usage) => run_.need(args, n, `${BIN} ${usage}`);
 const ROLES = ["admin", "user", "pending"];
 const MEMBER_ROLES = ["manager", "member", "viewer"];
 
@@ -37,22 +39,6 @@ Usage: ${BIN} workspaces <command> [options]
 Options: -p, --port <port>  Server port (default 20128); -h, --help
 Requires TOKENHOP_MULTI_USER=on. The CLI token is host-local and acts as the owner.
 `,
-};
-
-function table(rows, columns) {
-  const cells = rows.map((row) => columns.map((c) => String(row[c] ?? "-")));
-  const widths = columns.map((c, i) => Math.max(c.length, ...cells.map((r) => r[i].length)));
-  const fmt = (r) =>
-    r
-      .map((v, i) => v.padEnd(widths[i]))
-      .join("  ")
-      .trimEnd();
-  console.log(fmt(columns));
-  for (const r of cells) console.log(fmt(r));
-}
-
-const need = (args, n, usage) => {
-  if (args.length !== n) throw new Error(`Usage: ${BIN} ${usage}`);
 };
 
 async function usersCommand(opts, ctx) {

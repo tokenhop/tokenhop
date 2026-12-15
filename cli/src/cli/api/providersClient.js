@@ -19,15 +19,6 @@ module.exports = function create({ makeRequest, scoped }) {
   }
 
   /**
-   * Get provider by ID
-   * @param {string} id - Provider ID
-   * @returns {Promise<Object>} { success, data: { connection } }
-   */
-  async function getProviderById(id) {
-    return makeRequest("GET", `/api/providers/${id}`);
-  }
-
-  /**
    * Test provider connection
    * @param {string} id - Provider ID
    * @returns {Promise<Object>} { success, data: { valid, error } }
@@ -43,15 +34,6 @@ module.exports = function create({ makeRequest, scoped }) {
    */
   async function deleteProvider(id) {
     return makeRequest("DELETE", `/api/providers/${id}`);
-  }
-
-  /**
-   * Get provider models
-   * @param {string} id - Provider ID
-   * @returns {Promise<Object>} { success, data: { provider, connectionId, models } }
-   */
-  async function getProviderModels(id) {
-    return makeRequest("GET", `/api/providers/${id}/models`);
   }
 
   // ============================================================================
@@ -143,16 +125,10 @@ module.exports = function create({ makeRequest, scoped }) {
     return makeRequest("DELETE", `/api/provider-nodes/${id}`);
   }
 
-  async function validateProviderNode(data) {
-    return makeRequest("POST", "/api/provider-nodes/validate", data);
-  }
-
   return {
     getProviders,
-    getProviderById,
     testProvider,
     deleteProvider,
-    getProviderModels,
     getOAuthAuthUrl,
     exchangeOAuthCode,
     getOAuthDeviceCode,
@@ -163,6 +139,5 @@ module.exports = function create({ makeRequest, scoped }) {
     createProviderNode,
     updateProviderNode,
     deleteProviderNode,
-    validateProviderNode,
   };
 };

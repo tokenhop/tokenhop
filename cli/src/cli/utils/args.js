@@ -3,6 +3,15 @@ const { parseArgs } = require("util");
 const DEFAULT_PORT = 20128;
 const DEFAULT_HOST = "0.0.0.0";
 
+/** A --port value as a number; anything but an integer in 1..65535 throws. */
+function parsePort(raw, ErrorType = Error) {
+  const n = Number(raw);
+  if (!/^\d+$/.test(String(raw ?? "")) || n < 1 || n > 65535) {
+    throw new ErrorType(`Invalid --port "${raw}": expected an integer between 1 and 65535`);
+  }
+  return n;
+}
+
 function parseLauncherArgs(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -21,17 +30,7 @@ function parseLauncherArgs(argv) {
     },
   });
 
-  let port = DEFAULT_PORT;
-  if (values.port !== undefined) {
-    if (!/^\d+$/.test(values.port)) {
-      throw new Error(`Invalid --port "${values.port}": expected an integer between 1 and 65535`);
-    }
-    const n = Number(values.port);
-    if (n < 1 || n > 65535) {
-      throw new Error(`Invalid --port "${values.port}": expected an integer between 1 and 65535`);
-    }
-    port = n;
-  }
+  const port = values.port === undefined ? DEFAULT_PORT : parsePort(values.port);
 
   let host = DEFAULT_HOST;
   if (values.host !== undefined) {
@@ -53,4 +52,4 @@ function parseLauncherArgs(argv) {
   };
 }
 
-module.exports = { parseLauncherArgs, DEFAULT_PORT, DEFAULT_HOST };
+module.exports = { parseLauncherArgs, parsePort, DEFAULT_PORT, DEFAULT_HOST };

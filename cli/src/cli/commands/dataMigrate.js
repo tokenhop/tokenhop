@@ -14,7 +14,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { findListeningPids, isAlive } = require("../utils/processControl");
-const { DEFAULT_PORT } = require("../utils/args");
+const { DEFAULT_PORT, parsePort } = require("../utils/args");
 const { requireShared } = require("../utils/requireShared");
 
 const { ACTIVE_BRAND_ID, BRAND, LEGACY } = requireShared("brand");
@@ -47,12 +47,7 @@ function parseArgs(argv) {
     if (a === "--dry-run") opts.dryRun = true;
     else if (a === "-h" || a === "--help") opts.help = true;
     else if (a === "--port" || a === "-p") {
-      const v = rest[++i];
-      const n = Number(v);
-      if (!/^\d+$/.test(v ?? "") || n < 1 || n > 65535) {
-        throw new UsageError(`Invalid --port "${v}": expected an integer between 1 and 65535`);
-      }
-      opts.port = n;
+      opts.port = parsePort(rest[++i], UsageError);
     } else throw new UsageError(`Unknown option "${a}"`);
   }
   return opts;

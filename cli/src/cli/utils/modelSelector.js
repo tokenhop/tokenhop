@@ -277,7 +277,4 @@ async function selectModelFromList(title, currentValue = "", options = {}) {
 
 module.exports = {
   selectModelFromList,
-  getAvailableModelsGrouped,
-  PROVIDER_ALIAS_ORDER,
-  PROVIDER_ALIAS_NAMES,
 };
