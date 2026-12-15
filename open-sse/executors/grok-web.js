@@ -311,7 +311,7 @@ function buildStreamingResponse(eventStream, model, cid, created, signal) {
   });
 }
 
-async function buildNonStreamingResponse(eventStream, model, cid, created, signal) {
+async function buildNonStreamingResponse(eventStream, model, cid, created, signal, promptText) {
   let fullContent = "";
   let fingerprint = "";
   const thinkingParts = [];
@@ -338,7 +338,8 @@ async function buildNonStreamingResponse(eventStream, model, cid, created, signa
   const msg = { role: "assistant", content: fullContent };
   if (thinkingParts.length > 0) msg.reasoning_content = thinkingParts.join("");
 
-  const promptTokens = Math.ceil(fullContent.length / 4);
+  // Grok returns no usage; estimate ~4 chars/token from the query actually sent upstream.
+  const promptTokens = Math.ceil(promptText.length / 4);
   const completionTokens = Math.ceil(fullContent.length / 4);
 
   return new Response(
@@ -527,7 +528,14 @@ export class GrokWebExecutor extends BaseExecutor {
         headers: { ...SSE_HEADERS_NO_BUFFER },
       });
     } else {
-      finalResponse = await buildNonStreamingResponse(response.body, model, cid, created, signal);
+      finalResponse = await buildNonStreamingResponse(
+        response.body,
+        model,
+        cid,
+        created,
+        signal,
+        message,
+      );
     }
     return { response: finalResponse, url: GROK_CHAT_API, headers, transformedBody: grokPayload };
   }
