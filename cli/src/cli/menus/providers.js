@@ -13,107 +13,6 @@ const COLORS = {
   dim: "\x1b[2m",
 };
 
-// Provider models - static config (synced from open-sse/config/providerModels.js)
-const PROVIDER_MODELS = {
-  cc: [
-    { id: "claude-opus-4-5-20251101" },
-    { id: "claude-sonnet-4-5-20250929" },
-    { id: "claude-haiku-4-5-20251001" },
-  ],
-  cx: [
-    { id: "gpt-5.2-codex" },
-    { id: "gpt-5.2" },
-    { id: "gpt-5.1-codex-max" },
-    { id: "gpt-5.1-codex" },
-    { id: "gpt-5.1-codex-mini" },
-    { id: "gpt-5.1" },
-    { id: "gpt-5-codex" },
-    { id: "gpt-5-codex-mini" },
-  ],
-  gc: [
-    { id: "gemini-3-flash-preview" },
-    { id: "gemini-3-pro-preview" },
-    { id: "gemini-2.5-pro" },
-    { id: "gemini-2.5-flash" },
-    { id: "gemini-2.5-flash-lite" },
-  ],
-  qw: [{ id: "qwen3-coder-plus" }, { id: "qwen3-coder-flash" }, { id: "vision-model" }],
-  if: [
-    { id: "qwen3-coder-plus" },
-    { id: "kimi-k2" },
-    { id: "kimi-k2-thinking" },
-    { id: "deepseek-r1" },
-    { id: "deepseek-v3.2-chat" },
-    { id: "deepseek-v3.2-reasoner" },
-    { id: "minimax-m2" },
-    { id: "glm-4.7" },
-  ],
-  ag: [
-    { id: "gemini-4-argon-high" },
-    { id: "gemini-4-argon-medium" },
-    { id: "gemini-4-argon-low" },
-    { id: "gemini-3.8-flash-high" },
-    { id: "gemini-3.8-flash-medium" },
-    { id: "gemini-3.8-flash-low" },
-    { id: "gemini-3.7-flash-high" },
-    { id: "gemini-3.7-flash-medium" },
-    { id: "gemini-3.7-flash-low" },
-    { id: "gemini-3.6-flash-high" },
-    { id: "gemini-3.6-flash-medium" },
-    { id: "gemini-3.6-flash-low" },
-    { id: "gemini-3-flash-agent" },
-    { id: "gemini-3.5-flash-low" },
-    { id: "gemini-3.5-flash-extra-low" },
-    { id: "gemini-pro-agent" },
-    { id: "gemini-3.1-pro-low" },
-    { id: "claude-sonnet-4-6" },
-    { id: "claude-opus-4-6-thinking" },
-    { id: "gpt-oss-120b-medium" },
-    { id: "gemini-3-flash" },
-  ],
-  gh: [
-    { id: "gpt-5" },
-    { id: "gpt-5-mini" },
-    { id: "gpt-5.1-codex" },
-    { id: "gpt-5.1-codex-max" },
-    { id: "gpt-4.1" },
-    { id: "claude-4.5-sonnet" },
-    { id: "claude-4.5-opus" },
-    { id: "claude-4.5-haiku" },
-    { id: "gemini-3-pro" },
-    { id: "gemini-3-flash" },
-    { id: "gemini-2.5-pro" },
-    { id: "grok-code-fast-1" },
-  ],
-  kr: [{ id: "claude-sonnet-5" }, { id: "claude-sonnet-4.5" }, { id: "claude-haiku-4.5" }],
-  openai: [
-    { id: "gpt-4o" },
-    { id: "gpt-4o-mini" },
-    { id: "gpt-4-turbo" },
-    { id: "o1" },
-    { id: "o1-mini" },
-  ],
-  anthropic: [
-    { id: "claude-sonnet-4-20250514" },
-    { id: "claude-opus-4-20250514" },
-    { id: "claude-3-5-sonnet-20241022" },
-  ],
-  gemini: [
-    { id: "gemini-3.8-flash" },
-    { id: "gemini-3.7-flash" },
-    { id: "gemini-3.6-flash" },
-    { id: "gemini-3.5-flash-lite" },
-    { id: "gemini-3-pro-preview" },
-    { id: "gemini-2.5-pro" },
-    { id: "gemini-2.5-flash" },
-    { id: "gemini-2.5-flash-lite" },
-  ],
-  openrouter: [{ id: "auto" }],
-  glm: [{ id: "glm-4.7" }, { id: "glm-4.6v" }],
-  kimi: [{ id: "kimi-latest" }],
-  minimax: [{ id: "MiniMax-M2.1" }],
-};
-
 // Provider definitions
 const OAUTH_PROVIDERS = {
   claude: { id: "claude", alias: "cc", name: "Claude Code" },
@@ -122,7 +21,6 @@ const OAUTH_PROVIDERS = {
   github: { id: "github", alias: "gh", name: "GitHub Copilot" },
   antigravity: { id: "antigravity", alias: "ag", name: "Antigravity" },
   iflow: { id: "iflow", alias: "if", name: "iFlow AI" },
-  qwen: { id: "qwen", alias: "qw", name: "Qwen Code" },
   kiro: { id: "kiro", alias: "kr", name: "Kiro AI" },
 };
 
@@ -236,28 +134,29 @@ async function showProvidersMenu(breadcrumb = []) {
 }
 
 /**
- * Build provider header with alias and models
+ * Build provider header with alias and the gateway's model catalog for it
+ * (GET /api/models, in the selected workspace), so it never drifts from the
+ * provider registry.
  * @param {string} providerId - Provider ID
- * @returns {string}
+ * @returns {Promise<string>}
  */
-function buildProviderHeader(providerId) {
+async function buildProviderHeader(providerId) {
   const provider = ALL_PROVIDERS[providerId];
   const alias = provider.alias || providerId;
 
   const lines = [];
   lines.push(`Alias: ${COLORS.cyan}${alias}${COLORS.reset}`);
 
-  // Get models from static config
-  const models = PROVIDER_MODELS[alias] || [];
+  const result = await api.getModels();
+  const models = result.success
+    ? (result.data?.models || []).filter((m) => m.provider === alias).map((m) => m.routedModel)
+    : [];
   if (models.length > 0) {
-    const modelList = models
-      .slice(0, 5)
-      .map((m) => `${alias}/${m.id}`)
-      .join(", ");
+    const modelList = models.slice(0, 5).join(", ");
     const more = models.length > 5 ? ` (+${models.length - 5} more)` : "";
     lines.push(`Models: ${COLORS.dim}${modelList}${more}${COLORS.reset}`);
   } else {
-    lines.push(`Models: ${COLORS.dim}No models configured${COLORS.reset}`);
+    lines.push(`Models: ${COLORS.dim}No models available${COLORS.reset}`);
   }
 
   return lines.join("\n");
@@ -278,7 +177,7 @@ async function showProviderDetail(providerId, authType, allConnections, breadcru
     title: `🔌 ${provider.name} (${authType.toUpperCase()})`,
     breadcrumb,
     backLabel: "← Back to Providers",
-    headerContent: buildProviderHeader(providerId),
+    headerContent: () => buildProviderHeader(providerId),
     fetchItems: async () => {
       const response = await api.getProviders();
       if (response.success) {
@@ -386,7 +285,7 @@ async function showConnectionActions(connection, providerId, breadcrumb = []) {
  * @param {string} authType - "oauth" or "apikey"
  */
 // Providers that use Device Code Flow (terminal-based polling)
-const DEVICE_CODE_PROVIDERS = ["github", "qwen", "kiro"];
+const DEVICE_CODE_PROVIDERS = ["github", "kiro"];
 
 /**
  * Handle adding new connection - auto-detect flow type
@@ -399,7 +298,7 @@ async function handleAddConnection(providerId, authType) {
   } else {
     // OAuth: auto-detect flow type based on provider
     if (DEVICE_CODE_PROVIDERS.includes(providerId)) {
-      // Device Code Flow for GitHub, Qwen, Kiro
+      // Device Code Flow for GitHub, Kiro
       await handleAddDeviceCodeConnection(providerId);
     } else {
       // Authorization Code Flow for Claude, Codex, Gemini, etc.
