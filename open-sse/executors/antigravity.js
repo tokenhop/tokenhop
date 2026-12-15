@@ -1,14 +1,10 @@
 import crypto from "crypto";
 import { BaseExecutor } from "./base.js";
 import { PROVIDERS } from "../config/providers.js";
-import {
-  OAUTH_ENDPOINTS,
-  ANTIGRAVITY_HEADERS,
-  ANTIGRAVITY_PROMPT_REWRITES,
-} from "../config/appConstants.js";
+import { ANTIGRAVITY_HEADERS, ANTIGRAVITY_PROMPT_REWRITES } from "../config/appConstants.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
 import { resolveSessionId, toNumericSessionId } from "../utils/sessionManager.js";
-import { proxyAwareFetch } from "../utils/proxyFetch.js";
+import { refreshTokenByProvider } from "../services/tokenRefresh.js";
 import {
   cleanJSONSchemaForAntigravity,
   normalizeGeminiContents,
@@ -384,43 +380,11 @@ export class AntigravityExecutor extends BaseExecutor {
     };
   }
 
+  // The Google token request lives in services/tokenRefresh; keep projectId on the result.
   async refreshCredentials(credentials, log, proxyOptions = null) {
-    if (!credentials.refreshToken) return null;
-
-    try {
-      const response = await proxyAwareFetch(
-        OAUTH_ENDPOINTS.google.token,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
-          },
-          body: new URLSearchParams({
-            grant_type: "refresh_token",
-            refresh_token: credentials.refreshToken,
-            client_id: this.config.clientId,
-            client_secret: this.config.clientSecret,
-          }),
-        },
-        proxyOptions,
-      );
-
-      if (!response.ok) return null;
-
-      const tokens = await response.json();
-      log?.info?.("TOKEN", "Antigravity refreshed");
-
-      return {
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token || credentials.refreshToken,
-        expiresIn: tokens.expires_in,
-        projectId: credentials.projectId,
-      };
-    } catch (error) {
-      log?.error?.("TOKEN", `Antigravity refresh error: ${error.message}`);
-      return null;
-    }
+    if (!credentials?.refreshToken) return null;
+    const result = await refreshTokenByProvider("antigravity", credentials, log, proxyOptions);
+    return result?.accessToken ? { ...result, projectId: credentials.projectId } : result;
   }
 
   generateProjectId() {

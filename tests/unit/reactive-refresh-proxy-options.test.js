@@ -3,6 +3,15 @@
 // embeddings. Executors that override refreshCredentials must forward them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The Google OAuth clients come from env (kept out of source control) and are
+// read at module load: set test values before the executors import them.
+vi.hoisted(() => {
+  process.env.GEMINI_OAUTH_CLIENT_ID = "test-gemini-client";
+  process.env.GEMINI_OAUTH_CLIENT_SECRET = "test-gemini-secret";
+  process.env.ANTIGRAVITY_OAUTH_CLIENT_ID = "test-antigravity-client";
+  process.env.ANTIGRAVITY_OAUTH_CLIENT_SECRET = "test-antigravity-secret";
+});
+
 const { proxyAwareFetchMock, executorState } = vi.hoisted(() => ({
   proxyAwareFetchMock: vi.fn(),
   executorState: { executor: null },
