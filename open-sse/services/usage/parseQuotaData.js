@@ -14,6 +14,162 @@ export function calculatePercentage(used, total) {
   return Math.round(((total - used) / total) * 100);
 }
 
+// Fields every quota row carries.
+function baseRow(name, quota) {
+  return {
+    name,
+    used: quota.used || 0,
+    total: quota.total || 0,
+    resetAt: quota.resetAt || null,
+  };
+}
+
+// Providers that report a 0-100 remainingPercentage. Never forward an absolute
+// `remaining` for these: getRemainingPercentage / QuotaTable read it as a percentage.
+function percentageRow(name, quota) {
+  return { ...baseRow(name, quota), remainingPercentage: quota.remainingPercentage };
+}
+
+// Antigravity rows keep their model key so the dashboard can order them by registry.
+function antigravityRow(name, modelKey, quota) {
+  return {
+    name,
+    modelKey,
+    used: quota.used || 0,
+    total: quota.total || 0,
+    resetAt: quota.resetAt || null,
+    remainingPercentage: quota.remainingPercentage,
+  };
+}
+
+const CODEX_QUOTA_NAMES = {
+  spark_session: "Spark (5h)",
+  spark_weekly: "Spark (Weekly)",
+  weekly: "Weekly",
+  review_session: "Review (5h)",
+  review_weekly: "Review (Weekly)",
+};
+
+const QODER_QUOTA_NAMES = { user: "Personal", organization: "Organization" };
+
+// Per-provider row builders for the `data.quotas` map. A builder returning null drops the
+// row. Providers not listed here use baseRow.
+const ROW_BUILDERS = {
+  codex: (quotaType, quota) => ({
+    name:
+      quotaType === "session"
+        ? quota.windowMinutes >= 6000
+          ? "Weekly"
+          : "5h"
+        : CODEX_QUOTA_NAMES[quotaType] || quotaType,
+    quotaType,
+    used: quota.used || 0,
+    total: quota.total || 0,
+    remaining: quota.remaining,
+    resetAt: quota.resetAt || null,
+  }),
+
+  // Qoder ships a `user` quota and (optionally) an `organization` quota, both
+  // {total, used, remaining, unit, resetAt}. Skip an organization bucket when its total
+  // is 0: most personal accounts have none and "0/0" is misleading. Qoder's `remaining`
+  // is an absolute credit count, so it is not forwarded (see percentageRow); the
+  // percentage comes from used/total instead.
+  qoder: (quotaType, quota) => {
+    if (quotaType === "organization" && (!quota || (Number(quota.total) || 0) === 0)) {
+      return null;
+    }
+    return {
+      name: QODER_QUOTA_NAMES[quotaType] || quotaType,
+      used: quota.used || 0,
+      total: quota.total || 0,
+      unit: quota.unit,
+      resetAt: quota.resetAt || null,
+    };
+  },
+
+  claude: (name, quota) => ({
+    name,
+    used: quota.used || 0,
+    total: quota.total || 0,
+    remaining:
+      quota.remaining !== undefined
+        ? quota.remaining
+        : Math.max(0, (quota.total || 100) - (quota.used || 0)),
+    remainingPercentage:
+      quota.remainingPercentage !== undefined
+        ? quota.remainingPercentage
+        : calculatePercentage(quota.used, quota.total),
+    resetAt: quota.resetAt || null,
+  }),
+
+  // Vercel returns a currency credit balance. The 'Remaining (USD)' row needs an explicit
+  // remainingPercentage: used/total would compute the wrong direction (95.5/100 → 4%).
+  "vercel-ai-gateway": percentageRow,
+
+  // CodeBuddy CN mixes recurring refill packs ("Monthly"/"Weekly"/...) with one-shot bonus
+  // packs ("Bonus Pack N"). `recurring` lets the UI show "Expires in" for bonus packs,
+  // whose resetAt is a hard expiry, instead of "Reset in".
+  "codebuddy-cn": (name, quota) => ({
+    ...baseRow(name, quota),
+    recurring: quota.recurring !== false,
+  }),
+
+  // Grok Build credits (on-demand window + prepaid balance).
+  "grok-cli": percentageRow,
+
+  // Per-window rows (5h, Monthly, …; legacy Weekly/Ratelimit) from /v1/usages.
+  kimi: percentageRow,
+
+  // Credit balance.
+  deepseek: (name, quota) => ({
+    ...percentageRow(name, quota),
+    isCreditBalance: quota.isCreditBalance ?? true,
+    currency:
+      quota.currency ||
+      (name.includes("(") ? name.slice(name.indexOf("(") + 1, name.indexOf(")")) : "USD"),
+  }),
+
+  // Session (5h) / Weekly (7d) usage % from ollama.com/api/usage.
+  ollama: percentageRow,
+
+  // Edit predictions + optional hosted model_requests; unlimited uses remainingPercentage.
+  zed: (name, quota) => ({ ...percentageRow(name, quota), unlimited: quota.unlimited }),
+
+  // github, kiro, groq (absolute used/total; calculatePercentage derives the bar) and
+  // unknown providers fall back to baseRow.
+};
+
+const ANTIGRAVITY_WEEKLY_KEYS = new Set(["gemini_weekly", "claude_gpt_weekly"]);
+
+// Lowest-remaining entry of a model family, shown as the family's single bar.
+function antigravityFamilyRow(name, modelKey, entries) {
+  if (!entries.length) return [];
+  const rep = entries.reduce((min, cur) =>
+    (cur[1].remainingPercentage ?? 100) < (min[1].remainingPercentage ?? 100) ? cur : min,
+  )[1];
+  return [antigravityRow(name, modelKey, rep)];
+}
+
+function parseAntigravityQuotas(quotas) {
+  const entries = Object.entries(quotas);
+  const isImage = ([k]) => k.includes("image");
+  const isGemini = ([k]) => k.startsWith("gemini-") && !k.includes("image");
+  const isClaude = ([k]) => k.startsWith("claude-");
+  const isWeekly = ([k]) => ANTIGRAVITY_WEEKLY_KEYS.has(k);
+  const isOther = (e) => !isGemini(e) && !isClaude(e) && !isImage(e) && !isWeekly(e);
+  const ownRows = (filter) =>
+    entries
+      .filter(filter)
+      .map(([modelKey, quota]) => antigravityRow(quota.displayName || modelKey, modelKey, quota));
+  return [
+    ...antigravityFamilyRow("Gemini (Flash / Pro)", "gemini", entries.filter(isGemini)),
+    ...antigravityFamilyRow("Claude (Sonnet / Opus)", "claude", entries.filter(isClaude)),
+    ...ownRows(isWeekly),
+    ...ownRows(isImage),
+    ...ownRows(isOther),
+  ];
+}
+
 /**
  * Parse provider-specific quota structures into normalized array
  * @param {string} provider - Provider name (github, antigravity, codex, kiro, claude)
@@ -23,348 +179,26 @@ export function calculatePercentage(used, total) {
 export function parseQuotaData(provider, data) {
   if (!data || typeof data !== "object") return [];
 
-  const normalizedQuotas = [];
+  let normalizedQuotas = [];
 
   try {
-    switch (provider.toLowerCase()) {
-      case "github":
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "antigravity":
-        if (data.quotas) {
-          const entries = Object.entries(data.quotas);
-          const weeklyKeys = new Set(["gemini_weekly", "claude_gpt_weekly"]);
-          const geminiModels = entries.filter(
-            ([k]) => k.startsWith("gemini-") && !k.includes("image"),
-          );
-          const claudeModels = entries.filter(([k]) => k.startsWith("claude-"));
-          const imageModels = entries.filter(([k]) => k.includes("image"));
-          const weeklyModels = entries.filter(([k]) => weeklyKeys.has(k));
-          const otherModels = entries.filter(
-            ([k]) =>
-              !k.startsWith("gemini-") &&
-              !k.startsWith("claude-") &&
-              !k.includes("image") &&
-              !weeklyKeys.has(k),
-          );
-
-          if (geminiModels.length > 0) {
-            const rep = geminiModels.reduce((min, cur) =>
-              (cur[1].remainingPercentage ?? 100) < (min[1].remainingPercentage ?? 100) ? cur : min,
-            )[1];
-            normalizedQuotas.push({
-              name: "Gemini (Flash / Pro)",
-              modelKey: "gemini",
-              used: rep.used || 0,
-              total: rep.total || 0,
-              resetAt: rep.resetAt || null,
-              remainingPercentage: rep.remainingPercentage,
-            });
-          }
-
-          if (claudeModels.length > 0) {
-            const rep = claudeModels.reduce((min, cur) =>
-              (cur[1].remainingPercentage ?? 100) < (min[1].remainingPercentage ?? 100) ? cur : min,
-            )[1];
-            normalizedQuotas.push({
-              name: "Claude (Sonnet / Opus)",
-              modelKey: "claude",
-              used: rep.used || 0,
-              total: rep.total || 0,
-              resetAt: rep.resetAt || null,
-              remainingPercentage: rep.remainingPercentage,
-            });
-          }
-
-          weeklyModels.forEach(([modelKey, quota]) => {
-            normalizedQuotas.push({
-              name: quota.displayName || modelKey,
-              modelKey,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-
-          imageModels.forEach(([modelKey, quota]) => {
-            normalizedQuotas.push({
-              name: quota.displayName || modelKey,
-              modelKey,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-
-          otherModels.forEach(([modelKey, quota]) => {
-            normalizedQuotas.push({
-              name: quota.displayName || modelKey,
-              modelKey,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-        }
-        break;
-
-      case "codex":
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([quotaType, quota]) => {
-            let displayName = quotaType;
-            if (quotaType === "spark_session") displayName = "Spark (5h)";
-            else if (quotaType === "spark_weekly") displayName = "Spark (Weekly)";
-            else if (quotaType === "session")
-              displayName = quota.windowMinutes >= 6000 ? "Weekly" : "5h";
-            else if (quotaType === "weekly") displayName = "Weekly";
-            else if (quotaType === "review_session") displayName = "Review (5h)";
-            else if (quotaType === "review_weekly") displayName = "Review (Weekly)";
-
-            normalizedQuotas.push({
-              name: displayName,
-              quotaType,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              remaining: quota.remaining,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "kiro":
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([quotaType, quota]) => {
-            normalizedQuotas.push({
-              name: quotaType,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "qoder":
-        // Qoder ships a `user` quota and (optionally) an `organization`
-        // quota, both with same shape: {total, used, remaining, unit, resetAt}.
-        // Skip an organization bucket when its total is 0 — most personal
-        // Qoder accounts won't have one and rendering "0/0" is misleading.
-        // Don't forward Qoder's `remaining` field: it's an absolute credit
-        // count, but getRemainingPercentage / QuotaTable interpret
-        // `remaining` as a 0-100 percentage and would render 348 credits
-        // as "348%". The percentage is computed from used/total instead.
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([quotaType, quota]) => {
-            if (quotaType === "organization" && (!quota || (Number(quota.total) || 0) === 0)) {
-              return;
-            }
-            normalizedQuotas.push({
-              name:
-                quotaType === "user"
-                  ? "Personal"
-                  : quotaType === "organization"
-                    ? "Organization"
-                    : quotaType,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              unit: quota.unit,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "claude":
-        if (data.message) {
-          // Handle error message case
-          normalizedQuotas.push({
-            name: "error",
-            used: 0,
-            total: 0,
-            resetAt: null,
-            message: data.message,
-          });
-        } else if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              remaining:
-                quota.remaining !== undefined
-                  ? quota.remaining
-                  : Math.max(0, (quota.total || 100) - (quota.used || 0)),
-              remainingPercentage:
-                quota.remainingPercentage !== undefined
-                  ? quota.remainingPercentage
-                  : calculatePercentage(quota.used, quota.total),
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "vercel-ai-gateway":
-        // Vercel returns currency credit balance, not request quotas.
-        // The 'Remaining (USD)' row needs explicit remainingPercentage because
-        // its used/total values would otherwise compute the wrong direction
-        // (e.g. used=95.5 / total=100 → 4% instead of 96%).
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-        }
-        break;
-
-      case "codebuddy-cn":
-        // CodeBuddy CN mixes recurring refill packs ("Monthly"/"Weekly"/...)
-        // with one-shot bonus packs ("Bonus Pack N"). Forward `recurring`
-        // so the UI can show "Expires in" for bonus packs (whose resetAt is
-        // a hard expiry, not a refresh) instead of "Reset in".
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              recurring: quota.recurring !== false,
-            });
-          });
-        }
-        break;
-
-      case "grok-cli":
-        // Grok Build credits (on-demand window + prepaid balance).
-        // Do NOT forward absolute `remaining` — getRemainingPercentage treats
-        // it as a 0–100 percentage (same as Qoder). Use remainingPercentage.
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-        }
-        break;
-
-      case "kimi":
-        // Per-window rows (5h, Monthly, …; legacy Weekly/Ratelimit) from /v1/usages.
-        // Prefer remainingPercentage only.
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-        }
-        break;
-
-      case "deepseek":
-        // Credit balance — remainingPercentage only (no absolute remaining).
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-              isCreditBalance: quota.isCreditBalance ?? true,
-              currency:
-                quota.currency ||
-                (name.includes("(") ? name.slice(name.indexOf("(") + 1, name.indexOf(")")) : "USD"),
-            });
-          });
-        }
-        break;
-
-      case "groq":
-        // Requests/Tokens rate-limit windows from response headers — absolute
-        // used/total (calculatePercentage derives the bar), like Codex/Kiro.
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
-        break;
-
-      case "ollama":
-        // ollama: Session (5h) / Weekly (7d) usage % from ollama.com/api/usage.
-        // remainingPercentage only — no absolute remaining (UI treats remaining as %).
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-            });
-          });
-        }
-        break;
-
-      case "zed":
-        // Edit predictions + optional hosted model_requests; unlimited uses remainingPercentage.
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-              remainingPercentage: quota.remainingPercentage,
-              unlimited: quota.unlimited,
-            });
-          });
-        }
-        break;
-
-      default:
-        // Generic fallback for unknown providers
-        if (data.quotas) {
-          Object.entries(data.quotas).forEach(([name, quota]) => {
-            normalizedQuotas.push({
-              name,
-              used: quota.used || 0,
-              total: quota.total || 0,
-              resetAt: quota.resetAt || null,
-            });
-          });
-        }
+    const id = provider.toLowerCase();
+    if (id === "claude" && data.message) {
+      normalizedQuotas.push({
+        name: "error",
+        used: 0,
+        total: 0,
+        resetAt: null,
+        message: data.message,
+      });
+    } else if (data.quotas && id === "antigravity") {
+      normalizedQuotas = parseAntigravityQuotas(data.quotas);
+    } else if (data.quotas) {
+      const buildRow = Object.hasOwn(ROW_BUILDERS, id) ? ROW_BUILDERS[id] : baseRow;
+      for (const [name, quota] of Object.entries(data.quotas)) {
+        const row = buildRow(name, quota);
+        if (row) normalizedQuotas.push(row);
+      }
     }
   } catch (error) {
     console.error(`Error parsing quota data for ${provider}:`, error);

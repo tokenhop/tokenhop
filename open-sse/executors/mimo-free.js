@@ -1,6 +1,7 @@
 import { BaseExecutor } from "./base.js";
 import { PROVIDERS } from "../config/providers.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
+import { decodeJwtPayload } from "../utils/jwt.js";
 import { createHash } from "crypto";
 import os from "os";
 
@@ -51,12 +52,8 @@ function generateSessionId() {
 
 // Derive expiry from the JWT exp claim; fall back to a fixed TTL when unparseable
 function parseJwtExp(jwt) {
-  try {
-    const payload = JSON.parse(Buffer.from(jwt.split(".")[1], "base64").toString());
-    if (payload.exp) return payload.exp * 1000;
-  } catch {
-    // ignore
-  }
+  const exp = decodeJwtPayload(jwt)?.exp;
+  if (exp) return exp * 1000;
   return Date.now() + JWT_FALLBACK_TTL_SEC * 1000;
 }
 

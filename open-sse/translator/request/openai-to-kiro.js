@@ -18,6 +18,7 @@ import {
   usesKiroNativeGptEffort,
 } from "../../config/kiroConstants.js";
 import { parseDataUri } from "../concerns/image.js";
+import { safeParseJSON } from "../concerns/json.js";
 import { DEFAULT_IMAGE_MIME } from "../schema/index.js";
 import { ROLE, OPENAI_BLOCK, CLAUDE_BLOCK } from "../schema/index.js";
 import {
@@ -25,18 +26,6 @@ import {
   normalizeKiroToolSpecs,
   kiroEmptyUserContent,
 } from "../concerns/kiroConversation.js";
-
-/**
- * Safely parse JSON string, returning fallback on failure.
- */
-function safeJSONParse(str, fallback) {
-  if (typeof str !== "string") return str ?? fallback;
-  try {
-    return JSON.parse(str);
-  } catch {
-    return fallback;
-  }
-}
 
 /**
  * Convert OpenAI messages to Kiro format
@@ -212,7 +201,7 @@ function convertMessages(messages, model) {
               return {
                 toolUseId: tc.id || uuidv4(),
                 name: tc.function.name,
-                input: safeJSONParse(tc.function.arguments, {}),
+                input: safeParseJSON(tc.function.arguments ?? {}, {}),
               };
             } else {
               return {
