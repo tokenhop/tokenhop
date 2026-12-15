@@ -2,16 +2,19 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { exec } from "child_process";
-import { promisify } from "util";
-import { parseTOML, stringifyTOML } from "confbox";
-import { configErrorResponse, readTomlConfig } from "@/lib/cliToolConfig";
+import { stringifyTOML } from "confbox";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readTomlConfig,
+  readTomlConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { buildJcodeConfig, JCODE_DEFAULT_MODEL } from "@/lib/cliToolConfigs/jcode";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
 import {
   ALL_CLIENT_KEYS,
@@ -24,8 +27,6 @@ import {
   takeLegacyEntry,
 } from "@/lib/cliToolBrand";
 
-const execAsync = promisify(exec);
-
 const getJcodeConfigDir = () => path.join(os.homedir(), ".jcode");
 const getConfigPath = () => path.join(getJcodeConfigDir(), "config.toml");
 
@@ -36,32 +37,6 @@ const LEGACY_ENV_FILES = [...new Set(LEGACY_CLIENT_KEYS.map(envFileName))];
 const getProviderEnvPath = (fileName = envFileName(CLIENT_KEY)) => {
   const configDir = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
   return path.join(configDir, "jcode", fileName);
-};
-
-const checkJcodeInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where jcode" : "which jcode";
-    await execAsync(command, { windowsHide: true });
-    return true;
-  } catch {
-    try {
-      await fs.access(getJcodeConfigDir());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
-const readConfig = async () => {
-  try {
-    const configPath = getConfigPath();
-    const content = await fs.readFile(configPath, "utf-8");
-    return parseTOML(content);
-  } catch {
-    return { providers: {} };
-  }
 };
 
 const hasTokenhopConfig = (config) => {
@@ -133,15 +108,9 @@ const readSavedApiKey = async () => {
   return null;
 };
 
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const isInstalled = await checkJcodeInstalled();
+    const isInstalled = await isToolInstalled("jcode", getJcodeConfigDir());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -151,7 +120,7 @@ export async function GET() {
       });
     }
 
-    const config = await readConfig();
+    const config = (await readTomlConfigForStatus(getConfigPath())) ?? { providers: {} };
 
     if (hashed) {
       // Targeted sanitization: the key copy never leaves the env file or our
@@ -180,15 +149,9 @@ export async function GET() {
     if (!hashed) throw error;
     return boundaryError(error);
   }
-}
+});
 
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, models } = await request.json();
 
@@ -275,7 +238,7 @@ export async function POST(request) {
     console.error("Error configuring jcode:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {

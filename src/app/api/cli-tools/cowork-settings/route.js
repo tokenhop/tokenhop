@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
 import fs from "fs/promises";
 import path from "path";
@@ -12,7 +12,7 @@ import crypto from "crypto";
 import { DEFAULT_PLUGINS, LOCAL_STDIO_PLUGINS } from "@/shared/constants/coworkPlugins";
 import { UPDATER_CONFIG } from "@/shared/constants/appConfig.js";
 import { CLI_TOKEN_HEADER, CLI_TOKEN_HEADERS, getCliToken } from "@/lib/auth/cliToken";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import {
   PROVIDER,
   buildCoworkConfig,
@@ -172,15 +172,6 @@ const checkInstalled = async () => {
   return false;
 };
 
-// Tolerant status reader (GET): unparseable = null. Write paths use readJsonConfig.
-const readJson = async (filePath) => {
-  try {
-    return await readJsonConfig(filePath);
-  } catch {
-    return null;
-  }
-};
-
 const ensureMeta = async () => {
   const writeMetaPath = getWriteMetaPath();
   let meta = await readJsonConfig(writeMetaPath);
@@ -212,13 +203,7 @@ async function writeSkipApprovals(skip) {
   return { written: Object.keys(skip).length };
 }
 
-export async function GET() {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const GET = withHashedMode(async (hashed) => {
   try {
     const installed = await checkInstalled();
     if (!installed) {
@@ -228,11 +213,11 @@ export async function GET() {
         message: "Claude Desktop (Cowork mode) not detected",
       });
     }
-    const meta = await readJson(await getMetaPath());
+    const meta = await readJsonConfigForStatus(await getMetaPath());
     const appliedId = meta?.appliedId || null;
     const configDir = await getConfigDir();
     const configPath = appliedId ? path.join(configDir, `${appliedId}.json`) : null;
-    const config = configPath ? await readJson(configPath) : null;
+    const config = configPath ? await readJsonConfigForStatus(configPath) : null;
 
     const baseUrl = config?.inferenceGatewayBaseUrl || null;
     const models = Array.isArray(config?.inferenceModels)
@@ -330,15 +315,9 @@ export async function GET() {
     console.log("Error reading cowork settings:", error);
     return NextResponse.json({ error: "Failed to read cowork settings" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, models, plugins, localPlugins, customPlugins } = await request.json();
 
@@ -353,10 +332,10 @@ export async function POST(request) {
       if (!baseUrl) return NextResponse.json({ error: "baseUrl is required" }, { status: 400 });
       let existingRecord = null;
       try {
-        existingRecord = await readJson(
+        existingRecord = await readJsonConfigForStatus(
           path.join(
             getWriteConfigDir(),
-            `${(await readJson(await getMetaPath()))?.appliedId}.json`,
+            `${(await readJsonConfigForStatus(await getMetaPath()))?.appliedId}.json`,
           ),
         );
       } catch {
@@ -445,7 +424,7 @@ export async function POST(request) {
     console.log("Error applying cowork settings:", error);
     return NextResponse.json({ error: "Failed to apply cowork settings" }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {

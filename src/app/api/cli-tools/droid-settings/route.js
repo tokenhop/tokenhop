@@ -1,44 +1,25 @@
 import { NextResponse } from "next/server";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readJsonConfig,
+  readJsonConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { CLIENT_NAME, isCustomModelId, isOwnedCustomModelId } from "@/lib/cliToolBrand";
 import { buildDroidConfig } from "@/lib/cliToolConfigs/droid";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
 import { ACTIVE } from "@/shared/brand";
 
-const execAsync = promisify(exec);
-
 const getDroidDir = () => path.join(os.homedir(), ".factory");
 const getDroidSettingsPath = () => path.join(getDroidDir(), "settings.json");
-
-// Check if droid CLI is installed (via which/where or config file exists)
-const checkDroidInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where droid" : "which droid";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getDroidSettingsPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
 
 // Read current settings.json (JSONC); unreadable reads as "no config".
 const readSettings = () => readJsonConfigForStatus(getDroidSettingsPath());
@@ -50,15 +31,9 @@ const hasTokenhopConfig = (settings) => {
 };
 
 // GET - Check droid CLI and read current settings
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const isInstalled = await checkDroidInstalled();
+    const isInstalled = await isToolInstalled("droid", getDroidSettingsPath());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -102,18 +77,12 @@ export async function GET() {
     }
     return boundaryError(error);
   }
-}
+});
 
 // POST - Update our customModels (merge with existing settings)
 // Accepts either `model` (string, legacy single-model) or `models` (array of strings, multi-model)
 // Also accepts `activeModel` to set which model is active/primary
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, model, models, activeModel } = await request.json();
 
@@ -191,7 +160,7 @@ export async function POST(request) {
     console.log("Error updating droid settings:", error);
     return NextResponse.json({ error: "Failed to update droid settings" }, { status: 500 });
   }
-}
+});
 
 // DELETE - Remove our customModels only (keep other settings)
 export async function DELETE() {

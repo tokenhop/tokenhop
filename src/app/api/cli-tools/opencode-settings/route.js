@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readJsonConfig,
+  readJsonConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { buildOpenCodeConfig } from "@/lib/cliToolConfigs/opencode";
 import { withV1 } from "@/lib/cliToolConfigs/shared";
-import { readApiKeyStorageState } from "@/lib/db/apiKeyState";
-import { getAdapter } from "@/lib/db/driver";
+import { withHashedMode } from "@/lib/cliToolConfigs/credentialBoundary";
 import {
   ALL_CLIENT_KEYS,
   CLIENT_KEY,
@@ -20,43 +22,13 @@ import {
   takeLegacyEntry,
 } from "@/lib/cliToolBrand";
 
-const execAsync = promisify(exec);
-
 const getConfigDir = () => path.join(os.homedir(), ".config", "opencode");
 const getConfigPath = () => path.join(getConfigDir(), "opencode.json");
-
-// Check if opencode CLI is installed (via which/where or config file exists)
-const checkOpenCodeInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where opencode" : "which opencode";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getConfigPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
 
 // opencode.json may be JSONC; unreadable reads as "no config".
 const readConfig = () => readJsonConfigForStatus(getConfigPath());
 
 const hasTokenhopConfig = (config) => !!findClientEntry(config?.provider);
-
-// YAN-363: hashed durable mode gates credential handling on this route.
-// Legacy storage keeps today's exact behavior; an invalid durable marker
-// fails closed as 503, never silently legacy.
-async function hashedStorageMode() {
-  const state = readApiKeyStorageState(await getAdapter());
-  return state.storage === "hashed";
-}
 
 // Compare the URL the builder will persist; URL resolves dot segments and
 // normalizes host casing/default ports without equating distinct hostnames.
@@ -92,15 +64,9 @@ function credentialConfiguredOf(config) {
 }
 
 // GET - Check opencode CLI and read current settings
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const isInstalled = await checkOpenCodeInstalled();
+    const isInstalled = await isToolInstalled("opencode", getConfigPath());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -149,16 +115,10 @@ export async function GET() {
     console.log("Error checking opencode settings:", hashed ? "Config operation failed" : error);
     return NextResponse.json({ error: "Failed to check opencode settings" }, { status: 500 });
   }
-}
+});
 
 // POST - Apply our provider as openai-compatible provider (multi-model support)
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const body = await request.json();
     const { baseUrl, apiKey, model, models, activeModel, subagentModel } = body;
@@ -290,7 +250,7 @@ export async function POST(request) {
     console.log("Error applying opencode settings:", error);
     return NextResponse.json({ error: "Failed to apply settings" }, { status: 500 });
   }
-}
+});
 
 // PATCH - Update specific settings (e.g., clear active model)
 export async function PATCH(request) {

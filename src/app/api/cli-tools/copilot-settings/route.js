@@ -9,8 +9,8 @@ import { buildCopilotConfig } from "@/lib/cliToolConfigs/copilot";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
 
 // Resolve chatLanguageModels.json path per OS
@@ -52,13 +52,7 @@ const getOurEntry = (config) => {
 };
 
 // GET - Read current copilot config
-export async function GET() {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const GET = withHashedMode(async (hashed) => {
   try {
     const config = await readConfig();
     const entry = getOurEntry(config);
@@ -97,16 +91,10 @@ export async function GET() {
     }
     return boundaryError(error);
   }
-}
+});
 
 // POST - Apply our config to chatLanguageModels.json
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, models } = await request.json();
 
@@ -176,7 +164,7 @@ export async function POST(request) {
     console.log("Error updating copilot settings:", error);
     return NextResponse.json({ error: "Failed to update copilot settings" }, { status: 500 });
   }
-}
+});
 
 // DELETE - Remove our entry from chatLanguageModels.json
 export async function DELETE() {

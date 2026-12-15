@@ -2,18 +2,15 @@ import { NextResponse } from "next/server";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
+import { isToolInstalled, readTextConfig } from "@/lib/cliToolConfig";
 import { CLIENT_NAME } from "@/lib/cliToolBrand";
 import { buildHermesConfig, MODEL_BLOCK_RE } from "@/lib/cliToolConfigs/hermes";
-
-const execAsync = promisify(exec);
 
 const getHermesDir = () => path.join(os.homedir(), ".hermes");
 const getHermesConfigPath = () => path.join(getHermesDir(), "config.yaml");
@@ -38,39 +35,9 @@ const parseModelBlock = (yaml) => {
 
 const removeModelBlock = (yaml) => yaml.replace(MODEL_BLOCK_RE, "").replace(/^\n+/, "");
 
-const checkHermesInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where hermes" : "which hermes";
-    await execAsync(command, { windowsHide: true });
-    return true;
-  } catch {
-    try {
-      await fs.access(getHermesConfigPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
+const readConfigYaml = async () => (await readTextConfig(getHermesConfigPath())) ?? "";
 
-const readConfigYaml = async () => {
-  try {
-    return await fs.readFile(getHermesConfigPath(), "utf-8");
-  } catch (error) {
-    if (error.code === "ENOENT") return "";
-    throw error;
-  }
-};
-
-const readEnvFile = async () => {
-  try {
-    return await fs.readFile(getHermesEnvPath(), "utf-8");
-  } catch (error) {
-    if (error.code === "ENOENT") return "";
-    throw error;
-  }
-};
+const readEnvFile = async () => (await readTextConfig(getHermesEnvPath())) ?? "";
 
 // Detect our config by base_url containing localhost/127.0.0.1 or matching tunnel URL
 const hasTokenhopConfig = (modelCfg) => {
@@ -80,15 +47,9 @@ const hasTokenhopConfig = (modelCfg) => {
   );
 };
 
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const installed = await checkHermesInstalled();
+    const installed = await isToolInstalled("hermes", getHermesConfigPath());
     if (!installed) {
       return NextResponse.json({
         installed: false,
@@ -124,15 +85,9 @@ export async function GET() {
     console.log("Error checking hermes settings:", error);
     return NextResponse.json({ error: "Failed to check hermes settings" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, model } = await request.json();
     if (!baseUrl || !model) {
@@ -193,19 +148,14 @@ export async function POST(request) {
     console.log("Error updating hermes settings:", error);
     return NextResponse.json({ error: "Failed to update hermes settings" }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {
     const configPath = getHermesConfigPath();
-    let yaml = "";
-    try {
-      yaml = await fs.readFile(configPath, "utf-8");
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return NextResponse.json({ success: true, message: "No config file to reset" });
-      }
-      throw error;
+    const yaml = await readTextConfig(configPath);
+    if (yaml === null) {
+      return NextResponse.json({ success: true, message: "No config file to reset" });
     }
     const newYaml = removeModelBlock(yaml);
     await fs.writeFile(configPath, newYaml);
