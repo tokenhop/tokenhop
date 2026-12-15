@@ -65,6 +65,10 @@ const exdev = () => {
   throw Object.assign(new Error("cross-device"), { code: "EXDEV" });
 };
 
+// Positive integer guaranteed !== process.pid; dataMigrate ignores its own PID,
+// so hardcoded PIDs flake whenever the Vitest worker happens to get that PID.
+const otherPid = () => process.pid + 1;
+
 describe("data migrate", () => {
   it("is not offered under the legacy brand", async () => {
     const { cmd } = load("9router"); // legacy(9router): remove in v2
@@ -117,7 +121,10 @@ describe("data migrate", () => {
   it("refuses while the server is running", async () => {
     const { cmd, brand, legacy, deps } = setup({ isAlive: () => true });
     seedLegacy(legacy);
-    fs.writeFileSync(path.join(legacy, brand.LEGACY.pidFile), JSON.stringify({ launcher: 4242 }));
+    fs.writeFileSync(
+      path.join(legacy, brand.LEGACY.pidFile),
+      JSON.stringify({ launcher: otherPid() }),
+    );
     expect(await cmd.run(["migrate"], deps)).toBe(1);
     expect(fs.existsSync(legacy)).toBe(true);
   });
@@ -210,19 +217,32 @@ describe("data migrate", () => {
   });
 
   it("refuses when a live MITM pid (plain number) is recorded", async () => {
-    const { cmd, legacy, deps } = setup({ isAlive: (pid) => pid === 5150 });
+    const mitmPid = otherPid();
+    const { cmd, legacy, deps } = setup({ isAlive: (pid) => pid === mitmPid });
     seedLegacy(legacy);
     fs.mkdirSync(path.join(legacy, "mitm"));
-    fs.writeFileSync(path.join(legacy, "mitm", ".mitm.pid"), "5150");
+    fs.writeFileSync(path.join(legacy, "mitm", ".mitm.pid"), String(mitmPid));
     expect(await cmd.run(["migrate"], deps)).toBe(1);
     expect(fs.existsSync(legacy)).toBe(true);
+  });
+
+  it("ignores its own pid when recorded in a pid file", async () => {
+    const { cmd, legacy, deps } = setup({ isAlive: () => true });
+    seedLegacy(legacy);
+    fs.mkdirSync(path.join(legacy, "mitm"));
+    fs.writeFileSync(path.join(legacy, "mitm", ".mitm.pid"), String(process.pid));
+    expect(await cmd.run(["migrate"], deps)).toBe(0);
+    expect(fs.existsSync(legacy)).toBe(false);
   });
 
   it("checks pid files in the new dir too", async () => {
     const { cmd, brand, legacy, target, deps } = setup({ isAlive: () => true });
     seedLegacy(legacy);
     fs.mkdirSync(target);
-    fs.writeFileSync(path.join(target, brand.LEGACY.pidFile), JSON.stringify({ server: 99 }));
+    fs.writeFileSync(
+      path.join(target, brand.LEGACY.pidFile),
+      JSON.stringify({ server: otherPid() }),
+    );
     expect(await cmd.run(["migrate"], deps)).toBe(1);
     expect(vi.mocked(console.error).mock.calls.at(-1)[0]).toMatch(/may be running/);
   });
