@@ -439,6 +439,31 @@ describe("workspace selection helper", () => {
     expect(captured.at(-1).url).toBe(`/api/oauth/codex/authorize?redirect_uri=${red}`);
   });
 
+  it("scopes the device-code start (YAN-1101); poll stays unscoped; no selection → pristine", async () => {
+    routes["GET/api/auth/status"] = status({
+      multiUserActive: true,
+      principal: { workspaces: ws },
+    });
+    routes["GET/api/oauth/github/device-code?workspaceId=w1"] = status({ device_code: "d" });
+    routes["POST/api/oauth/github/poll"] = status({ pending: true });
+    const api = load("api/client.js");
+    api.configure({ host: "127.0.0.1", port: port(), protocol: "http:" });
+    delete require.cache[P("api/workspaceSelection.js")];
+    const sel = require(P("api/workspaceSelection.js"));
+    await sel.loadMultiUserState();
+    sel.selectWorkspace("w1");
+    expect((await api.getOAuthDeviceCode("github")).success).toBe(true);
+    expect(captured.at(-1).url).toBe("/api/oauth/github/device-code?workspaceId=w1");
+    // Poll completes against the binding made at start, so it carries no selector.
+    expect((await api.pollOAuthToken("github", { deviceCode: "d" })).success).toBe(true);
+    expect(captured.at(-1).url).toBe("/api/oauth/github/poll");
+    routes["GET/api/auth/status"] = status({ multiUserActive: false });
+    routes["GET/api/oauth/github/device-code"] = status({ device_code: "d" });
+    await sel.loadMultiUserState();
+    expect((await api.getOAuthDeviceCode("github")).success).toBe(true);
+    expect(captured.at(-1).url).toBe("/api/oauth/github/device-code");
+  });
+
   it("multi-user off leaves requests pristine", async () => {
     routes["GET/api/auth/status"] = status({ multiUserActive: false });
     routes["GET/api/providers"] = status({ connections: [] });
