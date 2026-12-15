@@ -308,6 +308,32 @@ describe("handleImageGenerationCore", () => {
     );
   });
 
+  it.each([
+    ["venice", "venice-sd35", "https://api.venice.ai/api/v1/images/generations"],
+    ["tokenrouter", "openai/gpt-image-1", "https://api.tokenrouter.com/v1/images/generations"],
+  ])("handles %s image generation as OpenAI-compatible", async (provider, model, url) => {
+    global.fetch.mockResolvedValueOnce(
+      new Response(JSON.stringify({ created: 1234567890, data: [{ b64_json: "aGVsbG8=" }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const result = await handleImageGenerationCore({
+      body: { prompt: "A red fox", size: "1024x1024" },
+      modelInfo: { provider, model },
+      credentials: { apiKey: "test-key" },
+      log: null,
+    });
+
+    expect(result.success).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = global.fetch.mock.calls[0];
+    expect(calledUrl).toBe(url);
+    expect(init.headers.Authorization).toBe("Bearer test-key");
+    expect(JSON.parse(init.body)).toEqual({ model, prompt: "A red fox", n: 1, size: "1024x1024" });
+  });
+
   it("handles HuggingFace binary response", async () => {
     const imageBuffer = new Uint8Array([0x89, 0x50, 0x4e, 0x47]); // PNG header
     global.fetch.mockResolvedValueOnce(
