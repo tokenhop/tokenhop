@@ -89,10 +89,7 @@ describe("Providers menu", () => {
 
 describe("launcher --help", () => {
   const source = fs.readFileSync(CLI, "utf8");
-  const help = source.slice(
-    source.indexOf("Usage: ${APP_NAME}"),
-    source.indexOf("process.exit(0)"),
-  );
+  const help = source.slice(source.indexOf("Usage: "), source.indexOf("process.exit(0)"));
 
   it.each([
     "users list",
