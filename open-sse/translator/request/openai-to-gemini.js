@@ -292,17 +292,7 @@ export function openaiToGeminiCLIRequest(model, body, stream, credentials = null
     credentials?._clientSessionId,
   );
   // Thinking is normalized centrally by applyThinking (thinkingUnified.js) after translation.
-
-  // Clean schema for tools
-  if (gemini.tools?.[0]?.functionDeclarations) {
-    for (const fn of gemini.tools[0].functionDeclarations) {
-      if (fn.parameters) {
-        const cleanedSchema = cleanJSONSchemaForAntigravity(fn.parameters);
-        fn.parameters = cleanedSchema;
-      }
-    }
-  }
-
+  // Tool schemas were already cleaned by openaiToGeminiBase.
   return gemini;
 }
 

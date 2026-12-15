@@ -200,7 +200,6 @@ function startReasoning(state, emit) {
       summary_index: 0,
       part: { type: RESPONSES_ITEM.SUMMARY_TEXT, text: "" },
     });
-    state.reasoningPartAdded = true;
   }
 }
 
@@ -257,7 +256,6 @@ function closeReasoning(state, emit) {
   state.reasoningId = "";
   state.reasoningIndex = -1;
   state.reasoningBuf = "";
-  state.reasoningPartAdded = false;
   state.reasoningDone = false;
 }
 
@@ -505,7 +503,6 @@ function closeToolCall(state, emit, idx) {
     recordOutputItem(state, outIdx, item);
 
     state.funcItemDone[idx] = true;
-    state.funcArgsDone[idx] = true;
   }
 }
 

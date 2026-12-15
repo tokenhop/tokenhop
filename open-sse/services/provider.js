@@ -1,10 +1,6 @@
 import { PROVIDERS } from "../config/providers.js";
-import { OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE } from "../providers/shared.js";
 
 const OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
-const OPENAI_COMPATIBLE_DEFAULTS = {
-  baseUrl: OPENAI_COMPAT_BASE,
-};
 
 // Declared OpenAI-compatible node API types ("completions" serves raw FIM
 // prompt/suffix endpoints). Keep in sync with the dashboard options in
@@ -12,9 +8,6 @@ const OPENAI_COMPATIBLE_DEFAULTS = {
 export const OPENAI_COMPATIBLE_API_TYPES = ["chat", "responses", "completions"];
 
 const ANTHROPIC_COMPATIBLE_PREFIX = "anthropic-compatible-";
-const ANTHROPIC_COMPATIBLE_DEFAULTS = {
-  baseUrl: ANTHROPIC_COMPAT_BASE,
-};
 
 function isOpenAICompatible(provider) {
   return typeof provider === "string" && provider.startsWith(OPENAI_COMPATIBLE_PREFIX);
@@ -140,25 +133,6 @@ const openaiCompatibleFormat = (apiType) =>
       ? "fim-native"
       : "openai";
 
-// Get provider config (internal — no external runtime consumer)
-function getProviderConfig(provider, credentials = null) {
-  if (isOpenAICompatible(provider)) {
-    return {
-      ...PROVIDERS.openai,
-      format: openaiCompatibleFormat(resolveOpenAICompatibleApiType(provider, credentials)),
-      baseUrl: OPENAI_COMPATIBLE_DEFAULTS.baseUrl,
-    };
-  }
-  if (isAnthropicCompatible(provider)) {
-    return {
-      ...PROVIDERS.anthropic, // Use Anthropic defaults (header: x-api-key)
-      format: "claude",
-      baseUrl: ANTHROPIC_COMPATIBLE_DEFAULTS.baseUrl,
-    };
-  }
-  return PROVIDERS[provider] || PROVIDERS.openai;
-}
-
 // Get target format for provider
 export function getTargetFormat(provider, credentials = null) {
   if (isOpenAICompatible(provider)) {
@@ -167,7 +141,7 @@ export function getTargetFormat(provider, credentials = null) {
   if (isAnthropicCompatible(provider)) {
     return "claude";
   }
-  const config = getProviderConfig(provider, credentials);
+  const config = PROVIDERS[provider] || PROVIDERS.openai;
   return config.format || "openai";
 }
 

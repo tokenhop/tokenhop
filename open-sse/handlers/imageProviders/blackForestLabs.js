@@ -17,7 +17,6 @@ const BASE_URL = PROVIDER_MEDIA["black-forest-labs"]?.imageConfig?.baseUrl;
 const isApiHost = (host) => host === "api.bfl.ai" || /^api\.[a-z0-9-]+\.bfl\.ai$/.test(host);
 
 export default {
-  async: true,
   buildUrl: (model) => `${BASE_URL}/${model}`,
   buildHeaders: (creds) => {
     const key = creds?.apiKey || creds?.accessToken;

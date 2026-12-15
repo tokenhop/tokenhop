@@ -4,7 +4,7 @@ import { prepareClaudeRequest } from "./formats/claude.js";
 import { cloakClaudeTools, decloakStreamChunk } from "../utils/claudeCloaking.js";
 import { filterToOpenAIFormat } from "./formats/openai.js";
 import { normalizeThinkingConfig } from "../services/provider.js";
-import { applyThinking, captureThinking } from "./concerns/thinkingUnified.js";
+import { applyThinking, extractThinking } from "./concerns/thinkingUnified.js";
 import { captureSessionId } from "../utils/sessionManager.js";
 import { PROVIDERS } from "../providers/index.js";
 
@@ -95,7 +95,7 @@ export function translateRequest(
 
   // Capture thinking intent from the original (pre-translation) body, before any
   // format conversion strips/renames the fields. Applied after translation.
-  const thinkingIntent = captureThinking(result);
+  const thinkingIntent = extractThinking(result);
 
   // Capture session id from the original body (envelope still intact, e.g. antigravity request.sessionId)
   const clientSessionId = captureSessionId(result, credentials, connectionId, targetFormat);
@@ -296,14 +296,12 @@ export function initState(sourceFormat) {
       reasoningId: "",
       reasoningIndex: -1,
       reasoningBuf: "",
-      reasoningPartAdded: false,
       reasoningDone: false,
       inThinking: false,
       funcArgsBuf: {},
       funcNames: {},
       funcCallIds: {},
       funcItemAdded: {},
-      funcArgsDone: {},
       funcItemDone: {},
       customToolNames: new Set(),
       completedSent: false,

@@ -18,7 +18,10 @@ import antigravity from "../../open-sse/providers/registry/antigravity.js";
 import geminiCli from "../../open-sse/providers/registry/gemini-cli.js";
 import gemini from "../../open-sse/providers/registry/gemini.js";
 import { MODEL_PRICING } from "../../open-sse/providers/pricing.js";
-import { getProjectIdForConnection, removeConnection } from "../../open-sse/services/projectId.js";
+import {
+  getProjectIdForConnection,
+  invalidateProjectId,
+} from "../../open-sse/services/projectId.js";
 
 const require = createRequire(import.meta.url);
 const mitmConfig = require("../../src/mitm/config.js");
@@ -47,7 +50,7 @@ describe("Gemini Cloud Code endpoint isolation", () => {
       expect.objectContaining({ method: "POST" }),
     );
     expect(geminiCli.transport.baseUrl).toBe("https://cloudcode-pa.googleapis.com/v1internal");
-    removeConnection(connectionId);
+    invalidateProjectId(connectionId);
   });
 
   it("uses the prod cloudcode host for Antigravity discovery but daily for chat", async () => {
@@ -64,7 +67,7 @@ describe("Gemini Cloud Code endpoint isolation", () => {
     );
     // Chat transport still uses the daily host to bypass prod 429.
     expect(antigravity.transport.baseUrls).toEqual(["https://daily-cloudcode-pa.googleapis.com"]);
-    removeConnection(connectionId);
+    invalidateProjectId(connectionId);
   });
 });
 

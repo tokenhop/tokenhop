@@ -109,7 +109,7 @@ export async function getProjectIdForConnection(
     return pendingFetches.get(connectionId).promise;
   }
 
-  // Each fetch gets its own AbortController so it can be canceled via removeConnection()
+  // Each fetch gets its own AbortController so the cleanup sweep can cancel it
   const controller = new AbortController();
 
   const promise = (async () => {
@@ -147,26 +147,6 @@ export async function getProjectIdForConnection(
  */
 export function invalidateProjectId(connectionId) {
   projectIdCache.delete(connectionId);
-}
-
-/**
- * Fully remove a connection: abort any in-flight fetch and delete its cached project ID.
- * Wire this into your connection close / disconnect lifecycle events to prevent memory leaks.
- *
- * @param {string} connectionId
- */
-export function removeConnection(connectionId) {
-  if (!connectionId) return;
-  projectIdCache.delete(connectionId);
-  const pending = pendingFetches.get(connectionId);
-  if (pending) {
-    try {
-      pending.controller.abort();
-    } catch (_) {
-      /* ignore */
-    }
-    pendingFetches.delete(connectionId);
-  }
 }
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
@@ -288,9 +268,9 @@ async function onboardUser(accessToken, tierID, externalSignal, endpoints, provi
       clearTimeout(timeoutId);
       if (error.name === "AbortError") {
         console.warn(
-          `[ProjectId] onboardUser attempt ${attempt} aborted (timeout or connection removed)`,
+          `[ProjectId] onboardUser attempt ${attempt} aborted (timeout or cleanup sweep)`,
         );
-        if (externalSignal?.aborted) return null; // connection gone – stop retrying
+        if (externalSignal?.aborted) return null; // fetch canceled – stop retrying
         continue;
       }
       if (attempt === MAX_ATTEMPTS) {

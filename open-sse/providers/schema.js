@@ -1,5 +1,4 @@
 // Provider transport schema: shared defaults + endpoint defaults + resolver (skeleton, not wired)
-import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.js";
 
 /**
  * RegistryEntry shape — full contract for registry/{id}.js. See REGISTRY_TEMPLATE.js for a worked example.
@@ -42,19 +41,7 @@ import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtim
  *   format,defaultModel,models:[{id,name,dimensions?}]}.
  */
 
-// Shared transport defaults — provider only overrides fields that differ.
-// NOTE: runtime (index.js buildTransport) only re-applies `format`; the rest documents the contract.
-// Adding keys here does NOT change PROVIDERS.
+// Shared transport defaults — runtime (index.js buildTransport) applies only `format`.
 export const PROVIDER_DEFAULTS = {
-  baseUrl: "",
   format: "openai",
-  headers: {},
-  auth: { header: "Authorization", scheme: "bearer", source: ["accessToken", "apiKey"] },
-  forceStream: false,
-  urlSuffix: "",
-  quirks: {},
-  passthroughModels: false,
-  retry: DEFAULT_RETRY_CONFIG,
-  timeoutMs: FETCH_CONNECT_TIMEOUT_MS,
-  executor: "default",
 };

@@ -1,10 +1,4 @@
-import {
-  HTTP_STATUS,
-  RETRY_CONFIG,
-  DEFAULT_RETRY_CONFIG,
-  resolveRetryEntry,
-  FETCH_CONNECT_TIMEOUT_MS,
-} from "../config/runtimeConfig.js";
+import { HTTP_STATUS, DEFAULT_RETRY_CONFIG, resolveRetryEntry } from "../config/runtimeConfig.js";
 import { getActiveReliabilityPolicy, resolveRetryForStatus } from "../config/reliabilityPolicy.js";
 import { shouldRefreshCredentials } from "../services/oauthCredentialManager.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";

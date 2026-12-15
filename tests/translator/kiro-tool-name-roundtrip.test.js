@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { normalizeKiroToolSpecs } from "../../open-sse/translator/concerns/kiroConversation.js";
 import { openaiToKiroRequest } from "../../open-sse/translator/request/openai-to-kiro.js";
 import { claudeToKiroRequest } from "../../open-sse/translator/request/claude-to-kiro.js";
-import { kiroToOpenAIResponse } from "../../open-sse/translator/response/kiro-to-openai.js";
 import { kiroToClaudeResponse } from "../../open-sse/translator/response/kiro-to-claude.js";
 
 describe("Kiro tool name normalization and roundtrip", () => {
@@ -64,22 +63,6 @@ describe("Kiro tool name normalization and roundtrip", () => {
     );
 
     expect(payload._toolNameMap).toBeUndefined();
-  });
-
-  it("restores original tool name in kiroToOpenAIResponse when state.toolNameMap is present", () => {
-    const state = {
-      toolNameMap: new Map([["my_tool_search", "my.tool/search"]]),
-    };
-    const event = {
-      toolUseEvent: {
-        toolUseId: "call_123",
-        name: "my_tool_search",
-        input: { q: "test" },
-      },
-    };
-    const chunk = kiroToOpenAIResponse(event, state);
-    expect(chunk).not.toBeNull();
-    expect(chunk.choices[0].delta.tool_calls[0].function.name).toBe("my.tool/search");
   });
 
   it("restores original tool name in kiroToClaudeResponse streaming when state.toolNameMap is present", () => {

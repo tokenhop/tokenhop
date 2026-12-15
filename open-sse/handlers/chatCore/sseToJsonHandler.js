@@ -286,15 +286,6 @@ export async function handleForcedSSEToJson({
     const usage = parsed.usage || {};
     recorder.recordSuccess(usage, summarizeClientResponse(parsed));
 
-    // Re-attach usage explicitly. This handler already HAS the correct usage — it is
-    // the same object written to the usage DB, and for a cached Claude request that DB
-    // row reads cache_read_input_tokens: 11022 — yet the client was observed receiving
-    // no usage field at all (verified 2026-08-04 with a fingerprinted payload matched
-    // on both sides). Whatever drops it between assembly and serialisation, the client
-    // must not be left unable to account for its own token spend: a caller cannot tell
-    // a 90%-cached request from a cheap one without this.
-    if (usage && Object.keys(usage).length > 0) parsed.usage = usage;
-
     // parseSSEToOpenAIResponse yields a Chat Completions body regardless of
     // what the client speaks. Convert it to the client's format (Responses /
     // Claude) so a Responses client does not lose tool_calls and a Claude

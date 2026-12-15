@@ -82,7 +82,6 @@ describe("antigravity computeRetryDelay hook (D3)", () => {
   });
 
   it("buildHeaders matches official stream headers", () => {
-    ag._lastSessionId = "sess-123";
     const h = ag.buildHeaders({ accessToken: "tok" }, true);
     expect(h["User-Agent"]).toBe("antigravity/hub/2.23.0 darwin/arm64");
     expect(h["Content-Type"]).toBe("application/json");

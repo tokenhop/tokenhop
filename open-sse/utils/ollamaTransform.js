@@ -108,7 +108,7 @@ function toOllamaStream(response, model) {
     } catch {
       return;
     }
-    // Mid-stream failure frame (see writeStreamError): surface it, then end the stream.
+    // Mid-stream `{error}` failure frame: surface it, then end the stream.
     if (parsed.error) {
       emit(controller, { error: errorMessage(parsed.error, "Upstream error") });
       done = true;

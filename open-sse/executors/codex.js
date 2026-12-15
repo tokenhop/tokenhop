@@ -335,13 +335,9 @@ export class CodexExecutor extends BaseExecutor {
       "CODEX",
       `execute start | inputItems=${inputLen} | images=${imgCount} | sessionId=${this._currentSessionId || "pending"}`,
     );
-    if (imgCount > 0) {
-      const t0 = Date.now();
-      await this.prefetchImages(args.body);
-      dbg("CODEX", `prefetchImages done | ${Date.now() - t0}ms`);
-    } else {
-      await this.prefetchImages(args.body);
-    }
+    const t0 = Date.now();
+    await this.prefetchImages(args.body);
+    if (imgCount > 0) dbg("CODEX", `prefetchImages done | ${Date.now() - t0}ms`);
 
     // Retry loop for SSE-level overloaded errors (200 OK body contains event: error)
     // Same semantic as the base executor's 503 path: temporarily unavailable.

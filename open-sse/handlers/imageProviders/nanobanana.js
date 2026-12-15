@@ -8,7 +8,6 @@ const SUBMIT_URL = IMG_CFG.baseUrl;
 const POLL_BASE = IMG_CFG.pollUrl;
 
 export default {
-  async: true,
   buildUrl: () => SUBMIT_URL,
   buildHeaders: (creds) => {
     const headers = { "Content-Type": "application/json" };

@@ -44,10 +44,9 @@ export function filterToOpenAIFormat(body, opts = {}) {
         if (block.type === CLAUDE_BLOCK.THINKING || block.type === CLAUDE_BLOCK.REDACTED_THINKING)
           continue;
 
-        // Only keep valid OpenAI content types
+        // Only keep valid OpenAI content types (tool_use blocks are dropped)
         if (VALID_OPENAI_CONTENT_TYPES.includes(block.type)) {
           filteredContent.push(stripBlock(block));
-        } else if (block.type === CLAUDE_BLOCK.TOOL_USE) {
         } else if (block.type === CLAUDE_BLOCK.TOOL_RESULT) {
           // Keep tool_result but clean it
           filteredContent.push(stripBlock(block));
