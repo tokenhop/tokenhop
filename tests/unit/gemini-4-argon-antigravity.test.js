@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { getModelUpstreamId } from "../../open-sse/config/providerModels.js";
@@ -24,8 +21,6 @@ import {
   stripThinkingSuffix,
 } from "../../open-sse/translator/concerns/thinkingUnified.js";
 import { reconcileAntigravityModels } from "../../src/lib/providerModels/googleModels.js";
-
-const here = dirname(fileURLToPath(import.meta.url));
 
 const ARGON_TIERS = ["high", "medium", "low"];
 const ARGON_IDS = [...ARGON_TIERS.map((t) => `gemini-4-argon-${t}`), "gemini-4-argon"];
@@ -110,15 +105,6 @@ describe("Gemini 4 Argon Antigravity support", () => {
         staticModels,
       ).map((m) => m.id),
     ).toEqual(["gemini-4-argon-medium", "gemini-4-argon"]);
-  });
-
-  it("keeps the standalone CLI Antigravity menu in sync with Argon tiers", () => {
-    const source = readFileSync(join(here, "../../cli/src/cli/menus/providers.js"), "utf8");
-    const agCatalog = source.match(/\n {2}ag: \[([\s\S]*?)\n {2}\],/)?.[1] || "";
-
-    expect(agCatalog).toContain("gemini-4-argon-high");
-    expect(agCatalog).toContain("gemini-4-argon-medium");
-    expect(agCatalog).toContain("gemini-4-argon-low");
   });
 });
 

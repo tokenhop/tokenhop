@@ -17,9 +17,10 @@ const DEFAULT_PASSWORD = "123456";
 
 /**
  * Show settings menu (tunnel + RTK + reset password)
+ * @param {number} port - Local server port (shown in the local endpoint)
  * @param {Array<string>} breadcrumb - Breadcrumb path
  */
-async function showSettingsMenu(breadcrumb = []) {
+async function showSettingsMenu(port, breadcrumb = []) {
   await showMenuWithBack({
     title: "⚙️  Settings",
     breadcrumb,
@@ -34,7 +35,7 @@ async function showSettingsMenu(breadcrumb = []) {
           `  Tunnel:   ${COLORS.green}ON${COLORS.reset} ${COLORS.dim}(${tunnel.shortId})${COLORS.reset}`,
         );
       } else {
-        lines.push(`  Endpoint: http://localhost:20128/v1`);
+        lines.push(`  Endpoint: http://localhost:${port}/v1`);
         lines.push(
           `  Tunnel:   ${COLORS.red}OFF${COLORS.reset} ${COLORS.dim}(local only)${COLORS.reset}`,
         );

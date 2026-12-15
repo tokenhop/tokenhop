@@ -81,7 +81,6 @@ That's it! Start coding with FREE AI models.
 ```bash
 tokenhop                   # Start with default settings
 tokenhop --port 8080       # Custom port
-tokenhop --no-browser      # Don't open browser
 tokenhop --help            # Show all options
 ```
 

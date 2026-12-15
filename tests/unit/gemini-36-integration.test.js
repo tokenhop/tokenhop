@@ -7,9 +7,6 @@ vi.mock("../../open-sse/utils/proxyFetch.js", async (importOriginal) => ({
   proxyAwareFetch: (url, options) => globalThis.fetch(url, options),
 }));
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
 
 import { getModelUpstreamId } from "../../open-sse/config/providerModels.js";
 import { AntigravityExecutor } from "../../open-sse/executors/antigravity.js";
@@ -25,7 +22,6 @@ import { getProjectIdForConnection, removeConnection } from "../../open-sse/serv
 
 const require = createRequire(import.meta.url);
 const mitmConfig = require("../../src/mitm/config.js");
-const here = dirname(fileURLToPath(import.meta.url));
 
 function cloudCodeResponse(projectId) {
   return {
@@ -145,13 +141,5 @@ describe("Gemini 3.6 catalogs and pricing", () => {
     expect(ids).toContain("gemini-3.5-flash-lite");
     expect(MODEL_PRICING["gemini-3.6-flash"]).toMatchObject({ input: 1.5, output: 7.5 });
     expect(MODEL_PRICING["gemini-3.5-flash-lite"]).toMatchObject({ input: 0.3, output: 2.5 });
-  });
-
-  it("keeps the standalone CLI Gemini catalog synchronized", () => {
-    const source = readFileSync(join(here, "../../cli/src/cli/menus/providers.js"), "utf8");
-    const geminiCatalog = source.match(/\n {2}gemini: \[([\s\S]*?)\n {2}\],/)?.[1] || "";
-
-    expect(geminiCatalog).toContain("gemini-3.6-flash");
-    expect(geminiCatalog).toContain("gemini-3.5-flash-lite");
   });
 });

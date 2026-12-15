@@ -11,6 +11,8 @@ function parseLauncherArgs(argv) {
     options: {
       port: { type: "string", short: "p" },
       host: { type: "string", short: "H" },
+      // Accepted (and ignored) so existing scripts keep working: the launcher
+      // never opens a browser on its own, only from the menu or tray. Not in --help.
       "no-browser": { type: "boolean", short: "n" },
       log: { type: "boolean", short: "l" },
       tray: { type: "boolean", short: "t" },
