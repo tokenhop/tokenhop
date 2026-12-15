@@ -168,6 +168,18 @@ export async function handleChatCore({
   if (userId != null) keyContext.userId = userId;
   if (grantId != null) keyContext.grantId = grantId; // YAN-369: set from selected credential
   const { provider, model } = modelInfo;
+  // started=true marks the request pending; started=false clears it, with error flagging a failure.
+  const trackPending = (started, error) =>
+    trackPendingRequest(
+      model,
+      provider,
+      connectionId,
+      started,
+      error,
+      keyContext.workspaceId,
+      keyContext.userId,
+      keyContext.apiKeyId,
+    );
   const requestStartTime = Date.now();
   // Stable per-session color so all lines of one CLI conversation share a tag
   const sessionSeed = (() => {
@@ -222,16 +234,7 @@ export async function handleChatCore({
     // raw prompt endpoint. Never send them upstream: the node is configured
     // for the completions API only. 404 (like a disabled model, YAN-661) so a
     // combo advances to its next member instead of failing the whole request.
-    trackPendingRequest(
-      model,
-      provider,
-      connectionId,
-      false,
-      true,
-      keyContext.workspaceId,
-      keyContext.userId,
-      keyContext.apiKeyId,
-    );
+    trackPending(false, true);
     const errResult = createErrorResult(
       HTTP_STATUS.NOT_FOUND,
       "This provider node is configured for the completions API and only serves /v1/completions, /v1/fim/completions and /infill requests",
@@ -411,32 +414,14 @@ export async function handleChatCore({
       translatedBody = { error };
     }
     if (!translatedBody) {
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        true,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      );
+      trackPending(false, true);
       return createErrorResult(
         HTTP_STATUS.BAD_REQUEST,
         `Failed to translate request for ${sourceFormat} → ${targetFormat}`,
       );
     }
     if (translatedBody.error) {
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        true,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      );
+      trackPending(false, true);
       const errResult = createErrorResult(
         HTTP_STATUS.BAD_REQUEST,
         String(translatedBody.error?.message || translatedBody.error),
@@ -599,16 +584,7 @@ export async function handleChatCore({
   if (passthrough && clientTool === "claude") anchorClaudeCache(translatedBody);
 
   const executor = getExecutor(provider);
-  trackPendingRequest(
-    model,
-    provider,
-    connectionId,
-    true,
-    false,
-    keyContext.workspaceId,
-    keyContext.userId,
-    keyContext.apiKeyId,
-  );
+  trackPending(true, false);
   appendRequestLog({ ...keyContext, model, provider, connectionId, status: "PENDING" }).catch(
     () => {},
   );
@@ -623,29 +599,10 @@ export async function handleChatCore({
 
   const streamController = createStreamController({
     onDisconnect: (reason) => {
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        false,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      );
+      trackPending(false, false);
       if (onDisconnect) onDisconnect(reason);
     },
-    onError: () =>
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        false,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      ),
+    onError: () => trackPending(false, false),
     log,
     provider,
     model,
@@ -786,16 +743,7 @@ export async function handleChatCore({
     const result = await execute();
     if (cancellable && attemptSignal.aborted) {
       clearAttemptTimer();
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        true,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      );
+      trackPending(false, true);
       streamController.handleError(abortError());
       return timedOut ? timedOutResult() : abortedResult();
     }
@@ -810,16 +758,7 @@ export async function handleChatCore({
     let error = caughtError;
     if (cancellable && attemptSignal.aborted && error.name !== "AbortError") error = abortError();
     if (timedOut) {
-      trackPendingRequest(
-        model,
-        provider,
-        connectionId,
-        false,
-        true,
-        keyContext.workspaceId,
-        keyContext.userId,
-        keyContext.apiKeyId,
-      );
+      trackPending(false, true);
       appendRequestLog({
         ...keyContext,
         model,
@@ -830,16 +769,7 @@ export async function handleChatCore({
       streamController.handleError(error);
       return timedOutResult();
     }
-    trackPendingRequest(
-      model,
-      provider,
-      connectionId,
-      false,
-      true,
-      keyContext.workspaceId,
-      keyContext.userId,
-      keyContext.apiKeyId,
-    );
+    trackPending(false, true);
     appendRequestLog({
       ...keyContext,
       model,
@@ -984,16 +914,7 @@ export async function handleChatCore({
 
   if (cancellable && attemptSignal.aborted) {
     clearAttemptTimer();
-    trackPendingRequest(
-      model,
-      provider,
-      connectionId,
-      false,
-      true,
-      keyContext.workspaceId,
-      keyContext.userId,
-      keyContext.apiKeyId,
-    );
+    trackPending(false, true);
     streamController.handleError(abortError());
     return timedOut ? timedOutResult() : abortedResult();
   }
@@ -1009,16 +930,7 @@ export async function handleChatCore({
 
   // Provider returned error
   if (!providerResponse.ok) {
-    trackPendingRequest(
-      model,
-      provider,
-      connectionId,
-      false,
-      true,
-      keyContext.workspaceId,
-      keyContext.userId,
-      keyContext.apiKeyId,
-    );
+    trackPending(false, true);
     const { statusCode, message, resetsAtMs } = await parseUpstreamError(
       providerResponse,
       executor,
@@ -1112,17 +1024,7 @@ export async function handleChatCore({
   };
   const appendLog = (extra) =>
     appendRequestLog({ ...keyContext, model, provider, connectionId, ...extra }).catch(() => {});
-  const trackDone = () =>
-    trackPendingRequest(
-      model,
-      provider,
-      connectionId,
-      false,
-      false,
-      keyContext.workspaceId,
-      keyContext.userId,
-      keyContext.apiKeyId,
-    );
+  const trackDone = () => trackPending(false, false);
 
   // Provider forced streaming but client wants JSON
   if (!clientRequestedStreaming && providerRequiresStreaming) {

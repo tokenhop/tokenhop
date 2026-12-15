@@ -16,6 +16,7 @@ import { randomUUID } from "crypto";
 import { ROLE, OPENAI_BLOCK, CLAUDE_BLOCK } from "../schema/index.js";
 import { DEFAULT_MAX_TOKENS } from "../../config/runtimeConfig.js";
 import { parseDataUri, encodeDataUri } from "../concerns/image.js";
+import { safeParseJSON } from "../concerns/json.js";
 
 function flattenText(content) {
   if (content == null) return "";
@@ -97,16 +98,6 @@ function toContentBlocks(content) {
   return [{ type: OPENAI_BLOCK.TEXT, text: String(content) }];
 }
 
-function safeParseJson(s) {
-  if (s == null) return {};
-  if (typeof s !== "string") return s;
-  try {
-    return JSON.parse(s);
-  } catch {
-    return {};
-  }
-}
-
 function convertMessages(messages = []) {
   const out = [];
   const systemTexts = [];
@@ -152,7 +143,7 @@ function convertMessages(messages = []) {
             type: "tool-call",
             toolCallId: tc.id || "",
             toolName: fn.name || "",
-            input: safeParseJson(fn.arguments),
+            input: safeParseJSON(fn.arguments ?? {}, {}),
           });
         }
       }

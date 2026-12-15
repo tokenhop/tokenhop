@@ -3,6 +3,7 @@
  */
 
 import { CLIENT_METADATA } from "../../config/appConstants.js";
+import { getModelsByProviderId } from "../../config/providerModels.js";
 import {
   ANTIGRAVITY_HUB_USER_AGENT,
   ANTIGRAVITY_HUB_VERSION,
@@ -181,30 +182,8 @@ export async function getAntigravityUsage(accessToken, providerSpecificData, pro
     // Parse model quotas only for paid-tier accounts.
     // Free-tier accounts skip this — their only meaningful quota is the weekly limit.
     if (!isFreeTier && data.models) {
-      // Filter only recommended/important models (must match PROVIDER_MODELS ag ids)
-      const importantModels = [
-        "gemini-4-argon-high",
-        "gemini-4-argon-medium",
-        "gemini-4-argon-low",
-        "gemini-3.8-flash-high",
-        "gemini-3.8-flash-medium",
-        "gemini-3.8-flash-low",
-        "gemini-3.7-flash-high",
-        "gemini-3.7-flash-medium",
-        "gemini-3.7-flash-low",
-        "gemini-3.6-flash-high",
-        "gemini-3.6-flash-medium",
-        "gemini-3.6-flash-low",
-        "gemini-3.5-flash-low",
-        "gemini-3.5-flash-extra-low",
-        "gemini-pro-agent",
-        "gemini-3.1-pro-low",
-        "claude-sonnet-4-6",
-        "claude-opus-4-6-thinking",
-        "gpt-oss-120b-medium",
-        // Image generation models
-        "gemini-3.1-flash-image",
-      ];
+      // Show quota only for models the registry lists; upstream also reports internal ones.
+      const registryModelIds = new Set(getModelsByProviderId("antigravity").map((m) => m.id));
 
       for (const [modelKey, info] of Object.entries(data.models)) {
         // Skip models without quota info
@@ -212,8 +191,8 @@ export async function getAntigravityUsage(accessToken, providerSpecificData, pro
           continue;
         }
 
-        // Skip internal models and non-important models
-        if (info.isInternal || !importantModels.includes(modelKey)) {
+        // Skip internal models and models the registry does not list
+        if (info.isInternal || !registryModelIds.has(modelKey)) {
           continue;
         }
 

@@ -20,6 +20,8 @@ export default {
     },
     forceStream: true,
     noAuth: true,
+    // opencode CLI version sent in User-Agent; older versions get a 403 FreeTierError.
+    cliVersion: "1.18.31",
     quirks: {
       forceAutoToolChoiceModels: ["muse-spark-1.3-contributor-free"],
     },

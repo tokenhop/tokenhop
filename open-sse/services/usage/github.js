@@ -10,6 +10,8 @@ import { U, parseResetTime } from "./shared.js";
 const GITHUB_CONFIG = {
   apiVersion: PROVIDER_OAUTH.github?.apiVersion,
   userAgent: PROVIDER_OAUTH.github?.userAgent,
+  editorVersion: PROVIDER_OAUTH.github?.editorVersion,
+  editorPluginVersion: PROVIDER_OAUTH.github?.editorPluginVersion,
 };
 
 /**
@@ -31,8 +33,8 @@ export async function getGitHubUsage(accessToken, providerSpecificData, proxyOpt
           Accept: "application/json",
           "X-GitHub-Api-Version": GITHUB_CONFIG.apiVersion,
           "User-Agent": GITHUB_CONFIG.userAgent,
-          "Editor-Version": "vscode/1.100.0",
-          "Editor-Plugin-Version": "copilot-chat/0.26.7",
+          "Editor-Version": GITHUB_CONFIG.editorVersion,
+          "Editor-Plugin-Version": GITHUB_CONFIG.editorPluginVersion,
         },
       },
       proxyOptions,

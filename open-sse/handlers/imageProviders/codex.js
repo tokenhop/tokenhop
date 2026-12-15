@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { nowSec } from "./_base.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { CODEX_CLI_VERSION } from "../../config/appConstants.js";
+import { decodeJwtPayload } from "../../utils/jwt.js";
 
 const CODEX_RESPONSES_URL = PROVIDERS["codex"].baseUrl;
 const CODEX_USER_AGENT = `codex_cli_rs/${CODEX_CLI_VERSION}`;
@@ -19,16 +20,7 @@ const CODEX_TOOL_IMAGE_MODELS = new Set([
 ]);
 
 function decodeAccountId(idToken) {
-  try {
-    const parts = String(idToken || "").split(".");
-    if (parts.length !== 3) return null;
-    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const pad = (4 - (b64.length % 4)) % 4;
-    const payload = JSON.parse(Buffer.from(b64 + "=".repeat(pad), "base64").toString("utf8"));
-    return payload?.["https://api.openai.com/auth"]?.chatgpt_account_id || null;
-  } catch {
-    return null;
-  }
+  return decodeJwtPayload(idToken)?.["https://api.openai.com/auth"]?.chatgpt_account_id || null;
 }
 
 function stripImageSuffix(model) {

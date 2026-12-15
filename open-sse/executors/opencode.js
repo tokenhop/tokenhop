@@ -5,7 +5,8 @@ import { MEMORY_CONFIG } from "../config/runtimeConfig.js";
 import { getThinkingLevels } from "../providers/thinkingLevels.js";
 import { injectReasoningContent } from "../utils/reasoningContentInjector.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
-import { isMuseSparkModel } from "../providers/models/helpers.js";
+import { getModelTargetFormat, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
+import { FORMATS } from "../translator/formats.js";
 import { ANTHROPIC_API_VERSION } from "../providers/shared.js";
 import { normalizeResponsesInput } from "../translator/formats/responsesApi.js";
 import {
@@ -13,7 +14,7 @@ import {
   sanitizeResponsesItems,
 } from "../translator/concerns/opencodeResponses.js";
 
-const OPENCODE_UA = "opencode/1.18.31";
+const OPENCODE_UA = `opencode/${PROVIDERS.opencode.cliVersion}`;
 // Public catalog/chat auth the Zen endpoint answers without a key; shared with
 // the live model resolver and the connection test.
 export const OPENCODE_PUBLIC_HEADERS = {
@@ -97,13 +98,6 @@ function hasValidOpencodeVersion(ua) {
   const minor = parseInt(m[2], 10);
   return major > 1 || (major === 1 && minor >= 17);
 }
-// Models served by /zen/v1/responses; every other model stays on /chat/completions.
-const RESPONSES_MODELS = new Set([
-  "muse-spark-1.2-contributor-free",
-  "muse-spark-1.3-contributor-free",
-]);
-const MESSAGES_MODELS = new Set(["union-alpha"]);
-
 let lastTimestamp = 0;
 let counter = 0;
 
@@ -321,13 +315,15 @@ function baseModelId(model) {
     .trim();
 }
 
+const OPENCODE_ALIAS = PROVIDER_ID_TO_ALIAS.opencode;
+
+// The registry targetFormat picks the endpoint: /zen/v1/responses, /messages, else /chat/completions.
 function isResponsesModel(model) {
-  const base = baseModelId(model);
-  return RESPONSES_MODELS.has(base) || isMuseSparkModel(base);
+  return getModelTargetFormat(OPENCODE_ALIAS, model) === FORMATS.OPENAI_RESPONSES;
 }
 
 function isMessagesModel(model) {
-  return MESSAGES_MODELS.has(baseModelId(model));
+  return getModelTargetFormat(OPENCODE_ALIAS, model) === FORMATS.CLAUDE;
 }
 
 function resolveOpencodeSession(body, credentials, providerSessionId, clientTool) {
