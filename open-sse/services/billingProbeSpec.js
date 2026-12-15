@@ -7,7 +7,6 @@
 // provider (reasoning models burn hidden tokens and reject tiny max_tokens).
 // No model list in the registry (live-catalog providers) and no pricing entry
 // are explicit exclusions — never "first model" fallbacks.
-import { PROVIDER_MODELS } from "../providers/index.js";
 import { getPricingForModel } from "../providers/pricing.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { BILLING_PROBE_CONFIG } from "../config/errorConfig.js";

@@ -1,10 +1,10 @@
-const { exec, spawn, execSync } = require("child_process");
+const { spawn, execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { log, err } = require("../logger");
 const { TOOL_HOSTS } = require("../../shared/constants/mitmToolHosts.js");
-const { runElevatedPowerShell, isAdmin } = require("../winElevated.js");
+const { runElevatedPowerShell } = require("../winElevated.js");
 const { ACTIVE, BRAND, LEGACY } = require("../../shared/brand/index.cjs");
 
 /**
@@ -135,14 +135,6 @@ async function writeHostsFile(content, sudoPassword) {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-}
-
-/**
- * Trim trailing blank lines/whitespace, ensure file ends with exactly one newline.
- */
-function normalizeHostsContent(content) {
-  const eol = IS_WIN ? "\r\n" : "\n";
-  return content.replace(/[\r\n\s]+$/g, "") + eol;
 }
 
 /**

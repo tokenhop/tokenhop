@@ -18,7 +18,7 @@ export async function POST(request) {
     });
 
     return NextResponse.json({ success: true, locale: normalized });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to set locale" }, { status: 500 });
   }
 }

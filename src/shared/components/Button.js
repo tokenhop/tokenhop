@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/shared/utils/cn";
-import { BUTTON_SIZES, BUTTON_VARIANTS, buttonClasses } from "./formPrimitives";
+import { buttonClasses } from "./formPrimitives";
 
 const isExternalHref = (href) => /^(https?:|mailto:|tel:|#)/.test(href);
 

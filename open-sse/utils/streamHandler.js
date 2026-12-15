@@ -260,7 +260,7 @@ export function createDisconnectAwareStream(
           } else {
             controller.error(error);
           }
-        } catch (e) {
+        } catch {
           /* already closed or cancelled */
         }
       }

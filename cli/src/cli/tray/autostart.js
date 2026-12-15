@@ -109,7 +109,7 @@ function enableAutoStart(cliPath, { port, host } = {}) {
     if (platform === "darwin") return enableMacOS(cliPath, { port, host });
     if (platform === "win32") return enableWindows(cliPath, { port, host });
     if (platform === "linux") return enableLinux(cliPath, { port, host });
-  } catch (err) {
+  } catch {
     // Silent fail — autostart is optional
   }
   return false;
@@ -125,7 +125,7 @@ function disableAutoStart() {
     if (platform === "darwin") return ENTRY_NAMES.every(({ label }) => disableMacOS(label));
     if (platform === "win32") return ENTRY_NAMES.every(({ vbs }) => disableWindows(vbs));
     if (platform === "linux") return ENTRY_NAMES.every(({ desktop }) => disableLinux(desktop));
-  } catch (err) {}
+  } catch {}
   return false;
 }
 
@@ -163,7 +163,7 @@ function isAutoStartEnabled() {
       }
       return ENTRY_NAMES.some(({ desktop }) => fs.existsSync(desktopPathFor(desktop)));
     }
-  } catch (e) {}
+  } catch {}
   return false;
 }
 
@@ -190,7 +190,7 @@ function isLoadedMacOS(label) {
   try {
     execSync(`launchctl list ${label}`, { stdio: ["ignore", "ignore", "ignore"], timeout: 3000 });
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -218,7 +218,7 @@ function isAgentSelfMacOS(label) {
     });
     const match = output.match(/"PID"\s*=\s*(\d+)/);
     return !!(match && parseInt(match[1], 10) === process.pid);
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -301,10 +301,10 @@ function enableMacOS(cliPath, { port, host } = {}) {
   // replacing an existing plist.
   try {
     execSync(`launchctl unload "${plistPath}"`, { stdio: "ignore" });
-  } catch (e) {}
+  } catch {}
   try {
     execSync(`launchctl load -w "${plistPath}"`, { stdio: "ignore" });
-  } catch (e) {
+  } catch {
     // Even if load fails, the plist is on disk and will be picked up at next
     // login; report success based on the file write.
   }
@@ -325,7 +325,7 @@ function disableMacOS(label) {
       if (fs.existsSync(plistPath))
         execSync(`launchctl unload "${plistPath}"`, { stdio: "ignore" });
       else if (isLoadedMacOS(label)) execSync(`launchctl remove ${label}`, { stdio: "ignore" });
-    } catch (e) {}
+    } catch {}
   }
 
   removeFile(plistPath);
@@ -388,7 +388,7 @@ function enableLinux(cliPath, { port, host } = {}) {
   if (!fs.existsSync(autostartDir)) {
     try {
       fs.mkdirSync(autostartDir, { recursive: true });
-    } catch (e) {
+    } catch {
       return false;
     }
   }

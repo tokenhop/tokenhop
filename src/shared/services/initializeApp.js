@@ -14,9 +14,6 @@ import { runShutdownFlushers } from "@/lib/db/shutdownFlushers.js";
 import {
   enableTunnel,
   enableTailscale,
-  isTunnelManuallyDisabled,
-  isTunnelReconnecting,
-  isTailscaleReconnecting,
   getTunnelService,
   getTailscaleService,
   setTunnelUnexpectedExitCallback,

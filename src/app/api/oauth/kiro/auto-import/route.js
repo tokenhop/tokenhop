@@ -16,7 +16,7 @@ export async function GET() {
     let files;
     try {
       files = await readdir(cachePath);
-    } catch (error) {
+    } catch {
       return NextResponse.json({
         found: false,
         error: "AWS SSO cache not found. Please login to Kiro IDE first.",
@@ -38,7 +38,7 @@ export async function GET() {
           foundFile = kiroTokenFile;
           tokenData = data;
         }
-      } catch (error) {
+      } catch {
         // Continue to search other files
       }
     }
@@ -56,7 +56,7 @@ export async function GET() {
             tokenData = data;
             break;
           }
-        } catch (error) {}
+        } catch {}
       }
     }
 
@@ -83,7 +83,7 @@ export async function GET() {
           clientId = clientData.clientId;
           clientSecret = clientData.clientSecret;
         }
-      } catch (error) {
+      } catch {
         // Client registration file not found - continue without it
       }
     }
@@ -115,7 +115,7 @@ export async function GET() {
           );
           break;
         }
-      } catch (error) {}
+      } catch {}
     }
 
     return NextResponse.json({

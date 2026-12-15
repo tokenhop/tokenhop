@@ -59,7 +59,7 @@ const readConfig = async () => {
     const configPath = getConfigPath();
     const content = await fs.readFile(configPath, "utf-8");
     return parseTOML(content);
-  } catch (error) {
+  } catch {
     return { providers: {} };
   }
 };

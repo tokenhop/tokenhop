@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const { exec } = require("child_process");
 const { execWithPassword, isSudoAvailable } = require("../dns/dnsConfig.js");
 const { runElevatedPowerShell, quotePs } = require("../winElevated.js");
-const { log, err } = require("../logger");
+const { log } = require("../logger");
 const { ACTIVE, BRAND, LEGACY } = require("../../shared/brand/index.cjs");
 
 const IS_WIN = process.platform === "win32";
@@ -309,7 +309,7 @@ async function uninstallCertMac(sudoPassword, certPath) {
   try {
     await execWithPassword(macUninstallCommand(fingerprint), sudoPassword);
     log("🔐 Cert: ✅ uninstalled from system keychain");
-  } catch (err) {
+  } catch {
     throw new Error("Failed to uninstall certificate");
   }
 }
@@ -367,7 +367,7 @@ async function uninstallCertLinux(sudoPassword) {
   try {
     await execWithPassword(linuxUninstallCommand(config), sudoPassword);
     log("🔐 Cert: ✅ uninstalled from Linux trust store and user browser databases");
-  } catch (error) {
+  } catch {
     throw new Error("Failed to uninstall certificate");
   }
 }

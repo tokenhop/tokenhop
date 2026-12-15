@@ -254,7 +254,7 @@ describe("PR #1175 - integration with compressMessages", () => {
     // Pathological: every line is something buildOutput keeps verbatim
     const text = "npm ERR! error line 1\nnpm ERR! error line 2\nnpm ERR! error line 3\n".repeat(20);
     const body = buildBody(text);
-    const stats = compressMessages(body, true);
+    compressMessages(body, true);
     // either no hit (grew) or hit and shrunk
     const after = body.messages[0].content[0].content;
     expect(after.length).toBeLessThanOrEqual(text.length);

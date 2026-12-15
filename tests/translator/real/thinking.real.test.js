@@ -115,7 +115,6 @@ describe.skipIf(!RUN_REAL).concurrent("REAL thinking normalization", () => {
 function targetProviders() {
   try {
     const Database = require("better-sqlite3");
-    const os = require("os");
     const path = require("path");
     const dbPath = process.env.DATA_DIR
       ? path.join(process.env.DATA_DIR, "db", "data.sqlite")

@@ -154,7 +154,7 @@ export async function DELETE(request, { params }) {
     const { id } = await params;
     const loaded = await load(id);
     if (loaded instanceof Response) return loaded;
-    const { scope, row: node } = loaded;
+    const { scope } = loaded;
 
     if (scope) {
       await deleteNode(scope.ctx, id); // node + its connections, one transaction

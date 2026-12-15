@@ -28,7 +28,6 @@ import {
   resolveLoginUser,
   MIN_PASSWORD_LENGTH,
   DEFAULT_PASSWORD,
-  DUMMY_HASH,
 } from "@/lib/auth/userPassword";
 import {
   setPasswordChangeCookie,
