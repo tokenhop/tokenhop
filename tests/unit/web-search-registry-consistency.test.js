@@ -19,7 +19,9 @@ describe("web search registry consistency", () => {
   it("every webSearch provider has a dedicated searchConfig or a chat-search handler", () => {
     const unhandled = entries
       .filter(([, media]) => media.serviceKinds?.includes("webSearch"))
-      .filter(([id, media]) => !media.searchConfig && !(media.searchViaChat && CHAT_SEARCH_CONFIG[id]))
+      .filter(
+        ([id, media]) => !media.searchConfig && !(media.searchViaChat && CHAT_SEARCH_CONFIG[id]),
+      )
       .map(([id]) => id);
     expect(unhandled).toEqual([]);
   });
