@@ -20,14 +20,12 @@ export default {
     color: "#ffffffff",
     textIcon: "TT",
     website: "https://github.com/remsky/Kokoro-FastAPI",
-  },
-  category: "apikey",
-  sharing: "shareable",
-  auth: {
-    apiKey: {
+    notice: {
       text: "Set providerSpecificData.baseUrl to the server root, e.g. http://host:8080 — /v1/audio/speech is appended. The API key is not checked by local servers; any value works.",
     },
   },
+  category: "apikey",
+  sharing: "shareable",
   // Voice is selected as "<model>/<voice>", the same convention the OpenAI TTS
   // adapter uses, so existing clients need no special casing.
   models: [

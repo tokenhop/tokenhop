@@ -38,11 +38,7 @@ export default {
     color: "#ffffffff",
     textIcon: "SE",
     website: "https://github.com/ggml-org/llama.cpp",
-  },
-  category: "apikey",
-  sharing: "shareable",
-  auth: {
-    apiKey: {
+    notice: {
       // Note the /v1: the adapter appends "/embeddings" to whatever it is given,
       // so a bare http://host:8080 resolves to http://host:8080/embeddings and
       // misses the OpenAI route entirely. Give it the OpenAI base, the same value
@@ -50,6 +46,8 @@ export default {
       text: "Set providerSpecificData.baseUrl to the OpenAI base URL, e.g. http://host:8080/v1 — /embeddings is appended. The API key is not checked by local servers; any value works.",
     },
   },
+  category: "apikey",
+  sharing: "shareable",
   // A self-hosted server serves whatever model it was started with, so the id
   // here is a placeholder for the UI: the request passes `model` straight
   // through, and llama-server ignores an unknown value rather than rejecting it.
