@@ -204,14 +204,9 @@ module.exports = {
   configure,
   setSelectedWorkspace,
   makeRequest,
-  getDataDir,
 
   // Providers
   getProviders: providers.getProviders,
-  getProviderById: providers.getProviderById,
-  testProvider: providers.testProvider,
-  deleteProvider: providers.deleteProvider,
-  getProviderModels: providers.getProviderModels,
 
   // Connection aliases
   testConnection: providers.testProvider,
@@ -248,5 +243,4 @@ module.exports = {
   createProviderNode: providers.createProviderNode,
   updateProviderNode: providers.updateProviderNode,
   deleteProviderNode: providers.deleteProviderNode,
-  validateProviderNode: providers.validateProviderNode,
 };

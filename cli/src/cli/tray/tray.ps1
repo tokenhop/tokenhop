@@ -93,12 +93,6 @@ function Update-MenuItem($index, $title, $enabled) {
   }
 }
 
-function Set-Tooltip($text) {
-  # NotifyIcon.Text max 63 chars
-  if ($text.Length -gt 63) { $text = $text.Substring(0, 63) }
-  $script:notifyIcon.Text = $text
-}
-
 # Background reader thread polls stdin via timer on UI thread
 $script:timer = New-Object System.Windows.Forms.Timer
 $script:timer.Interval = 100
@@ -111,8 +105,6 @@ $script:timer.Add_Tick({
       switch ($cmd.action) {
         "add-item"    { Add-MenuItem $cmd.index $cmd.title $cmd.enabled }
         "update-item" { Update-MenuItem $cmd.index $cmd.title $cmd.enabled }
-        "set-tooltip" { Set-Tooltip $cmd.text }
-        "ready"       { Write-Event @{ type = "ready" } }
         "kill"        {
           $script:notifyIcon.Visible = $false
           $script:notifyIcon.Dispose()

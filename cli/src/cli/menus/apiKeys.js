@@ -1,7 +1,7 @@
 const api = require("../api/client");
 const workspace = require("../api/workspaceSelection");
 const { prompt, confirm, pause } = require("../utils/input");
-const { clearScreen, showStatus, showHeader } = require("../utils/display");
+const { clearScreen, showStatus } = require("../utils/display");
 const { maskKey, formatDate } = require("../utils/format");
 const { showMenuWithBack } = require("../utils/menuHelper");
 const { copyToClipboard } = require("../utils/clipboard");

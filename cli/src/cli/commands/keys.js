@@ -24,11 +24,10 @@ Options: -p, --port <port>  Server port (default 20128); -h, --help
 Multi-user key storage also requires TOKENHOP_MULTI_USER=on.
 `;
 
+// Like run_.describeError, but 401/403 pass the server's own message through.
 function describe(res, port) {
-  if (res.code === "target_not_member") return run_.describeError(res, port);
-  if (res.statusCode === 404 && !res.code)
-    return "multi-user is not enabled on this server (TOKENHOP_MULTI_USER=on)";
-  if (/^Network error/.test(res.error || "")) return run_.describeError(res, port);
+  if (res.code === "target_not_member" || (res.statusCode !== 401 && res.statusCode !== 403))
+    return run_.describeError(res, port);
   const message = typeof res.error === "string" ? res.error : res.error?.message;
   return message || "Request failed";
 }

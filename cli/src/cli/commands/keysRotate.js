@@ -14,6 +14,7 @@ const { requireShared } = require("../utils/requireShared");
 const api = require("../api/client");
 const input = require("../utils/input");
 const { describeError: describeNetworkError } = require("./_runApi");
+const { parsePort } = require("../utils/args");
 
 const { ACTIVE } = requireShared("brand");
 
@@ -47,12 +48,8 @@ function parseArgs(argv) {
       opts.workspace = take(i, a);
       i++;
     } else if (a === "--port" || a === "-p") {
-      const raw = take(i, a);
+      opts.port = parsePort(take(i, a));
       i++;
-      if (!/^\d{1,5}$/.test(raw) || Number(raw) < 1 || Number(raw) > 65535) {
-        throw new Error(`Invalid port: ${raw}`);
-      }
-      opts.port = Number(raw);
     } else if (a === "--yes" || a === "-y") opts.yes = true;
     else if (a === "-h" || a === "--help") opts.help = true;
     else throw new Error(`Unknown option: ${a}`);

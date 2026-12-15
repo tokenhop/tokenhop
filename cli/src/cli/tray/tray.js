@@ -6,7 +6,6 @@ const { requireShared } = require("../utils/requireShared");
 const { ACTIVE } = requireShared("brand");
 
 let trayInstance = null;
-let isWinTray = false;
 
 /**
  * Icon file for this platform and the active brand. macOS gets the mono
@@ -146,7 +145,6 @@ function initWindowsTray(options) {
       },
     });
 
-    isWinTray = true;
     return trayInstance;
   } catch (err) {
     return null;
@@ -154,44 +152,23 @@ function initWindowsTray(options) {
 }
 
 /**
- * macOS/Linux tray via systray binary
- *
- * Prefers `systray2` (active fork of `systray`, ships newer
- * getlantern/systray-portable binaries that work on macOS 14+ and Apple
- * Silicon under Rosetta). Falls back to legacy `systray@1.0.5` if systray2
- * is not available, though that binary's Mach-O headers are rejected by
- * modern dyld and the icon will not appear.
+ * macOS/Linux tray via the `systray2` binary (ensureTrayRuntime installs it in
+ * the runtime dir and evicts the legacy `systray` package, whose binary modern
+ * macOS rejects).
  */
 function resolveSystray() {
-  let runtimeDir = null;
   try {
     const { getRuntimeNodeModules } = require("../../../hooks/sqliteRuntime");
-    runtimeDir = getRuntimeNodeModules();
+    return require(path.join(getRuntimeNodeModules(), "systray2")).default;
   } catch (e) {}
-
-  // 1) systray2 in runtime dir (where ensureTrayRuntime installs it)
-  if (runtimeDir) {
-    try {
-      return { mod: require(path.join(runtimeDir, "systray2")).default, isV2: true };
-    } catch (e) {}
-  }
-  // 2) systray2 resolvable from the package's own node_modules / NODE_PATH
+  // systray2 resolvable from the package's own node_modules / NODE_PATH
   try {
-    return { mod: require("systray2").default, isV2: true };
+    return require("systray2").default;
   } catch (e) {}
-  // 3) Legacy systray fallback (unlikely to render on modern macOS)
-  try {
-    return { mod: require("systray").default, isV2: false };
-  } catch (e) {}
-  if (runtimeDir) {
-    try {
-      return { mod: require(path.join(runtimeDir, "systray")).default, isV2: false };
-    } catch (e) {}
-  }
   return null;
 }
 
-function chmodTrayBin(pkgName) {
+function chmodTrayBin() {
   // systray2's npm tarball occasionally lands without +x on the bundled Go
   // binary (observed on macOS). spawn() then fails with EACCES. Best-effort
   // chmod on every init avoids a hard-to-diagnose silent tray failure.
@@ -199,8 +176,8 @@ function chmodTrayBin(pkgName) {
     const { getRuntimeNodeModules } = require("../../../hooks/sqliteRuntime");
     const binName = process.platform === "darwin" ? "tray_darwin_release" : "tray_linux_release";
     const candidates = [
-      path.join(getRuntimeNodeModules(), pkgName, "traybin", binName),
-      path.join(__dirname, "..", "..", "..", "node_modules", pkgName, "traybin", binName),
+      path.join(getRuntimeNodeModules(), "systray2", "traybin", binName),
+      path.join(__dirname, "..", "..", "..", "node_modules", "systray2", "traybin", binName),
     ];
     for (const p of candidates) {
       if (fs.existsSync(p)) fs.chmodSync(p, 0o755);
@@ -211,11 +188,10 @@ function chmodTrayBin(pkgName) {
 function initUnixTray(options) {
   const { port } = options;
   try {
-    const resolved = resolveSystray();
-    if (!resolved) return null;
-    const { mod: SysTray, isV2 } = resolved;
+    const SysTray = resolveSystray();
+    if (!SysTray) return null;
 
-    chmodTrayBin(isV2 ? "systray2" : "systray");
+    chmodTrayBin();
 
     const autostartEnabled = getAutostartEnabled();
     const items = buildMenuItems(port, autostartEnabled);
@@ -234,7 +210,6 @@ function initUnixTray(options) {
     };
 
     trayInstance = new SysTray({ menu, debug: false, copyDir: true });
-    isWinTray = false;
 
     trayInstance.onClick((action) => {
       handleClick(action.seq_id, options, (newEnabled) => {
@@ -250,19 +225,13 @@ function initUnixTray(options) {
       });
     });
 
-    if (isV2) {
-      // systray2 exposes a ready() promise instead of onReady/onError. Surface
-      // failures (binary crash, EACCES, etc.) so users can see why the icon
-      // didn't appear instead of getting a misleading "running in tray" log.
-      trayInstance.ready().catch((err) => {
-        process.stderr.write(
-          `[${ACTIVE.slug}] tray failed to start: ${err && err.message ? err.message : err}\n`,
-        );
-      });
-    } else {
-      trayInstance.onReady(() => {});
-      trayInstance.onError(() => {});
-    }
+    // ready() rejects when the binary fails (crash, EACCES, …): say why the icon
+    // didn't appear instead of leaving a misleading "running in tray" log.
+    trayInstance.ready().catch((err) => {
+      process.stderr.write(
+        `[${ACTIVE.slug}] tray failed to start: ${err && err.message ? err.message : err}\n`,
+      );
+    });
 
     return trayInstance;
   } catch (err) {
@@ -272,92 +241,19 @@ function initUnixTray(options) {
 }
 
 /**
- * Kill tray, wait Go binary fully exit (returns Promise).
- * Critical for hide-to-tray: macOS must release NSStatusItem before bgProcess
- * spawns a new tray, otherwise the new icon silently fails to register.
+ * Remove the tray icon. Callers exit the process right after, so this does not
+ * wait: systray2's kill(false) sends {type:"exit"} so the Go binary calls
+ * systray.Quit() and releases its NSStatusItem (SIGKILL leaves a ghost macOS
+ * menubar icon), without exiting node itself. The Windows tray's kill() sends
+ * the PowerShell script its own kill command.
  */
 function killTray() {
   const instance = trayInstance;
-  const wasWin = isWinTray;
   trayInstance = null;
-  if (!instance) return Promise.resolve();
-
-  if (wasWin) {
-    try {
-      instance.kill();
-    } catch (e) {}
-    return Promise.resolve();
-  }
-
-  // Unix: get the Go tray child process handle.
-  let proc = null;
+  if (!instance) return;
   try {
-    proc =
-      instance._process || (typeof instance.process === "function" ? instance.process() : null);
+    Promise.resolve(instance.kill(false)).catch(() => {});
   } catch (e) {}
-
-  // Graceful shutdown: send {type:"exit"} via IPC so the Go binary can call
-  // systray.Quit() and release NSStatusItem. SIGKILL leaves a ghost icon on
-  // the macOS menubar until logout, causing duplicate icons after re-spawn.
-  const gracefulQuit = () => {
-    try {
-      instance.kill(true);
-    } catch (e) {}
-  };
-  const closeIpc = () => {
-    try {
-      instance.kill(false);
-    } catch (e) {}
-  };
-
-  if (!proc || !proc.pid) {
-    gracefulQuit();
-    closeIpc();
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      closeIpc();
-      resolve();
-    };
-
-    proc.once("exit", finish);
-    gracefulQuit();
-
-    // Escalate: SIGTERM after 800ms, SIGKILL after 1600ms if still alive.
-    setTimeout(() => {
-      try {
-        process.kill(proc.pid, 0);
-        proc.kill("SIGTERM");
-      } catch (e) {}
-    }, 800);
-    setTimeout(() => {
-      try {
-        process.kill(proc.pid, 0);
-        proc.kill("SIGKILL");
-      } catch (e) {}
-    }, 1600);
-
-    // Fallback poll in case "exit" never fires (detached child, pipe closed)
-    const deadline = Date.now() + 3000;
-    const poll = setInterval(() => {
-      try {
-        process.kill(proc.pid, 0);
-      } catch {
-        clearInterval(poll);
-        finish();
-        return;
-      }
-      if (Date.now() > deadline) {
-        clearInterval(poll);
-        finish();
-      }
-    }, 50);
-  });
 }
 
 /**

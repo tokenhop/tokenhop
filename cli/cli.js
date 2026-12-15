@@ -45,70 +45,27 @@ const { requireShared } = require("./src/cli/utils/requireShared");
 const { ACTIVE } = requireShared("brand");
 const args = process.argv.slice(2);
 
-// Subcommands (`xai video …`) run against an already-running gateway
-// and bypass the launcher flow (no runtime self-heal, no server spawn).
-if (args[0] === "xai" && args[1] === "video") {
-  const { run } = require("./src/cli/commands/xaiVideo");
-  run(args.slice(2))
-    .then((code) => process.exit(code))
-    .catch((err) => {
-      console.error(`❌ ${err?.message || err}`);
-      process.exit(1);
-    });
-  return;
-}
-
-// `auth setup-token` mints a one-time owner setup token from the running server.
-if (args[0] === "auth" && args[1] === "setup-token") {
-  const { run } = require("./src/cli/commands/authSetupToken");
-  run(args.slice(2))
-    .then((code) => process.exit(code))
-    .catch((err) => {
-      console.error(`❌ ${err?.message || err}`);
-      process.exit(1);
-    });
-  return;
-}
-
-// `keys rotate` rotates the instance master key / a workspace key on the
-// running server (owner only, YAN-365). Early dispatch: no self-heal, no spawn.
-if (args[0] === "keys" && args[1] === "rotate") {
-  const { run } = require("./src/cli/commands/keysRotate");
-  run(args.slice(2))
-    .then((code) => process.exit(code))
-    .catch((err) => {
-      console.error(`❌ ${err?.message || err}`);
-      process.exit(1);
-    });
-  return;
-}
-
-// YAN-377 lifecycle commands: early dispatch against the running server.
-const lifecycle = (() => {
+// Subcommands bypass the launcher flow: no runtime self-heal, no server spawn.
+// Most talk to an already-running gateway; `data migrate` must run before the
+// self-heal below writes into the legacy data dir.
+const subcommand = (() => {
   const [group, sub] = args;
-  if (group === "users") return () => require("./src/cli/commands/users").runUsers(args.slice(1));
-  if (group === "workspaces") return () => require("./src/cli/commands/users").runWorkspaces(args.slice(1));
-  if (group === "grants") return () => require("./src/cli/commands/grants").run(args.slice(1));
-  if (group === "keys" && sub !== "rotate") return () => require("./src/cli/commands/keys").run(args.slice(1));
-  if (group === "auth" && sub === "reset-mode") return () => require("./src/cli/commands/authResetMode").run(args.slice(2));
+  const cmd = (file) => require(`./src/cli/commands/${file}`);
+  if (group === "xai" && sub === "video") return () => cmd("xaiVideo").run(args.slice(2));
+  if (group === "auth" && sub === "setup-token") return () => cmd("authSetupToken").run(args.slice(2));
+  if (group === "auth" && sub === "reset-mode") return () => cmd("authResetMode").run(args.slice(2));
+  // `keys rotate` rotates the instance master key / a workspace key (owner only, YAN-365).
+  if (group === "keys" && sub === "rotate") return () => cmd("keysRotate").run(args.slice(2));
+  // YAN-377 lifecycle commands.
+  if (group === "keys") return () => cmd("keys").run(args.slice(1));
+  if (group === "users") return () => cmd("users").runUsers(args.slice(1));
+  if (group === "workspaces") return () => cmd("users").runWorkspaces(args.slice(1));
+  if (group === "grants") return () => cmd("grants").run(args.slice(1));
+  if (group === "data") return () => cmd("dataMigrate").run(args.slice(1));
   return null;
 })();
-if (lifecycle) {
-  lifecycle()
-    .then((code) => process.exit(code))
-    .catch((err) => {
-      console.error(`❌ ${err?.message || err}`);
-      process.exit(1);
-    });
-  return;
-}
-
-// `data migrate` moves the legacy data dir; it must run before the self-heal
-// below writes into it. Offered only under the tokenhop brand.
-const dataMigrate = require("./src/cli/commands/dataMigrate");
-if (args[0] === "data") {
-  dataMigrate
-    .run(args.slice(1))
+if (subcommand) {
+  subcommand()
     .then((code) => process.exit(code))
     .catch((err) => {
       console.error(`❌ ${err?.message || err}`);
@@ -201,7 +158,7 @@ Commands:
   auth reset-mode password [--port <port>]
                       Restore password login on the running server (owner only)
                       (see: ${APP_NAME} auth reset-mode --help)${
-  dataMigrate.AVAILABLE
+  require("./src/cli/commands/dataMigrate").AVAILABLE
     ? `
   data migrate [--dry-run]
                       Move the legacy data dir to the new one (stop the server first)`
@@ -534,26 +491,19 @@ function startServer() {
     console.error("Error:", err.message);
   });
 
-  // Handle all exit scenarios
-  process.on("SIGINT", () => {
-    if (isShuttingDown) return;
+  // Every exit path: stop the children, then exit once they have been signalled.
+  function shutdown(message) {
     isShuttingDown = true;
-    console.log("\nExiting...");
+    if (message) console.log(message);
     cleanup();
     setTimeout(() => process.exit(0), 100);
-  });
-  process.on("SIGTERM", () => {
-    if (isShuttingDown) return;
-    isShuttingDown = true;
-    cleanup();
-    setTimeout(() => process.exit(0), 100);
-  });
-  process.on("SIGHUP", () => {
-    if (isShuttingDown) return;
-    isShuttingDown = true;
-    cleanup();
-    setTimeout(() => process.exit(0), 100);
-  });
+  }
+  const onSignal = (message) => () => {
+    if (!isShuttingDown) shutdown(message);
+  };
+  process.on("SIGINT", onSignal("\nExiting..."));
+  process.on("SIGTERM", onSignal());
+  process.on("SIGHUP", onSignal());
 
   // Initialize tray icon (runs alongside TUI)
   const initTrayIcon = () => {
@@ -562,12 +512,7 @@ function startServer() {
       initTray({
         port,
         host,
-        onQuit: () => {
-          isShuttingDown = true;
-          console.log("\n👋 Shutting down from tray...");
-          cleanup();
-          setTimeout(() => process.exit(0), 100);
-        },
+        onQuit: () => shutdown("\n👋 Shutting down from tray..."),
         onOpenDashboard: () => openBrowser(url)
       });
     } catch (err) {
@@ -666,10 +611,7 @@ function startServer() {
           cleanup();
           process.exit(0);
         } else if (choice === "exit") {
-          isShuttingDown = true;
-          console.log("\nExiting...");
-          cleanup();
-          setTimeout(() => process.exit(0), 100);
+          shutdown("\nExiting...");
           return;
         }
       }

@@ -315,24 +315,10 @@ function buildCliPackage() {
     console.log("⏭️  No public folder found\n");
   }
 
-  // Step 6: Copy vendor-chunks (required for production)
-  console.log("6️⃣  Copying vendor-chunks...");
-  const vendorChunksSrc = path.join(appDir, ".next", "server", "vendor-chunks");
-  const vendorChunksSrcResolved = path.join(buildDistDir, "server", "vendor-chunks");
-  const vendorChunksDest = path.join(cliAppDir, buildDistDirName, "server", "vendor-chunks");
-  if (fs.existsSync(vendorChunksSrcResolved) || fs.existsSync(vendorChunksSrc)) {
-    copyRecursive(
-      fs.existsSync(vendorChunksSrcResolved) ? vendorChunksSrcResolved : vendorChunksSrc,
-      vendorChunksDest,
-    );
-    console.log("✅ Copied vendor-chunks\n");
-  } else {
-    console.log("⏭️  No vendor-chunks found\n");
-  }
-
-  // Step 6b: Merge the complete generated server tree. Next.js standalone output
-  // is trace-pruned and can omit route modules or chunks loaded dynamically.
-  console.log("6️⃣ b Copying complete server artifacts...");
+  // Step 6: Merge the complete generated server tree (vendor-chunks included).
+  // Next.js standalone output is trace-pruned and can omit route modules or
+  // chunks loaded dynamically.
+  console.log("6️⃣  Copying complete server artifacts...");
   mergeServerArtifacts(buildDistDir, cliAppDir);
   assertRequiredApiArtifacts(cliAppDir);
   console.log("✅ Copied complete server artifacts\n");

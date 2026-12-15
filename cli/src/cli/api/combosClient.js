@@ -19,15 +19,6 @@ module.exports = function create({ makeRequest, scoped }) {
   }
 
   /**
-   * Get combo by ID
-   * @param {string} id - Combo ID
-   * @returns {Promise<Object>} { success, data: combo }
-   */
-  async function getComboById(id) {
-    return makeRequest("GET", `/api/combos/${id}`);
-  }
-
-  /**
    * Create new combo
    * @param {Object} data - Combo data { name, models }
    * @returns {Promise<Object>} { success, data: combo }
@@ -57,7 +48,6 @@ module.exports = function create({ makeRequest, scoped }) {
 
   return {
     getCombos,
-    getComboById,
     createCombo,
     updateCombo,
     deleteCombo,

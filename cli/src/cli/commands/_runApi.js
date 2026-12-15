@@ -1,5 +1,6 @@
 const api = require("../api/client");
 const readline = require("node:readline");
+const { parsePort } = require("../utils/args");
 
 function parseArgs(argv, allowed = []) {
   const opts = { port: 20128, args: [] };
@@ -18,10 +19,7 @@ function parseArgs(argv, allowed = []) {
       opts[flag] = value;
     } else opts.args.push(arg);
   }
-  if (!/^\d{1,5}$/.test(String(opts.port)) || Number(opts.port) < 1 || Number(opts.port) > 65535) {
-    throw new Error(`Invalid port: ${opts.port}`);
-  }
-  opts.port = Number(opts.port);
+  opts.port = parsePort(opts.port);
   return opts;
 }
 
@@ -99,8 +97,34 @@ async function newPassword(io = { promptPassword }) {
   return password;
 }
 
+/** Throw the usage line unless exactly `n` positional args were given. */
+function need(args, n, usage) {
+  if (args.length !== n) throw new Error(`Usage: ${usage}`);
+}
+
+/** Print rows as aligned columns, header first. */
+function table(rows, columns) {
+  const cells = rows.map((row) => columns.map((c) => String(row[c] ?? "-")));
+  const widths = columns.map((c, i) => Math.max(c.length, ...cells.map((r) => r[i].length)));
+  const fmt = (r) =>
+    r
+      .map((v, i) => v.padEnd(widths[i]))
+      .join("  ")
+      .trimEnd();
+  console.log(fmt(columns));
+  for (const r of cells) console.log(fmt(r));
+}
+
 function configure(port, client = api) {
   client.configure({ host: "127.0.0.1", port });
 }
 
-module.exports = { parseArgs, describeError, promptPassword, newPassword, configure };
+module.exports = {
+  parseArgs,
+  describeError,
+  promptPassword,
+  newPassword,
+  need,
+  table,
+  configure,
+};

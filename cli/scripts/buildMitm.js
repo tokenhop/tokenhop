@@ -2,14 +2,6 @@ const esbuild = require("esbuild");
 const fs = require("fs");
 const path = require("path");
 
-// ── Build config ─────────────────────────────────────────
-const BUILD_CONFIG = {
-  bundle: true,
-  minify: true,
-  cleanPlainFiles: true,
-};
-// ─────────────────────────────────────────────────────────
-
 const cliDir = path.resolve(__dirname, "..");
 const appDir = path.resolve(cliDir, "..");
 const { readEnv } = require(path.join(appDir, "src", "shared", "brand", "index.cjs"));
@@ -18,61 +10,42 @@ const cliMitmDir = path.join(cliAppDir, "src", "mitm");
 // Bundle everything — no externals. This keeps MITM runtime self-contained so
 // it can be copied to DATA_DIR/runtime/ and spawned from there (escapes
 // node_modules file locks that block `npm i -g <package>@latest` on Windows).
-const EXTERNALS = [];
 const ENTRIES = ["server.js"];
 
-async function buildEntry(entry) {
+// Stub .git files scanned by esbuild
+const gitStubPlugin = {
+  name: "git-stub",
+  setup(build) {
+    build.onResolve({ filter: /\.git/ }, (args) => ({ path: args.path, namespace: "git-stub" }));
+    build.onLoad({ filter: /.*/, namespace: "git-stub" }, () => ({
+      contents: "module.exports={}",
+      loader: "js",
+    }));
+  },
+};
+
+async function run() {
   const mitmSrc = path.join(appDir, "src", "mitm");
-  const output = path.join(cliMitmDir, entry);
-
-  const buildPlugin = {
-    name: "build-plugin",
-    setup(build) {
-      // Stub .git file scanned by esbuild
-      build.onResolve({ filter: /\.git/ }, (args) => ({ path: args.path, namespace: "git-stub" }));
-      build.onLoad({ filter: /.*/, namespace: "git-stub" }, () => ({
-        contents: "module.exports={}",
-        loader: "js",
-      }));
-    },
-  };
-
-  const steps = [];
-
-  if (BUILD_CONFIG.bundle) {
+  for (const entry of ENTRIES) {
+    const output = path.join(cliMitmDir, entry);
     await esbuild.build({
       entryPoints: [path.join(mitmSrc, entry)],
       bundle: true,
-      minify: BUILD_CONFIG.minify,
+      minify: true,
       platform: "node",
       target: "node18",
-      external: EXTERNALS,
-      plugins: [buildPlugin],
+      plugins: [gitStubPlugin],
       outfile: output,
     });
-    steps.push("bundled");
-    if (BUILD_CONFIG.minify) steps.push("minified");
+    console.log(`✅ bundled + minified → ${output}`);
   }
 
-  console.log(`✅ ${steps.join(" + ")} → ${output}`);
-}
-
-async function run() {
-  const flags = Object.entries(BUILD_CONFIG)
-    .filter(([, v]) => v)
-    .map(([k]) => k)
-    .join(", ");
-  console.log(`⚙️  Config: ${flags}`);
-
-  for (const entry of ENTRIES) await buildEntry(entry);
-
-  if (BUILD_CONFIG.cleanPlainFiles) {
-    const keep = new Set(ENTRIES);
-    for (const name of fs.readdirSync(cliMitmDir)) {
-      if (!keep.has(name)) fs.rmSync(path.join(cliMitmDir, name), { recursive: true, force: true });
-    }
-    console.log("✅ Removed plain MITM files from CLI bundle");
+  // Ship only the bundles, not the plain MITM sources copied in by build-cli.
+  const keep = new Set(ENTRIES);
+  for (const name of fs.readdirSync(cliMitmDir)) {
+    if (!keep.has(name)) fs.rmSync(path.join(cliMitmDir, name), { recursive: true, force: true });
   }
+  console.log("✅ Removed plain MITM files from CLI bundle");
 }
 
 run().catch((e) => {

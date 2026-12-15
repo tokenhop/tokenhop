@@ -8,6 +8,7 @@
 const { requireShared } = require("../utils/requireShared");
 const api = require("../api/client");
 const { describeError } = require("./_runApi");
+const { parsePort } = require("../utils/args");
 
 const { ACTIVE } = requireShared("brand");
 
@@ -29,7 +30,7 @@ function parseArgs(argv) {
   const opts = { port: DEFAULT_PORT };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--port" || a === "-p") opts.port = parseInt(argv[++i], 10) || DEFAULT_PORT;
+    if (a === "--port" || a === "-p") opts.port = parsePort(argv[++i]);
     else if (a === "-h" || a === "--help") opts.help = true;
     else throw new Error(`Unknown option: ${a}`);
   }
