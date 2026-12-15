@@ -187,6 +187,14 @@ async function vertexRefreshHandler(c, log, proxyOptions) {
 }
 
 const REFRESH_HANDLERS = {
+  gemini: (c, log, proxyOptions) =>
+    refreshGoogleToken(
+      c.refreshToken,
+      PROVIDERS.gemini.clientId,
+      PROVIDERS.gemini.clientSecret,
+      log,
+      proxyOptions,
+    ),
   "gemini-cli": (c, log, proxyOptions) =>
     refreshGoogleToken(
       c.refreshToken,
@@ -239,14 +247,6 @@ export async function getAccessToken(provider, credentials, log) {
 }
 
 async function _getAccessTokenInternal(provider, credentials, log) {
-  if (provider === "gemini") {
-    return refreshGoogleToken(
-      credentials.refreshToken,
-      PROVIDERS.gemini.clientId,
-      PROVIDERS.gemini.clientSecret,
-      log,
-    );
-  }
   const handler = REFRESH_HANDLERS[provider];
   if (!handler) {
     log?.warn?.("TOKEN_REFRESH", `Unsupported provider for token refresh: ${provider}`);

@@ -1,5 +1,5 @@
 import { BaseExecutor } from "./base.js";
-import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
+import { PROVIDERS } from "../config/providers.js";
 import {
   ANTHROPIC_API_VERSION,
   OPENAI_COMPAT_BASE,
@@ -12,14 +12,13 @@ import {
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
 import { EXTRA_USAGE_EXHAUSTED_TEXT } from "../config/errorConfig.js";
 import { resolveOpenAICompatibleApiType, openaiCompatiblePath } from "../services/provider.js";
-import { OAUTH_ENDPOINTS, buildKimiHeaders } from "../config/appConstants.js";
+import { buildKimiHeaders } from "../config/appConstants.js";
 import { buildClineHeaders } from "../shared/clineAuth.js";
-import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { injectReasoningContent } from "../utils/reasoningContentInjector.js";
 import { stripUnsupportedParams } from "../translator/concerns/paramSupport.js";
 import { CLAUDE_CODE_SESSION_HEADER, extractClaudeCodeSession } from "../utils/sessionManager.js";
 import { detectClientTool, isNativePassthrough } from "../utils/clientDetector.js";
-import { refreshMetaCodeToken } from "../services/tokenRefresh.js";
+import { refreshTokenByProvider } from "../services/tokenRefresh.js";
 
 // Auth header descriptors — derived from registry transport.auth, fallback to hardcoded defaults.
 const BEARER = { combined: true, header: "Authorization", scheme: "bearer" };
@@ -74,31 +73,23 @@ const HEADER_HOOKS = {
   },
 };
 
-// Config-driven OAuth refresh grants — derived from registry oauth.refresh.
-const REFRESH_GRANTS = Object.fromEntries(
-  Object.entries(PROVIDER_OAUTH)
-    .filter(([, o]) => o.refresh)
-    .map(([id, o]) => {
-      const tokenUrl = o.tokenUrl;
-      const encoding = o.refresh.encoding;
-      const extraParams = o.refresh.scope ? { scope: o.refresh.scope } : {};
-      return [
-        id,
-        {
-          encoding,
-          url: () => tokenUrl,
-          params: (ex) =>
-            id === "gemini"
-              ? {
-                  client_id: ex.config.clientId,
-                  client_secret: ex.config.clientSecret,
-                  ...extraParams,
-                }
-              : { client_id: o.clientId, ...extraParams },
-        },
-      ];
-    }),
-);
+// Providers this executor refreshes on a 401/403. The refresh requests
+// themselves live in services/tokenRefresh (refreshTokenByProvider), the same
+// path the proactive refresh uses; specialized executors (codex, kiro, …)
+// override refreshCredentials.
+const REFRESHABLE_PROVIDERS = new Set([
+  "claude",
+  "codex",
+  "iflow",
+  "gemini",
+  "kiro",
+  "cline",
+  "clinepass",
+  "kimi",
+  "kimi-coding",
+  // No refresh grant: refreshToken is the `dca:` device token, re-mint the key.
+  "meta-code",
+]);
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -315,215 +306,29 @@ export class DefaultExecutor extends BaseExecutor {
     return headers;
   }
 
-  // Generic OAuth refresh for the common {grant_type, refresh_token, client_id[, ...]} shape.
-  // grant = REFRESH_GRANTS[provider]; client creds resolved from PROVIDERS or this.config.
-  refreshFromGrant(credentials, proxyOptions) {
-    const grant = REFRESH_GRANTS[this.provider];
-    const params = {
-      grant_type: "refresh_token",
-      refresh_token: credentials.refreshToken,
-      ...grant.params(this),
-    };
-    return grant.encoding === "json"
-      ? this.refreshWithJSON(grant.url(), params, proxyOptions)
-      : this.refreshWithForm(grant.url(), params, proxyOptions);
-  }
-
   // Per-credential refresh capability for 401/403 handlers: true only when a
-  // refresh could actually produce a token — the provider has an entry in the
-  // refresher map AND the credential carries a refreshToken. Mirrors
-  // refreshCredentials' early exits (no refreshToken → null; no map entry →
-  // null), so handlers can skip the futile refreshWithRetry path (~3s of
-  // 1s+2s waits) for API-key-only credentials and unknown providers. Only
-  // DefaultExecutor (and subclasses) expose this; specialized executors
-  // (vertex, github, …) keep the legacy always-attempt path. Subclasses that
-  // override refreshCredentials with different requirements override this too.
+  // refresh could actually produce a token — the provider is refreshable AND
+  // the credential carries a refreshToken. Handlers use it to skip the futile
+  // refreshWithRetry path (~3s of 1s+2s waits) for API-key-only credentials
+  // and unknown providers. Only DefaultExecutor (and subclasses) expose this;
+  // specialized executors (vertex, github, …) keep the legacy always-attempt
+  // path. Subclasses that override refreshCredentials with different
+  // requirements override this too.
   canRefreshCredentials(credentials) {
-    return Boolean(credentials?.refreshToken && this.buildRefreshers(credentials)[this.provider]);
-  }
-
-  // Single source of truth for the provider refresher map, shared by
-  // canRefreshCredentials and refreshCredentials. The closures only run when
-  // invoked, so consulting the map for capability costs nothing.
-  buildRefreshers(credentials, log = null, proxyOptions = null) {
-    return {
-      claude: () => this.refreshFromGrant(credentials, proxyOptions),
-      codex: () => this.refreshFromGrant(credentials, proxyOptions),
-      iflow: () => this.refreshIflow(credentials.refreshToken, proxyOptions),
-      gemini: () => this.refreshFromGrant(credentials, proxyOptions),
-      kiro: () => this.refreshKiro(credentials.refreshToken, proxyOptions),
-      cline: () => this.refreshCline(credentials.refreshToken, proxyOptions),
-      clinepass: () => this.refreshCline(credentials.refreshToken, proxyOptions),
-      kimi: () => this.refreshKimi(credentials, proxyOptions),
-      "kimi-coding": () => this.refreshKimi(credentials, proxyOptions),
-      // No refresh grant: refreshToken is the `dca:` device token, re-mint the key.
-      "meta-code": () => refreshMetaCodeToken(credentials.refreshToken, log, proxyOptions),
-    };
+    return Boolean(credentials?.refreshToken && REFRESHABLE_PROVIDERS.has(this.provider));
   }
 
   async refreshCredentials(credentials, log, proxyOptions = null) {
-    if (!credentials.refreshToken) return null;
-
-    const refresher = this.buildRefreshers(credentials, log, proxyOptions)[this.provider];
-    if (!refresher) return null;
+    if (!this.canRefreshCredentials(credentials)) return null;
 
     try {
-      const result = await refresher();
+      const result = await refreshTokenByProvider(this.provider, credentials, log, proxyOptions);
       if (result?.accessToken) log?.info?.("TOKEN", `${this.provider} refreshed`);
       return result;
     } catch (error) {
       log?.error?.("TOKEN", `${this.provider} refresh error: ${error.message}`);
       return null;
     }
-  }
-
-  async refreshWithJSON(url, body, proxyOptions = null) {
-    const response = await proxyAwareFetch(
-      url,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(body),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const tokens = await response.json();
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token || body.refresh_token,
-      expiresIn: tokens.expires_in,
-    };
-  }
-
-  async refreshWithForm(url, params, proxyOptions = null) {
-    const response = await proxyAwareFetch(
-      url,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams(params),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const tokens = await response.json();
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token || params.refresh_token,
-      expiresIn: tokens.expires_in,
-    };
-  }
-
-  async refreshIflow(refreshToken, proxyOptions = null) {
-    const basicAuth = btoa(`${PROVIDERS.iflow.clientId}:${PROVIDERS.iflow.clientSecret}`);
-    const response = await proxyAwareFetch(
-      OAUTH_ENDPOINTS.iflow.token,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-          Authorization: `Basic ${basicAuth}`,
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          refresh_token: refreshToken,
-          client_id: PROVIDERS.iflow.clientId,
-          client_secret: PROVIDERS.iflow.clientSecret,
-        }),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const tokens = await response.json();
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token || refreshToken,
-      expiresIn: tokens.expires_in,
-    };
-  }
-
-  async refreshKiro(refreshToken, proxyOptions = null) {
-    const response = await proxyAwareFetch(
-      PROVIDERS.kiro.tokenUrl,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "User-Agent": "kiro-cli/1.0.0",
-        },
-        body: JSON.stringify({ refreshToken }),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const tokens = await response.json();
-    return {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken || refreshToken,
-      expiresIn: tokens.expiresIn,
-    };
-  }
-
-  async refreshCline(refreshToken, proxyOptions = null) {
-    const response = await proxyAwareFetch(
-      PROVIDERS.cline.refreshUrl,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ refreshToken, grantType: "refresh_token", clientType: "extension" }),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const payload = await response.json();
-    const data = payload?.data || payload;
-    const expiresAtIso = data?.expiresAt;
-    const expiresIn = expiresAtIso
-      ? Math.max(1, Math.floor((new Date(expiresAtIso).getTime() - Date.now()) / 1000))
-      : undefined;
-    let accessToken = data?.accessToken;
-    if (accessToken && !accessToken.startsWith("workos:")) {
-      accessToken = `workos:${accessToken}`;
-    }
-    return { accessToken, refreshToken: data?.refreshToken || refreshToken, expiresIn };
-  }
-
-  // CLIProxyAPI DeviceFlowClient.RefreshToken — form body + X-Msh-* headers + stable device_id
-  async refreshKimi(credentials, proxyOptions = null) {
-    const refreshToken = credentials.refreshToken;
-    const cfg = PROVIDERS.kimi || PROVIDERS["kimi-coding"];
-    if (!cfg?.refreshUrl || !cfg?.clientId) return null;
-    const kimiHeaders = buildKimiHeaders(credentials?.providerSpecificData?.deviceId);
-    const response = await proxyAwareFetch(
-      cfg.refreshUrl,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-          ...kimiHeaders,
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          refresh_token: refreshToken,
-          client_id: cfg.clientId,
-        }),
-      },
-      proxyOptions,
-    );
-    if (!response.ok) return null;
-    const tokens = await response.json();
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token || refreshToken,
-      expiresIn: tokens.expires_in,
-    };
   }
 }
 

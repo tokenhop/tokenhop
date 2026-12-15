@@ -1,11 +1,7 @@
 import { BaseExecutor } from "./base.js";
 import { PROVIDERS } from "../config/providers.js";
-import {
-  OAUTH_ENDPOINTS,
-  GEMINI_CLI_API_CLIENT,
-  geminiCLIUserAgent,
-} from "../config/appConstants.js";
-import { proxyAwareFetch } from "../utils/proxyFetch.js";
+import { GEMINI_CLI_API_CLIENT, geminiCLIUserAgent } from "../config/appConstants.js";
+import { refreshTokenByProvider } from "../services/tokenRefresh.js";
 
 export class GeminiCLIExecutor extends BaseExecutor {
   constructor() {
@@ -58,43 +54,11 @@ export class GeminiCLIExecutor extends BaseExecutor {
     return base;
   }
 
+  // The Google token request lives in services/tokenRefresh; keep projectId on the result.
   async refreshCredentials(credentials, log, proxyOptions = null) {
     if (!credentials?.refreshToken) return null;
-
-    try {
-      const response = await proxyAwareFetch(
-        OAUTH_ENDPOINTS.google.token,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
-          },
-          body: new URLSearchParams({
-            grant_type: "refresh_token",
-            refresh_token: credentials.refreshToken,
-            client_id: this.config.clientId,
-            client_secret: this.config.clientSecret,
-          }),
-        },
-        proxyOptions,
-      );
-
-      if (!response.ok) return null;
-
-      const tokens = await response.json();
-      log?.info?.("TOKEN", "Gemini CLI refreshed");
-
-      return {
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token || credentials.refreshToken,
-        expiresIn: tokens.expires_in,
-        projectId: credentials.projectId,
-      };
-    } catch (error) {
-      log?.error?.("TOKEN", `Gemini CLI refresh error: ${error.message}`);
-      return null;
-    }
+    const result = await refreshTokenByProvider("gemini-cli", credentials, log, proxyOptions);
+    return result?.accessToken ? { ...result, projectId: credentials.projectId } : result;
   }
 }
 

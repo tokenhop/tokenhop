@@ -52,7 +52,7 @@ vi.mock("../../open-sse/executors/index.js", () => ({
 
 vi.mock("../../open-sse/services/tokenRefresh.js", () => ({
   refreshWithRetry: refreshWithRetryMock,
-  refreshMetaCodeToken: vi.fn(),
+  refreshTokenByProvider: vi.fn(),
 }));
 
 vi.mock("../../open-sse/utils/requestLogger.js", () => ({
