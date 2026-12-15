@@ -16,9 +16,12 @@ import {
   comboShares,
   effectiveComboWeight,
 } from "open-sse/services/comboWeights.js";
-import { CACHE_AFFINITY_STRATEGIES } from "open-sse/services/comboStrategy.js";
+import {
+  CACHE_AFFINITY_STRATEGIES,
+  resolveCacheAffinity,
+} from "open-sse/services/comboStrategy.js";
 
-export { CACHE_AFFINITY_STRATEGIES };
+export { CACHE_AFFINITY_STRATEGIES, resolveCacheAffinity };
 
 /** Where the remaining-quota number came from → plain-English label. */
 export const QUOTA_SOURCE_LABELS = {
@@ -186,8 +189,9 @@ export function parseHedgeDelay(raw) {
  * Leaving fastest clears a stored delay; blank/0 on fastest is still sent when
  * a delay was saved (else it could never be turned off); an invalid delay
  * blocks the save instead of being coerced to off.
- * Cache affinity is sent only when it differs from the default (absent = on)
- * or when turning it back on, so an untouched combo save writes nothing.
+ * Cache affinity is sent only when it differs from the strategy's default (absent =
+ * on, except Fallback: off) or when a stored value would differ from the draft, so
+ * an untouched combo save writes nothing.
  * @param {{ strategy: string, hedgeText?: string|number, savedEntry?: object,
  *   weights?: object, judge?: string, cacheAffinity?: boolean }} input
  * @returns {{ ok: true, patch: object } | { ok: false, error: string }}
@@ -198,7 +202,7 @@ export function buildStrategyPatch({
   savedEntry = {},
   weights = {},
   judge = "",
-  cacheAffinity = true,
+  cacheAffinity,
 }) {
   const saved = savedEntry || {};
   const patch = { fallbackStrategy: strategy };
@@ -212,8 +216,9 @@ export function buildStrategyPatch({
   if (strategy === "fusion" && judge) patch.judgeModel = judge;
   if (strategy === "fusion" && !judge && saved.judgeModel) patch.judgeModel = "";
   if (CACHE_AFFINITY_STRATEGIES.includes(strategy)) {
-    if (cacheAffinity === false) patch.cacheAffinity = false;
-    else if (saved.cacheAffinity === false) patch.cacheAffinity = true;
+    // Omitted = the strategy's default (on, except Fallback).
+    const want = resolveCacheAffinity(strategy, cacheAffinity);
+    if (resolveCacheAffinity(strategy, saved.cacheAffinity) !== want) patch.cacheAffinity = want;
   }
   return { ok: true, patch };
 }

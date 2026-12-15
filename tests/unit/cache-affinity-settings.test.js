@@ -11,23 +11,41 @@ import { validateSettingsBody } from "../../src/app/api/settings/validateSetting
 import { validateSectionSettings } from "../../src/app/api/settings/validateSectionSettings.js";
 
 describe("CACHE_AFFINITY_STRATEGIES", () => {
-  it("lists the per-turn rotating strategies", () => {
-    expect([...CACHE_AFFINITY_STRATEGIES]).toEqual(["round-robin", "weighted", "fastest"]);
+  it("lists every strategy that can keep a conversation on one member", () => {
+    expect([...CACHE_AFFINITY_STRATEGIES]).toEqual([
+      "fallback",
+      "round-robin",
+      "weighted",
+      "fastest",
+    ]);
   });
 });
 
 describe("resolveComboStrategy cacheAffinity", () => {
   const settings = (entry) => ({ comboStrategies: { c: entry } });
 
-  it("defaults to true", () => {
-    expect(resolveComboStrategy({}, "c").cacheAffinity).toBe(true);
+  it("defaults to true for rotating strategies", () => {
+    for (const fallbackStrategy of ["round-robin", "weighted", "fastest"]) {
+      expect(resolveComboStrategy(settings({ fallbackStrategy }), "c").cacheAffinity).toBe(true);
+    }
+  });
+
+  it("defaults to false for Fallback, the default strategy (YAN-2469)", () => {
+    expect(resolveComboStrategy({}, "c").cacheAffinity).toBe(false);
     expect(
-      resolveComboStrategy(settings({ fallbackStrategy: "round-robin" }), "c").cacheAffinity,
+      resolveComboStrategy(settings({ fallbackStrategy: "fallback" }), "c").cacheAffinity,
+    ).toBe(false);
+    expect(
+      resolveComboStrategy(settings({ fallbackStrategy: "fallback", cacheAffinity: true }), "c")
+        .cacheAffinity,
     ).toBe(true);
   });
 
   it("is false when stored false and true when stored true", () => {
-    expect(resolveComboStrategy(settings({ cacheAffinity: false }), "c").cacheAffinity).toBe(false);
+    const rr = { fallbackStrategy: "round-robin" };
+    expect(resolveComboStrategy(settings({ ...rr, cacheAffinity: false }), "c").cacheAffinity).toBe(
+      false,
+    );
     expect(resolveComboStrategy(settings({ cacheAffinity: true }), "c").cacheAffinity).toBe(true);
   });
 });

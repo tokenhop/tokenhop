@@ -14,8 +14,32 @@ export const COMBO_STRATEGIES = Object.freeze([
   "fastest",
 ]);
 
-/** Combo strategies whose order changes per turn; cache affinity applies only to these. */
-export const CACHE_AFFINITY_STRATEGIES = Object.freeze(["round-robin", "weighted", "fastest"]);
+/** Combo strategies that can keep a conversation on one member (cache affinity). */
+export const CACHE_AFFINITY_STRATEGIES = Object.freeze([
+  "fallback",
+  "round-robin",
+  "weighted",
+  "fastest",
+]);
+
+/**
+ * Strategies where cache affinity is off unless the combo turns it on (YAN-2469).
+ * A Fallback combo already starts every turn on its first member, so a pin only
+ * changes what happens after a failure: the conversation stays on the member that
+ * answered instead of returning to the first member on the next turn.
+ */
+const CACHE_AFFINITY_OPT_IN = new Set(["fallback"]);
+
+/**
+ * Effective cache-affinity flag for a strategy: an explicit boolean wins, else the
+ * strategy's default (on, except opt-in strategies).
+ * @param {string} strategy
+ * @param {unknown} flag Stored `cacheAffinity` value.
+ * @returns {boolean}
+ */
+export function resolveCacheAffinity(strategy, flag) {
+  return typeof flag === "boolean" ? flag : !CACHE_AFFINITY_OPT_IN.has(strategy);
+}
 
 /** Max per-model weight accepted by the validator (protects WRR float precision). */
 export const MAX_COMBO_WEIGHT = 1000;
@@ -59,7 +83,7 @@ export function resolveComboStrategy(settings, comboName) {
     hedgeDelayMs: isHedgeDelay(entry.hedgeDelayMs)
       ? entry.hedgeDelayMs
       : COMBO_HEDGE_DELAY_DEFAULT_MS,
-    cacheAffinity: entry.cacheAffinity !== false,
+    cacheAffinity: resolveCacheAffinity(strategy, entry.cacheAffinity),
   };
 }
 

@@ -332,7 +332,11 @@ export default function ComboEditor({
           checked={cacheAffinity !== false}
           onChange={(next) => onCacheAffinityChange?.(next)}
           label="Keep each conversation on one model"
-          description="Each conversation stays on the model that answered it, so the provider's prompt cache stays warm. If that model fails, the request returns its error instead of moving the conversation to another model. New conversations are still spread by the strategy."
+          description={
+            strategy === "fallback"
+              ? "Off by default for Fallback. When on, each conversation stays on the first model that answered it, even when that was a later model in the list because an earlier one failed. If that model fails, the request returns its error instead of moving the conversation to another model."
+              : "Each conversation stays on the model that answered it, so the provider's prompt cache stays warm. If that model fails, the request returns its error instead of moving the conversation to another model. New conversations are still spread by the strategy."
+          }
         />
       )}
 
