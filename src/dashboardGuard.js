@@ -261,6 +261,23 @@ async function checkApiPolicy(request, policy) {
   return null;
 }
 
+/**
+ * YAN-1247: the edge check of one routePolicy row, run by a route handler the
+ * proxy matcher skips (src/proxy.js) so Next never buffers its request body.
+ * Same verdict as the proxy would give; call it before touching the body.
+ * @param {Request} request
+ * @param {string} key the ROUTE_POLICY row (fixed by the caller, not the URL)
+ * @returns {Promise<Response|null>} null when allowed, else the denial
+ */
+export async function enforceRoutePolicy(request, key) {
+  const policy = resolveRoutePolicy(key, request.method);
+  // A missing row fails closed: never let an unproxied route run unchecked.
+  if (!policy || policy.key !== key) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  return checkApiPolicy(request, policy);
+}
+
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
 

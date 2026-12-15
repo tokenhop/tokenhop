@@ -16,7 +16,7 @@ export const PASSWORD_B64_HEADER = "x-tokenhop-password-b64";
 export const SSO_PROOF_HEADER = "x-tokenhop-sso-proof";
 export const PASSPHRASE_HEADER = "x-tokenhop-backup-passphrase";
 
-// Same default as next.config.mjs `proxyClientMaxBodySize`.
+// Default cap: the same 128mb as next.config.mjs `proxyClientMaxBodySize`.
 const DEFAULT_PROXY_LIMIT = "128mb";
 
 const UNITS = Object.freeze({
@@ -49,10 +49,10 @@ export function parseByteSize(input) {
 
 /**
  * Body cap for the streamed instance import:
- * `min(TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE ?? proxyLimit, proxyLimit)` where
- * `proxyLimit` is `TOKENHOP_PROXY_CLIENT_MAX_BODY_SIZE` (default 128mb). Next's
- * proxy silently truncates bodies above its limit, so we never accept more.
- * An unparseable override falls back to the proxy limit.
+ * `TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE`, else `TOKENHOP_PROXY_CLIENT_MAX_BODY_SIZE`
+ * (default 128mb). YAN-1247: the Next proxy skips this route and never buffers
+ * its body, so the override may go above the proxy limit. An unparseable
+ * override falls back to the proxy limit.
  * @param {Record<string, string|undefined>} [env]
  * @returns {number}
  */
@@ -60,8 +60,7 @@ export function instanceStreamImportCap(env = process.env) {
   const proxyLimit =
     parseByteSize(readEnv("PROXY_CLIENT_MAX_BODY_SIZE", env) || DEFAULT_PROXY_LIMIT) ??
     parseByteSize(DEFAULT_PROXY_LIMIT);
-  const override = parseByteSize(readEnv("INSTANCE_IMPORT_MAX_BODY_SIZE", env));
-  return override === null ? proxyLimit : Math.min(override, proxyLimit);
+  return parseByteSize(readEnv("INSTANCE_IMPORT_MAX_BODY_SIZE", env)) ?? proxyLimit;
 }
 
 const B64URL_RE = /^[A-Za-z0-9_-]*$/;

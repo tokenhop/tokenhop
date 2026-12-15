@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceRoutePolicy } from "@/dashboardGuard";
 import { getSettings, importDb, exportDbToFile, importDbStream } from "@/lib/db/index.js";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
@@ -34,6 +35,9 @@ import {
 } from "@/lib/users/snapshotUpload.js";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+// YAN-1247: src/proxy.js skips this route so Next never buffers the restore
+// body; each handler runs this row's edge check itself, first.
+const POLICY_KEY = "/api/settings/database";
 const json = (body, status = 200, headers = {}) =>
   NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
 // Legacy buffered JSON imports land in the same 64 MiB envelope the workspace
@@ -172,6 +176,8 @@ function stripRestoreSwitch(payload) {
 }
 
 export async function GET(request) {
+  const edgeDenied = await enforceRoutePolicy(request, POLICY_KEY);
+  if (edgeDenied) return edgeDenied;
   let principal = null;
   try {
     const auth = await authenticate(request);
@@ -235,6 +241,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  // Before anything else, and before any body byte is read.
+  const edgeDenied = await enforceRoutePolicy(request, POLICY_KEY);
+  if (edgeDenied) return edgeDenied;
   let principal = null;
   let legacy = false;
   try {

@@ -204,7 +204,7 @@ tokenhop 有两种备份文件。它们是相互独立的功能,范围和权限�
 - 备份中的 `multiUserEnabled` 设置会被忽略,因此恢复永远不会切换 users & teams 开关。
 - 预算随备份一起迁移:users & teams 开启时包含所有预算,关闭时包含 Default 工作区的工作区和 API 密钥预算。预算定义只携带限额,从不携带支出。支出根据用量计算,因此它取决于恢复后留下的用量:users & teams 开启时创建的备份还携带用量历史,恢复它会将当前窗口的支出设为该历史所记录的值。已发送通知的记录永远不会被导出;对于保持不变的预算,恢复会保留该记录,因此同一窗口内不会重复发送通知。改变了预算限额的恢复会重新启用其通知,与任何限额更改一样。
 - 已加密的实例只接受格式 v3 的导出。唯一的例外是在 users & teams 开启时恢复的较旧的加密前备份,它会被导入到 Default 工作区。其他明文和较旧的格式会被拒绝。可移植的配置导出(设置、组合、价格覆盖和 Default 工作区预算)从不包含机密信息。
-- 大型恢复以流式方式进行。可接受的请求体大小为 `TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE` 和 `TOKENHOP_PROXY_CLIENT_MAX_BODY_SIZE` 中的较小者(默认 `128mb`)。
+- 大型恢复以流式方式直接写入磁盘;恢复路由绕过 Next 代理,因此请求体不会缓存在内存中。可接受的请求体大小为 `TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE`,未设置时为 `TOKENHOP_PROXY_CLIENT_MAX_BODY_SIZE`(默认 `128mb`)。它可以高于代理限制,并在运行时读取。
 - 导出和导入在写入前会检查可用磁盘空间。空间不足会返回 HTTP 507(`EXPORT_DISK_INSUFFICIENT` 或 `IMPORT_DISK_INSUFFICIENT`),且不改变任何内容。消息会说明需要多少空间。
 - 大于 64 MiB 的单个快照行会在导出时以 HTTP 422(`EXPORT_ROW_TOO_LARGE`)被拒绝。删除或精简该行后再次导出。
 

@@ -11,6 +11,11 @@ import { createConnection, deleteConnection } from "@/lib/db/repos/connectionsRe
 import { masterKeyId } from "@/lib/security/masterKey.js";
 import { auditRepo } from "@/lib/db/index.js";
 
+// YAN-1247: the route runs its routePolicy edge check itself (the proxy skips
+// it); these handler tests start past that check, as they did behind the proxy.
+// database-route-edge-guard.test.js covers the check.
+vi.mock("@/dashboardGuard", () => ({ enforceRoutePolicy: vi.fn(async () => null) }));
+
 const NOW = "2026-10-03T00:00:00.000Z";
 const MASTER = crypto.randomBytes(32);
 

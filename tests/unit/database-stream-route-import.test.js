@@ -6,6 +6,11 @@ import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
+// YAN-1247: the route runs its routePolicy edge check itself (the proxy skips
+// it); these handler tests start past that check, as they did behind the proxy.
+// database-route-edge-guard.test.js covers the check.
+vi.mock("@/dashboardGuard", () => ({ enforceRoutePolicy: vi.fn(async () => null) }));
+
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
   getSettings: vi.fn(async () => ({})),

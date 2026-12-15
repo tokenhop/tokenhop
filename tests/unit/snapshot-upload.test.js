@@ -70,16 +70,18 @@ describe("instanceStreamImportCap", () => {
     );
   });
 
-  it("clamps an override above the proxy limit down to it", () => {
+  // YAN-1247: the proxy no longer buffers the restore route, so the override
+  // is not clamped by the proxy limit.
+  it("lets the instance override go above the proxy limit", () => {
     expect(instanceStreamImportCap({ TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE: "1gb" })).toBe(
-      128 * MIB,
+      1024 * MIB,
     );
     expect(
       instanceStreamImportCap({
         TOKENHOP_PROXY_CLIENT_MAX_BODY_SIZE: "32mb",
         TOKENHOP_INSTANCE_IMPORT_MAX_BODY_SIZE: "64mb",
       }),
-    ).toBe(32 * MIB);
+    ).toBe(64 * MIB);
   });
 
   it("falls back to the proxy limit for an unparseable override, and to the default for a bad proxy value", () => {

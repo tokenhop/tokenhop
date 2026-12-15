@@ -4,6 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 
+// YAN-1247: the route runs its routePolicy edge check itself (the proxy skips
+// it); these handler tests start past that check, as they did behind the proxy.
+// database-route-edge-guard.test.js covers the check.
+vi.mock("@/dashboardGuard", () => ({ enforceRoutePolicy: vi.fn(async () => null) }));
+
 const originalDataDir = process.env.DATA_DIR;
 const originalInitial = process.env.INITIAL_PASSWORD;
 const originalMultiUser = process.env.TOKENHOP_MULTI_USER;
