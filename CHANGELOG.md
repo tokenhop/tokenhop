@@ -3,6 +3,7 @@
 ## Features
 
 - **Token saver**: Headroom compression skips payloads above a size cap (`headroomMaxBodyBytes`, default 256 KB, 0 = no cap) instead of waiting out the timeout, and logs `[HEADROOM] skipped: payload 812KB > cap 256KB`. Set `HEADROOM_PROXY_TOKEN` to match a Headroom 0.37+ sidecar's token: tokenhop sends it as `x-headroom-proxy-token` on every server-side Headroom call, including the dashboard proxy, and never stores or returns it.
+- **GitHub Copilot**: **Use paid credit when included quota runs out** (connection settings, off by default) is now available for GitHub. An opted-in account keeps routing after its monthly premium quota is used up, while GitHub permits paid overage. That usage is billed to the account. Accounts with included quota left are used first, and a 402 "additional usage limit" still pauses the account.
 
 ## Fixes
 

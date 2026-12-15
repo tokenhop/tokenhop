@@ -13,7 +13,11 @@ import {
 import Select from "@/shared/components/Select";
 import WeightedConnectionFields from "@/shared/components/WeightedConnectionFields";
 import { formatPlanTier } from "@/shared/constants/accountStrategies";
-import { PAID_CREDIT_QUOTA_KEYS, PLAN_CAPACITY } from "open-sse/config/quotaSnapshot.js";
+import {
+  PAID_CREDIT_QUOTA_KEYS,
+  PAID_OVERAGE_PROVIDERS,
+  PLAN_CAPACITY,
+} from "open-sse/config/quotaSnapshot.js";
 import Toggle from "@/shared/components/Toggle";
 
 export default function EditConnectionModal({ isOpen, connection, onSave, onClose }) {
@@ -391,7 +395,11 @@ export default function EditConnectionModal({ isOpen, connection, onSave, onClos
             checked={paidCreditFallback}
             onChange={setPaidCreditFallback}
             label="Use paid credit when included quota runs out"
-            description="Off by default. When on, this account stays in rotation after its included weekly or monthly quota is used up, if on-demand or prepaid credit remains. That usage is billed to the account."
+            description={
+              PAID_OVERAGE_PROVIDERS.has(connection.provider)
+                ? "Off by default. When on, this account stays in rotation after its included monthly quota is used up, if the provider permits paid overage. That usage is billed to the account."
+                : "Off by default. When on, this account stays in rotation after its included weekly or monthly quota is used up, if on-demand or prepaid credit remains. That usage is billed to the account."
+            }
           />
         )}
 
