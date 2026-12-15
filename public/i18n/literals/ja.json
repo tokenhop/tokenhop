@@ -2670,6 +2670,7 @@
   "ampcode.com → Settings → Model Routing, or run: amp config model-providers add": "ampcode.com → Settings → Model Routing、または実行: amp config model-providers add",
   "and removes the 9Router configuration from it.": "そして、そこから9Router設定を削除します。",
   "and removes the tokenhop configuration from it.": "そして、そこからtokenhop設定を削除します。",
+  "anthropic/claude-sonnet-4, openai/gpt-4o": "anthropic/claude-sonnet-4、openai/gpt-4o",
   "attention": "注意",
   "authentication": "認証",
   "available": "利用可能",
