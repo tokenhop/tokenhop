@@ -183,6 +183,8 @@ Dashboard shows:
   Resets: March 1, 2026 (in 25 days)
 ```
 
+When the monthly premium quota is used up, tokenhop skips the account until it resets. To keep using it on paid overage, edit the connection and turn on **Use paid credit when included quota runs out**. It is off by default, only works while GitHub permits overage on the account, and that usage is billed to the account. Accounts with included quota left are always used first. If GitHub reports that the overage budget is spent, the account is paused again.
+
 ### Cheap Providers
 
 **GLM-4.7**

@@ -55,7 +55,15 @@ export const QUOTA_WINDOW_MODEL_FAMILIES = new Map([
 export const PAID_CREDIT_QUOTA_KEYS = new Map([
   // Not `Credits`: grok-cli folds included/subscription credit into that row too.
   ["grok-cli", new Set(["on-demand", "prepaid"])],
+  ["github", new Set(["premium_interactions"])],
 ]);
+
+/**
+ * Providers whose paid-credit row is the included entitlement itself, with paid
+ * overage as a permission flag (YAN-3414): only `overagePermitted === true`
+ * counts as paid credit, never the row's remaining share.
+ */
+export const PAID_OVERAGE_PROVIDERS = new Set(["github"]);
 
 /**
  * Relative capacity per provider plan tier. Values are estimates; `_verify`

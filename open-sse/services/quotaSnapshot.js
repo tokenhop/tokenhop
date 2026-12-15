@@ -1,6 +1,7 @@
 import { getActiveReliabilityPolicy } from "../config/reliabilityPolicy.js";
 import {
   PAID_CREDIT_QUOTA_KEYS,
+  PAID_OVERAGE_PROVIDERS,
   PLAN_CAPACITY,
   QUOTA_SNAPSHOT,
   QUOTA_WINDOW_MODEL_FAMILIES,
@@ -534,7 +535,8 @@ export function getExhaustedUntil(snapshot, model, nowMs = Date.now()) {
  * Returns undefined for providers without paid-credit rows, so their snapshots
  * never carry the flag, and for a probe with no quota rows (e.g. a billing API
  * error), so a failed probe keeps the last known value. A row counts only with a positive remaining share;
- * zero-total rows (shown as unlimited at 0%) do not. Never throws.
+ * zero-total rows (shown as unlimited at 0%) do not. PAID_OVERAGE_PROVIDERS
+ * rows count on `overagePermitted === true` instead (YAN-3414). Never throws.
  */
 export function paidCreditAvailableFor(provider, quotas) {
   try {
@@ -546,6 +548,10 @@ export function paidCreditAvailableFor(provider, quotas) {
     }
     for (const [quotaKey, quota] of Object.entries(quotas)) {
       if (!keys.has(quotaKey.trim().toLowerCase()) || !quota || typeof quota !== "object") continue;
+      if (PAID_OVERAGE_PROVIDERS.has(provider)) {
+        if (quota.overagePermitted === true) return true;
+        continue;
+      }
       const remainingPct = finiteNumber(quota.remainingPercentage);
       if (remainingPct !== null) {
         if (remainingPct > 0) return true;
