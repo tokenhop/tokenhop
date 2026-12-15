@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { ACTIVE } from "@/shared/brand";
 import { CLIENT_NAME, isClientKey, LEGACY_CLIENT_KEYS } from "@/lib/cliToolBrand";
 import { buildCopilotConfig } from "@/lib/cliToolConfigs/copilot";
@@ -33,29 +33,20 @@ const getConfigPath = () => {
   return path.join(home, ".config", "Code", "User", "chatLanguageModels.json");
 };
 
-const readConfig = async () => {
-  try {
-    const content = await fs.readFile(getConfigPath(), "utf-8");
-    // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
-    // rather than throwing a 500 that the UI misreads as "tool not installed".
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch (error) {
-    return null;
-  }
-};
+// JSONC array; unreadable reads as "no config".
+const readConfig = () => readJsonConfigForStatus(getConfigPath(), "array");
 
 const hasTokenhopConfig = (config) => {
   if (!Array.isArray(config)) return false;
-  return config.some((entry) => isClientKey(entry.name));
+  return config.some((entry) => isClientKey(entry?.name));
 };
 
 // Our entry, preferring the active name
 const getOurEntry = (config) => {
   if (!Array.isArray(config)) return null;
   return (
-    config.find((entry) => entry.name === CLIENT_NAME) ||
-    config.find((entry) => isClientKey(entry.name)) ||
+    config.find((entry) => entry?.name === CLIENT_NAME) ||
+    config.find((entry) => isClientKey(entry?.name)) ||
     null
   );
 };

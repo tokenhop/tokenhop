@@ -4,7 +4,7 @@ import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { CLIENT_NAME, isCustomModelId, isOwnedCustomModelId } from "@/lib/cliToolBrand";
 import { buildDroidConfig } from "@/lib/cliToolConfigs/droid";
 import {
@@ -40,24 +40,13 @@ const checkDroidInstalled = async () => {
   }
 };
 
-// Read current settings.json
-const readSettings = async () => {
-  try {
-    const settingsPath = getDroidSettingsPath();
-    const content = await fs.readFile(settingsPath, "utf-8");
-    // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
-    // rather than throwing a 500 that the UI misreads as "tool not installed".
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch (error) {
-    return null;
-  }
-};
+// Read current settings.json (JSONC); unreadable reads as "no config".
+const readSettings = () => readJsonConfigForStatus(getDroidSettingsPath());
 
 // Check if settings has our customModels (any brand)
 const hasTokenhopConfig = (settings) => {
-  if (!settings || !settings.customModels) return false;
-  return settings.customModels.some((m) => isCustomModelId(m.id));
+  if (!Array.isArray(settings?.customModels)) return false;
+  return settings.customModels.some((m) => isCustomModelId(m?.id));
 };
 
 // GET - Check droid CLI and read current settings

@@ -10,7 +10,7 @@ import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { ACTIVE } from "@/shared/brand";
 import {
   ALL_CLIENT_KEYS,
@@ -29,6 +29,12 @@ const execAsync = promisify(exec);
 // OpenClaw 2026.5.x writes agents[].model as either a plain string
 // (legacy) or as an object `{ primary, fallbacks }`. Normalize to the
 // string id so downstream consumers can call `.startsWith()` safely.
+// agents.list entries that are objects; anything else reads as no agents.
+const agentListOf = (settings) => {
+  const list = settings?.agents?.list;
+  return Array.isArray(list) ? list.filter((a) => a && typeof a === "object") : [];
+};
+
 const resolveAgentModel = (m) => {
   if (typeof m === "string") return m;
   if (m && typeof m === "object") return m.primary ?? "";
@@ -59,19 +65,8 @@ const checkOpenClawInstalled = async () => {
   }
 };
 
-// Read current settings.json
-const readSettings = async () => {
-  try {
-    const settingsPath = getOpenClawSettingsPath();
-    const content = await fs.readFile(settingsPath, "utf-8");
-    // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
-    // rather than throwing a 500 that the UI misreads as "tool not installed".
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch (error) {
-    return null;
-  }
-};
+// Read current openclaw.json (JSONC); unreadable reads as "no config".
+const readSettings = () => readJsonConfigForStatus(getOpenClawSettingsPath());
 
 // Refs Apply owns: the active key, plus legacy keys it migrates (tokenhop brand)
 const isOwnedRef = (value) => {
@@ -127,7 +122,7 @@ export async function GET() {
         if (typeof slot?.apiKey === "string" && slot.apiKey.length > 0) configured = true;
         if (slot) delete slot.apiKey;
       }
-      const agentList = settings?.agents?.list || [];
+      const agentList = agentListOf(settings);
       const enrichedAgents = await Promise.all(
         agentList.map(async (agent) => {
           const agentModel = agent.agentDir ? await readAgentModel(agent.agentDir) : null;
@@ -148,7 +143,7 @@ export async function GET() {
     // Enrich agents list with current per-agent model from models.json.
     // Coerce agent.model to its string id when OpenClaw stores it as
     // `{ primary, fallbacks }` so downstream `.startsWith()` calls work.
-    const agentList = settings?.agents?.list || [];
+    const agentList = agentListOf(settings);
     const enrichedAgents = await Promise.all(
       agentList.map(async (agent) => {
         const agentModel = agent.agentDir ? await readAgentModel(agent.agentDir) : null;
