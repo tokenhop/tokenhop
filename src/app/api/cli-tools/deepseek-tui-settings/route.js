@@ -2,19 +2,16 @@ import { NextResponse } from "next/server";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
+import { isToolInstalled, readTextConfig } from "@/lib/cliToolConfig";
 import { CLIENT_NAME } from "@/lib/cliToolBrand";
 import { buildDeepSeekTuiConfig } from "@/lib/cliToolConfigs/deepseekTui";
 import { renderFragment } from "@/lib/cliToolConfigs/shared";
-
-const execAsync = promisify(exec);
 
 const getDeepSeekDir = () => path.join(os.homedir(), ".deepseek");
 const getDeepSeekConfigPath = () => path.join(getDeepSeekDir(), "config.toml");
@@ -60,30 +57,7 @@ const parseToml = (content) => {
 const DEFAULT_CONFIG = `provider = "deepseek"
 `;
 
-const checkDeepSeekInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where deepseek" : "which deepseek";
-    await execAsync(command, { windowsHide: true });
-    return true;
-  } catch {
-    try {
-      await fs.access(getDeepSeekConfigPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
-const readConfigToml = async () => {
-  try {
-    return await fs.readFile(getDeepSeekConfigPath(), "utf-8");
-  } catch (error) {
-    if (error.code === "ENOENT") return "";
-    throw error;
-  }
-};
+const readConfigToml = async () => (await readTextConfig(getDeepSeekConfigPath())) ?? "";
 
 // Detect our config by checking if provider is "openai" and base_url points to localhost/127.0.0.1
 const hasTokenhopConfig = (config) => {
@@ -95,15 +69,9 @@ const hasTokenhopConfig = (config) => {
   return /localhost|127\.0\.0\.1|0\.0\.0\.0/.test(openaiSection.base_url);
 };
 
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const installed = await checkDeepSeekInstalled();
+    const installed = await isToolInstalled("deepseek", getDeepSeekConfigPath());
     if (!installed) {
       return NextResponse.json({
         installed: false,
@@ -139,15 +107,9 @@ export async function GET() {
     console.log("Error checking deepseek-tui settings:", error);
     return NextResponse.json({ error: "Failed to check deepseek-tui settings" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, model } = await request.json();
     if (!baseUrl || !model) {
@@ -189,7 +151,7 @@ export async function POST(request) {
     console.log("Error updating deepseek-tui settings:", error);
     return NextResponse.json({ error: "Failed to update deepseek-tui settings" }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {

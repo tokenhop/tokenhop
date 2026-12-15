@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readJsonConfig,
+  readJsonConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { ACTIVE } from "@/shared/brand";
 import {
   ALL_CLIENT_KEYS,
@@ -23,8 +26,6 @@ import {
   takeLegacyEntry,
 } from "@/lib/cliToolBrand";
 import { buildOpenClawConfig } from "@/lib/cliToolConfigs/openclaw";
-
-const execAsync = promisify(exec);
 
 // OpenClaw 2026.5.x writes agents[].model as either a plain string
 // (legacy) or as an object `{ primary, fallbacks }`. Normalize to the
@@ -44,27 +45,6 @@ const resolveAgentModel = (m) => {
 const getOpenClawDir = () => path.join(os.homedir(), ".openclaw");
 const getOpenClawSettingsPath = () => path.join(getOpenClawDir(), "openclaw.json");
 
-// Check if openclaw CLI is installed (via which/where or config file exists)
-const checkOpenClawInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where openclaw" : "which openclaw";
-    // On Windows, inject %APPDATA%\npm into PATH so npm global packages are found
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getOpenClawSettingsPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
 // Read current openclaw.json (JSONC); unreadable reads as "no config".
 const readSettings = () => readJsonConfigForStatus(getOpenClawSettingsPath());
 
@@ -78,27 +58,15 @@ const hasTokenhopConfig = (settings) => !!findClientEntry(settings?.models?.prov
 
 // Read per-agent models.json and return the current model id (no provider prefix)
 const readAgentModel = async (agentDir) => {
-  try {
-    const modelsPath = path.join(agentDir, "models.json");
-    const content = await fs.readFile(modelsPath, "utf-8");
-    const data = JSON.parse(content);
-    const models = findClientEntry(data?.providers)?.models;
-    return models?.[0]?.id || null;
-  } catch {
-    return null;
-  }
+  if (typeof agentDir !== "string") return null;
+  const data = await readJsonConfigForStatus(path.join(agentDir, "models.json"));
+  return findClientEntry(data?.providers)?.models?.[0]?.id || null;
 };
 
 // GET - Check openclaw CLI and read current settings
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const isInstalled = await checkOpenClawInstalled();
+    const isInstalled = await isToolInstalled("openclaw", getOpenClawSettingsPath());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -163,7 +131,7 @@ export async function GET() {
     console.log("Error checking openclaw settings:", error);
     return NextResponse.json({ error: "Failed to check openclaw settings" }, { status: 500 });
   }
-}
+});
 
 // Write per-agent models.json
 const writeAgentModels = async ({ file, value }) => {
@@ -178,13 +146,7 @@ const writeAgentModels = async ({ file, value }) => {
 };
 
 // POST - Update our provider settings (merge with existing settings)
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     // agentModels: { [agentId]: modelId } for per-agent override
     const { baseUrl, apiKey, model, agentModels = {} } = await request.json();
@@ -296,7 +258,7 @@ export async function POST(request) {
     console.log("Error updating openclaw settings:", error);
     return NextResponse.json({ error: "Failed to update openclaw settings" }, { status: 500 });
   }
-}
+});
 
 // DELETE - Remove our provider settings only (keep other settings)
 export async function DELETE() {

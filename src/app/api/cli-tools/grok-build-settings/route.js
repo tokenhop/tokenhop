@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 import {
   boundaryError,
   configCopy,
-  hashedStorageMode,
   resolveCredential,
+  withHashedMode,
 } from "@/lib/cliToolConfigs/credentialBoundary";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
+import { isToolInstalled, readTextConfig } from "@/lib/cliToolConfig";
 import { ACTIVE } from "@/shared/brand";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { buildGrokBuildConfig } from "@/lib/cliToolConfigs/grokBuild";
@@ -21,38 +20,11 @@ import {
   resetGrokBuildConfig,
 } from "@/lib/grokBuildConfig";
 
-const execAsync = promisify(exec);
-
 const getGrokDir = () => path.join(os.homedir(), ".grok");
 const getGrokConfigPath = () => path.join(getGrokDir(), "config.toml");
 const getGrokBinPath = () => path.join(getGrokDir(), "bin", "grok");
 
-const checkGrokInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    await execAsync(isWindows ? "where grok" : "which grok", { windowsHide: true });
-    return true;
-  } catch {
-    for (const candidate of [getGrokBinPath(), getGrokConfigPath()]) {
-      try {
-        await fs.access(candidate);
-        return true;
-      } catch {
-        /* try next */
-      }
-    }
-    return false;
-  }
-};
-
-const readConfigToml = async () => {
-  try {
-    return await fs.readFile(getGrokConfigPath(), "utf-8");
-  } catch (error) {
-    if (error.code === "ENOENT") return "";
-    throw error;
-  }
-};
+const readConfigToml = async () => (await readTextConfig(getGrokConfigPath())) ?? "";
 
 const normalizeContextWindow = (value, model) => {
   const explicit = Number(value);
@@ -81,15 +53,9 @@ const normalizeSubagentModels = (value) => {
 
 const hasTokenhopConfig = (settings) => Boolean(settings?.model?.base_url);
 
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const installed = await checkGrokInstalled();
+    const installed = await isToolInstalled("grok", getGrokBinPath(), getGrokConfigPath());
     if (!installed) {
       return NextResponse.json({
         installed: false,
@@ -131,15 +97,9 @@ export async function GET() {
     console.log("Error checking grok-build settings:", error);
     return NextResponse.json({ error: "Failed to check grok-build settings" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const { baseUrl, apiKey, model, contextWindow, subagentModels } = await request.json();
     const selectedModel = typeof model === "string" ? model.trim() : "";
@@ -184,19 +144,14 @@ export async function POST(request) {
     console.log("Error updating grok-build settings:", error);
     return NextResponse.json({ error: "Failed to update grok-build settings" }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {
     const configPath = getGrokConfigPath();
-    let toml;
-    try {
-      toml = await fs.readFile(configPath, "utf-8");
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return NextResponse.json({ success: true, message: "No config file to reset" });
-      }
-      throw error;
+    const toml = await readTextConfig(configPath);
+    if (toml === null) {
+      return NextResponse.json({ success: true, message: "No config file to reset" });
     }
 
     await fs.writeFile(configPath, resetGrokBuildConfig(toml));

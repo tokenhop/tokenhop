@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -11,7 +9,12 @@ import { readApiKeyStorageState } from "@/lib/db/apiKeyState.js";
 import { getHashedApiKeyByHashUnscoped } from "@/lib/db/repos/apiKeysRepo.js";
 import { hashApiKey } from "@/lib/security/masterKey.js";
 import { getApiKeyHashKey } from "@/lib/security/apiKeyHashKey.js";
-import { configErrorResponse, readTomlConfig } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readTextConfig,
+  readTomlConfig,
+} from "@/lib/cliToolConfig";
 import { BRAND, LEGACY } from "@/shared/brand";
 import {
   ALL_CLIENT_KEYS,
@@ -22,8 +25,6 @@ import {
   takeLegacyEntry,
 } from "@/lib/cliToolBrand";
 import { buildCodexConfig } from "@/lib/cliToolConfigs/codex";
-
-const execAsync = promisify(exec);
 
 const getCodexDir = () => path.join(os.homedir(), ".codex");
 const getCodexConfigPath = () => path.join(getCodexDir(), "config.toml");
@@ -81,38 +82,6 @@ const deleteNestedSection = (obj, dottedKey) => {
   delete cur[keys[keys.length - 1]];
 };
 
-// Check if codex CLI is installed (via which/where or config file exists)
-const checkCodexInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where codex" : "which codex";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getCodexConfigPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
-// Read current config.toml
-const readConfig = async () => {
-  try {
-    const configPath = getCodexConfigPath();
-    const content = await fs.readFile(configPath, "utf-8");
-    return content;
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  }
-};
-
 // True when the config points at our provider under the current or a legacy key
 const hasTokenhopConfig = (config) =>
   Boolean(config) &&
@@ -131,7 +100,7 @@ const repointProfiles = (parsed) => {
 // GET - Check codex CLI and read current settings
 export async function GET() {
   try {
-    const isInstalled = await checkCodexInstalled();
+    const isInstalled = await isToolInstalled("codex", getCodexConfigPath());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -141,7 +110,7 @@ export async function GET() {
       });
     }
 
-    const config = await readConfig();
+    const config = await readTextConfig(getCodexConfigPath());
     const state = await hashedState();
     if (state?.storage !== "hashed") {
       return NextResponse.json({

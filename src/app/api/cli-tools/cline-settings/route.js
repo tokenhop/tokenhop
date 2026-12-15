@@ -1,19 +1,16 @@
 import { NextResponse } from "next/server";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readJsonConfig,
+  readJsonConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { CLIENT_NAME, urlNamesClient } from "@/lib/cliToolBrand";
 import { buildClineConfig } from "@/lib/cliToolConfigs/cline";
-
-import { getAdapter } from "@/lib/db/driver.js";
-import { readApiKeyStorageState } from "@/lib/db/apiKeyState.js";
-
-async function hashedStorageMode() {
-  return readApiKeyStorageState(await getAdapter()).storage === "hashed";
-}
+import { withHashedMode } from "@/lib/cliToolConfigs/credentialBoundary";
 
 function destination(raw) {
   const url = new URL(raw);
@@ -29,38 +26,9 @@ function destination(raw) {
   return `${url.origin}${url.pathname.replace(/\/$/, "").replace(/\/v1$/, "")}`;
 }
 
-const execAsync = promisify(exec);
-
 const getDataDir = () => path.join(os.homedir(), ".cline", "data");
 const getGlobalStatePath = () => path.join(getDataDir(), "globalState.json");
 const getSecretsPath = () => path.join(getDataDir(), "secrets.json");
-
-const checkInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where cline" : "which cline";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getGlobalStatePath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
-const readJson = async (filePath) => {
-  try {
-    return await readJsonConfig(filePath);
-  } catch {
-    return null;
-  }
-};
 
 const hasTokenhopConfig = (globalState) => {
   if (!globalState) return false;
@@ -73,15 +41,9 @@ const hasTokenhopConfig = (globalState) => {
   );
 };
 
-export async function GET() {
-  let hashed;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const installed = await checkInstalled();
+    const installed = await isToolInstalled("cline", getGlobalStatePath());
     if (!installed) {
       return NextResponse.json({
         installed: false,
@@ -89,8 +51,8 @@ export async function GET() {
         message: "Cline CLI is not installed",
       });
     }
-    const globalState = await readJson(getGlobalStatePath());
-    const credentialConfigured = !!(await readJson(getSecretsPath()))?.openAiApiKey;
+    const globalState = await readJsonConfigForStatus(getGlobalStatePath());
+    const credentialConfigured = !!(await readJsonConfigForStatus(getSecretsPath()))?.openAiApiKey;
     return NextResponse.json({
       installed: true,
       ...(hashed ? { storage: "hashed", credentialConfigured } : {}),
@@ -107,15 +69,9 @@ export async function GET() {
     console.log("Error checking cline settings:", hashed ? "Config operation failed" : error);
     return NextResponse.json({ error: "Failed to check cline settings" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request) {
-  let hashed;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     let { baseUrl, apiKey, model } = await request.json();
     if (!baseUrl || (!hashed && !apiKey) || !model) {
@@ -171,7 +127,7 @@ export async function POST(request) {
     console.log("Error updating cline settings:", error);
     return NextResponse.json({ error: "Failed to update cline settings" }, { status: 500 });
   }
-}
+});
 
 export async function DELETE() {
   try {

@@ -5,10 +5,22 @@ import { withV1 } from "./shared";
 
 // YAN-363: hashed durable mode gates credential handling on the host-tool
 // Apply routes. Legacy storage keeps today's exact behavior; an unreadable
-// durable marker is surfaced by the caller as 503, never silently legacy.
-export async function hashedStorageMode() {
+// durable marker is surfaced by withHashedMode as 503, never silently legacy.
+async function hashedStorageMode() {
   return readApiKeyStorageState(await getAdapter()).storage === "hashed";
 }
+
+// Wrap a GET/POST handler as `(hashed, request) => Response`. Unreadable key
+// storage answers 503 before the handler runs, so no route can forget the check.
+export const withHashedMode = (handler) => async (request) => {
+  let hashed;
+  try {
+    hashed = await hashedStorageMode();
+  } catch {
+    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
+  }
+  return handler(hashed, request);
+};
 
 // Destination identity for credential-reuse checks: scheme + host + explicit
 // port + collapsed pathname, after the client config's own normalization

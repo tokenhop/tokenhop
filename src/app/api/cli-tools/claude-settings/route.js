@@ -1,25 +1,17 @@
 import { NextResponse } from "next/server";
-import { exec } from "child_process";
-import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
-import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
+import {
+  configErrorResponse,
+  isToolInstalled,
+  readJsonConfig,
+  readJsonConfigForStatus,
+} from "@/lib/cliToolConfig";
 import { buildClaudeConfig } from "@/lib/cliToolConfigs/claude";
 import { withV1 } from "@/lib/cliToolConfigs/shared";
-import { readApiKeyStorageState } from "@/lib/db/apiKeyState";
-import { getAdapter } from "@/lib/db/driver";
-
-const execAsync = promisify(exec);
-
-// YAN-363: hashed durable mode gates credential handling on these routes.
-// Legacy storage keeps today's exact behavior; an invalid durable marker
-// fails closed as 503, never silently legacy.
-async function hashedStorageMode() {
-  const state = readApiKeyStorageState(await getAdapter());
-  return state.storage === "hashed";
-}
+import { withHashedMode } from "@/lib/cliToolConfigs/credentialBoundary";
 
 // Compare the URL the builder will persist; URL resolves dot segments and
 // normalizes host casing/default ports without equating distinct hostnames.
@@ -64,39 +56,13 @@ const prepareClaudeJsonMcp = async (mcpServers) => {
   return () => fs.writeFile(filePath, JSON.stringify(data, null, 2));
 };
 
-// Check if claude CLI is installed (via which/where or config file exists)
-const checkClaudeInstalled = async () => {
-  try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where claude" : "which claude";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
-    return true;
-  } catch {
-    try {
-      await fs.access(getClaudeSettingsPath());
-      return true;
-    } catch {
-      return false;
-    }
-  }
-};
-
 // Read current settings (JSONC); unreadable reads as "no config".
 const readSettings = () => readJsonConfigForStatus(getClaudeSettingsPath());
 
 // GET - Check claude CLI and read current settings
-export async function GET() {
-  let hashed = false;
+export const GET = withHashedMode(async (hashed) => {
   try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
-  try {
-    const isInstalled = await checkClaudeInstalled();
+    const isInstalled = await isToolInstalled("claude", getClaudeSettingsPath());
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -140,16 +106,10 @@ export async function GET() {
     console.log("Error checking claude settings:", hashed ? "Config operation failed" : error);
     return NextResponse.json({ error: "Failed to check claude settings" }, { status: 500 });
   }
-}
+});
 
 // POST - Backup old fields and write new settings
-export async function POST(request) {
-  let hashed = false;
-  try {
-    hashed = await hashedStorageMode();
-  } catch {
-    return NextResponse.json({ error: "Key storage unavailable" }, { status: 503 });
-  }
+export const POST = withHashedMode(async (hashed, request) => {
   try {
     const body = await request.json();
     const { env, exaMcpEnabled, autoCompactWindow } = body;
@@ -261,7 +221,7 @@ export async function POST(request) {
     if (parseError) return parseError;
     return NextResponse.json({ error: "Failed to update claude settings" }, { status: 500 });
   }
-}
+});
 
 // Fields to remove when resetting: every model key Apply can write, plus the rest.
 const RESET_ENV_KEYS = [
