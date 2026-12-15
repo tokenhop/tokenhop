@@ -66,7 +66,6 @@ describe("GET /api/workspaces", () => {
 
   it("admin sees shared workspaces only, with member counts, sorted by name", async () => {
     await load("on");
-    const db = await import("@/lib/db/index.js");
     await createSharedWorkspace(t.a.ctx, { name: "Alpha" });
     const res = await as(t.a);
     expect(res.status).toBe(200);

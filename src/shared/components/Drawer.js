@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { cn } from "@/shared/utils/cn";
-import { DRAWER_WIDTHS, drawerSideClass, drawerWidthClass } from "./overlayPrimitives";
+import { drawerSideClass, drawerWidthClass } from "./overlayPrimitives";
 import {
   Portal,
   useDismiss,

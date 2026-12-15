@@ -18,7 +18,7 @@ export async function getIflowUsage(accessToken) {
   try {
     // iFlow may have usage endpoint
     return { message: "iFlow connected. Usage tracked per request." };
-  } catch (error) {
+  } catch {
     return { message: "Unable to fetch iFlow usage." };
   }
 }

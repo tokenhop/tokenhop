@@ -29,7 +29,7 @@ function getIconBase64() {
     if (fs.existsSync(iconPath)) {
       return fs.readFileSync(iconPath).toString("base64");
     }
-  } catch (e) {}
+  } catch {}
   // Fallback: minimal green dot icon (PNG)
   return "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAALEwAACxMBAJqcGAAAAHpJREFUOE9jYBgFgwEwMjIy/Gdg+P8fyP4PxP8ZGBgEcBnGyMjIsICBgSEAhyH/gfgBUNN8XJoZsdkCVL8Ah+b/QPwbqvkBMvk/AwMDAzYX/GdgYAhAN+A/SICRWAMYGfFEJSMjzriEiwDR/xmIa2RkZCSqnZERb3QCAAo3KxzxbKe1AAAAAElFTkSuQmCC";
 }
@@ -92,7 +92,7 @@ function getAutostartEnabled() {
   try {
     const { isAutoStartEnabled } = require("./autostart");
     return isAutoStartEnabled();
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -113,7 +113,7 @@ function handleClick(index, options, onAutostartToggle) {
       // Keep the boot instance on the same host/port (e.g. local-only 127.0.0.1).
       else enableAutoStart(undefined, { port, host });
       onAutostartToggle(!enabled);
-    } catch (e) {}
+    } catch {}
   } else if (index === MENU_INDEX.QUIT) {
     console.log("\n👋 Shutting down...");
     if (onQuit) onQuit();
@@ -146,7 +146,7 @@ function initWindowsTray(options) {
     });
 
     return trayInstance;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -160,11 +160,11 @@ function resolveSystray() {
   try {
     const { getRuntimeNodeModules } = require("../../../hooks/sqliteRuntime");
     return require(path.join(getRuntimeNodeModules(), "systray2")).default;
-  } catch (e) {}
+  } catch {}
   // systray2 resolvable from the package's own node_modules / NODE_PATH
   try {
     return require("systray2").default;
-  } catch (e) {}
+  } catch {}
   return null;
 }
 
@@ -182,7 +182,7 @@ function chmodTrayBin() {
     for (const p of candidates) {
       if (fs.existsSync(p)) fs.chmodSync(p, 0o755);
     }
-  } catch (e) {}
+  } catch {}
 }
 
 function initUnixTray(options) {
@@ -253,7 +253,7 @@ function killTray() {
   if (!instance) return;
   try {
     Promise.resolve(instance.kill(false)).catch(() => {});
-  } catch (e) {}
+  } catch {}
 }
 
 /**

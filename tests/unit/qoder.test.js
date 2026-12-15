@@ -9,7 +9,7 @@
  *   - device flow URL construction
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import crypto from "crypto";
 
 import { qoderEncodeBody } from "../../open-sse/shared/qoder/encoding.js";

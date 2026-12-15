@@ -29,7 +29,7 @@ const clinepass = {
         lastName: tokenData.lastName,
         expires_at: tokenData.expiresAt,
       };
-    } catch (e) {
+    } catch {
       const response = await fetch(config.tokenUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },

@@ -2,7 +2,7 @@
 
 import { cloneElement, isValidElement, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/utils/cn";
-import { TOOLTIP_VARIANTS, tooltipVariantClass, tooltipVisible } from "./overlayPrimitives";
+import { tooltipVariantClass, tooltipVisible } from "./overlayPrimitives";
 import { useFloatingStyle } from "./Popover";
 import { Portal, createEscapeGuard, useOverlayIds } from "@/shared/hooks/useOverlay";
 

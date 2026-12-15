@@ -113,11 +113,3 @@ export default function Tabs({
     </div>
   );
 }
-
-/** Requires an accessible name for the tablist. */
-function nameRequired(props, _propName, componentName) {
-  if (!props["aria-label"] && !props["aria-labelledby"]) {
-    return new Error(`${componentName}: provide "aria-label" or "aria-labelledby".`);
-  }
-  return null;
-}

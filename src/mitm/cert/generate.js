@@ -1,6 +1,3 @@
-const path = require("path");
-const fs = require("fs");
-const { MITM_DIR } = require("../paths");
 const { generateRootCA, loadRootCA, generateLeafCert } = require("./rootCA");
 
 /**

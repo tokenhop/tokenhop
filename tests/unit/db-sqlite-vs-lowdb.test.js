@@ -64,7 +64,7 @@ describe("DB SQLite layer — public API parity", () => {
       name: "a",
       apiKey: "k1",
     });
-    const c2 = await sqliteDb.createProviderConnectionUnscoped({
+    await sqliteDb.createProviderConnectionUnscoped({
       provider: "test",
       authType: "apikey",
       name: "b",

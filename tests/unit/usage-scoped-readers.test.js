@@ -127,7 +127,7 @@ describe("switch on: usage readers follow the caller's scope", () => {
   });
 
   it("member B sees only own shared rows in stats/logs/request-details", async () => {
-    const { a, b, shared } = t;
+    const { b, shared } = t;
     const ws = `?workspaceId=${shared.id}`;
 
     const stats = await (await as(b, statsRoute.GET, `/api/usage/stats${ws}&period=24h`)).json();

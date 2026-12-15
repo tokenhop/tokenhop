@@ -85,7 +85,7 @@ describe("fusion combo", () => {
     expect(seen[3]).toBe("p/judge");
 
     // Panel calls are non-streaming with tools stripped.
-    for (const [body, model, isPanel] of handleSingleModel.mock.calls.filter(
+    for (const [body, , isPanel] of handleSingleModel.mock.calls.filter(
       ([, m]) => m !== "p/judge",
     )) {
       expect(body.stream).toBe(false);

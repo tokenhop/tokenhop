@@ -220,7 +220,7 @@ export async function spawnQuickTunnel(localPort, onUrlUpdate) {
     isCleaned = true;
     try {
       fs.rmSync(configDir, { recursive: true, force: true });
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   };
@@ -381,7 +381,7 @@ function killCloudflaredByPort(port) {
         windowsHide: true,
       });
     }
-  } catch (e) {
+  } catch {
     /* ignore */
   }
 }
@@ -391,7 +391,7 @@ export function killCloudflared(localPort) {
   if (cloudflaredProcess) {
     try {
       cloudflaredProcess.kill();
-    } catch (e) {
+    } catch {
       /* ignore */
     }
     cloudflaredProcess = null;
@@ -401,7 +401,7 @@ export function killCloudflared(localPort) {
   if (pid) {
     try {
       process.kill(pid);
-    } catch (e) {
+    } catch {
       /* ignore */
     }
     clearPid();
@@ -416,7 +416,7 @@ export function isCloudflaredRunning() {
   try {
     process.kill(pid, 0);
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
