@@ -46,6 +46,17 @@ export const readJsonConfig = (filePath, expected = "object") =>
     return value;
   });
 
+// Read-only status variant of readJsonConfig: an unreadable config reads as null
+// ("not configured") instead of throwing, so a GET never 500s and the UI does
+// not mistake a broken file for "tool not installed". Same JSONC parser as Apply.
+export const readJsonConfigForStatus = async (filePath, expected = "object") => {
+  try {
+    return await readJsonConfig(filePath, expected);
+  } catch {
+    return null;
+  }
+};
+
 // TOML config. Same contract as readJsonConfig.
 export const readTomlConfig = (filePath) => readConfigFile(filePath, parseTOML);
 

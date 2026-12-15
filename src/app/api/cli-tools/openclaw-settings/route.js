@@ -10,7 +10,7 @@ import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { ACTIVE } from "@/shared/brand";
 import {
   ALL_CLIENT_KEYS,
@@ -59,19 +59,8 @@ const checkOpenClawInstalled = async () => {
   }
 };
 
-// Read current settings.json
-const readSettings = async () => {
-  try {
-    const settingsPath = getOpenClawSettingsPath();
-    const content = await fs.readFile(settingsPath, "utf-8");
-    // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
-    // rather than throwing a 500 that the UI misreads as "tool not installed".
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch (error) {
-    return null;
-  }
-};
+// Read current openclaw.json (JSONC); unreadable reads as "no config".
+const readSettings = () => readJsonConfigForStatus(getOpenClawSettingsPath());
 
 // Refs Apply owns: the active key, plus legacy keys it migrates (tokenhop brand)
 const isOwnedRef = (value) => {

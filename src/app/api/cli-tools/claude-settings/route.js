@@ -5,7 +5,7 @@ import fs from "fs/promises";
 import path from "path";
 import os from "os";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { buildClaudeConfig } from "@/lib/cliToolConfigs/claude";
 import { withV1 } from "@/lib/cliToolConfigs/shared";
 import { readApiKeyStorageState } from "@/lib/db/apiKeyState";
@@ -48,14 +48,7 @@ const getClaudeSettingsPath = () => {
 // Claude Code CLI reads mcpServers from ~/.claude.json (NOT settings.json).
 const getClaudeJsonPath = () => path.join(os.homedir(), ".claude.json");
 
-const readClaudeJson = async () => {
-  try {
-    const content = await fs.readFile(getClaudeJsonPath(), "utf-8");
-    return JSON.parse(content.replace(/,(\s*[}\]])/g, "$1"));
-  } catch {
-    return null;
-  }
-};
+const readClaudeJson = () => readJsonConfigForStatus(getClaudeJsonPath());
 
 // Reads and updates ~/.claude.json in memory; returns a writer. Split so callers
 // can fail on an unparseable file before writing anything else.
@@ -91,19 +84,8 @@ const checkClaudeInstalled = async () => {
   }
 };
 
-// Read current settings
-const readSettings = async () => {
-  try {
-    const settingsPath = getClaudeSettingsPath();
-    const content = await fs.readFile(settingsPath, "utf-8");
-    // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
-    // rather than throwing a 500 that the UI misreads as "tool not installed".
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch {
-    return null;
-  }
-};
+// Read current settings (JSONC); unreadable reads as "no config".
+const readSettings = () => readJsonConfigForStatus(getClaudeSettingsPath());
 
 // GET - Check claude CLI and read current settings
 export async function GET() {

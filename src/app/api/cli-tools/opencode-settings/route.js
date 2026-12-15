@@ -4,7 +4,7 @@ import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
-import { configErrorResponse, readJsonConfig } from "@/lib/cliToolConfig";
+import { configErrorResponse, readJsonConfig, readJsonConfigForStatus } from "@/lib/cliToolConfig";
 import { buildOpenCodeConfig } from "@/lib/cliToolConfigs/opencode";
 import { withV1 } from "@/lib/cliToolConfigs/shared";
 import { readApiKeyStorageState } from "@/lib/db/apiKeyState";
@@ -45,21 +45,8 @@ const checkOpenCodeInstalled = async () => {
   }
 };
 
-const readConfig = async () => {
-  try {
-    const content = await fs.readFile(getConfigPath(), "utf-8");
-    // opencode config files may use JSONC format (trailing commas, comments).
-    // Strip trailing commas before parsing to avoid SyntaxError on valid JSONC.
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    // If the config file exists but is unparseable (corrupted, exotic JSONC),
-    // treat it as "no config" rather than throwing a 500 that the UI
-    // misinterprets as "opencode not installed".
-    return null;
-  }
-};
+// opencode.json may be JSONC; unreadable reads as "no config".
+const readConfig = () => readJsonConfigForStatus(getConfigPath());
 
 const hasTokenhopConfig = (config) => !!findClientEntry(config?.provider);
 
