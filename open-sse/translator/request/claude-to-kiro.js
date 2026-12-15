@@ -12,30 +12,14 @@
  * that can no longer be represented safely.
  *
  * It also handles the tokenhop-synthetic `-agentic` / `-thinking` suffixes and
- * the `<thinking_mode>enabled</thinking_mode>` reasoning trigger, matching
- * buildKiroPayload.
+ * the `<thinking_mode>enabled</thinking_mode>` reasoning trigger through the
+ * shared buildKiroPayload (../concerns/kiroPayload.js).
  */
 import { register } from "../index.js";
 import { FORMATS } from "../formats.js";
-import { applyKiroSessionReplay } from "../../utils/kiroSessionReplay.js";
-import { resolveSessionIdentity } from "../../utils/sessionManager.js";
-import {
-  resolveKiroModelIntent,
-  applyKiroThinkingOverride,
-  resolveKiroThinkingBudget,
-  buildThinkingSystemPrefix,
-  KIRO_AGENTIC_SYSTEM_PROMPT,
-  resolveDefaultProfileArn,
-  buildKiroAdditionalModelRequestFieldsForModel,
-  usesKiroNativeGptEffort,
-} from "../../config/kiroConstants.js";
-import { DEFAULT_IMAGE_MIME } from "../schema/index.js";
-import { ROLE, CLAUDE_BLOCK } from "../schema/index.js";
-import {
-  canonicalizeKiroConversation,
-  normalizeKiroToolSpecs,
-  kiroEmptyUserContent,
-} from "../concerns/kiroConversation.js";
+import { DEFAULT_IMAGE_MIME, ROLE, CLAUDE_BLOCK } from "../schema/index.js";
+import { kiroEmptyUserContent } from "../concerns/kiroConversation.js";
+import { buildKiroPayload, finalizeKiroTurns } from "../concerns/kiroPayload.js";
 
 /**
  * Convert Claude messages to Kiro history + currentMessage.
@@ -44,7 +28,6 @@ import {
  */
 function convertClaudeMessagesToKiro(messages, model) {
   const history = [];
-  let currentMessage = null;
 
   let pendingUserContent = [];
   let pendingAssistantContent = [];
@@ -68,7 +51,6 @@ function convertClaudeMessagesToKiro(messages, model) {
         };
       }
       history.push(userMsg);
-      currentMessage = userMsg;
       pendingUserContent = [];
       pendingToolResults = [];
       pendingImages = [];
@@ -169,56 +151,7 @@ function convertClaudeMessagesToKiro(messages, model) {
 
   if (currentRole !== null) flushPending();
 
-  // Pop the last user turn as currentMessage (skip trailing assistant turns).
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].userInputMessage) {
-      currentMessage = history.splice(i, 1)[0];
-      break;
-    }
-  }
-
-  history.forEach((item) => {
-    if (
-      item.userInputMessage?.userInputMessageContext &&
-      Object.keys(item.userInputMessage.userInputMessageContext).length === 0
-    ) {
-      delete item.userInputMessage.userInputMessageContext;
-    }
-    if (item.userInputMessage && !item.userInputMessage.modelId) {
-      item.userInputMessage.modelId = model;
-    }
-  });
-
-  // Merge consecutive user turns (Kiro requires alternating roles).
-  const mergedHistory = [];
-  for (const current of history) {
-    const prev = mergedHistory[mergedHistory.length - 1];
-    if (current.userInputMessage && prev?.userInputMessage) {
-      prev.userInputMessage.content += "\n\n" + current.userInputMessage.content;
-      const prevCtx = prev.userInputMessage.userInputMessageContext;
-      const curCtx = current.userInputMessage.userInputMessageContext;
-      if (curCtx) {
-        if (!prevCtx) {
-          prev.userInputMessage.userInputMessageContext = curCtx;
-        } else {
-          if (curCtx.toolResults?.length > 0) {
-            prevCtx.toolResults = [...(prevCtx.toolResults || []), ...curCtx.toolResults];
-          }
-          if (curCtx.tools?.length > 0) {
-            prevCtx.tools = [...(prevCtx.tools || []), ...curCtx.tools];
-          }
-        }
-      }
-    } else {
-      mergedHistory.push(current);
-    }
-  }
-
-  if (!currentMessage) {
-    currentMessage = { userInputMessage: { content: "", modelId: model } };
-  }
-
-  return { history: mergedHistory, currentMessage };
+  return finalizeKiroTurns(history, model);
 }
 
 function extractClaudeSystemText(system) {
@@ -239,142 +172,15 @@ function extractClaudeSystemText(system) {
 /**
  * Build a Kiro payload directly from a Claude Messages API request body.
  */
-export function claudeToKiroRequest(model, body, stream, credentials) {
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  const tools = Array.isArray(body.tools) ? body.tools : [];
-  const maxTokens = body.max_tokens || 32000;
-  const temperature = body.temperature;
-  const topP = body.top_p;
-
-  const modelIntent = resolveKiroModelIntent(model);
-  const { upstream: upstreamModel, agentic } = modelIntent;
-  const thinkingBody = applyKiroThinkingOverride(body, modelIntent.thinkingOverride);
-  const thinkingBudget = resolveKiroThinkingBudget(
-    thinkingBody,
-    credentials?.rawHeaders,
-    modelIntent.model,
-  );
-  const additionalModelRequestFields = buildKiroAdditionalModelRequestFieldsForModel(
-    thinkingBody,
-    upstreamModel,
-  );
-  const usesNativeGptEffort = usesKiroNativeGptEffort(thinkingBody, upstreamModel);
-
-  const { specs: toolSpecs, nameMap } = normalizeKiroToolSpecs(tools);
-  const { history, currentMessage } = convertClaudeMessagesToKiro(messages, upstreamModel);
-
-  // api_key / idc / external_idp must never use the shared default ARN (belongs
-  // to another account → 403 "bearer token invalid"); OAuth/social fall back to it.
-  const authMethod = credentials?.providerSpecificData?.authMethod;
-  const accountBoundAuth =
-    authMethod === "api_key" || authMethod === "idc" || authMethod === "external_idp";
-  const profileArn = accountBoundAuth
-    ? credentials?.providerSpecificData?.profileArn || ""
-    : credentials?.providerSpecificData?.profileArn || resolveDefaultProfileArn(authMethod);
-
-  // The system prompt travels inside the first user turn's content (contentPrefix):
-  // the CodeWhisperer surface rejects a top-level `systemPrompt` with
-  // 400 REQUEST_BODY_INVALID, so the value below is only a replay cache key.
-  const timestamp = new Date().toISOString();
-  const systemPromptParts = [];
-  if (thinkingBudget !== null && !usesNativeGptEffort) {
-    systemPromptParts.push(buildThinkingSystemPrefix(thinkingBudget));
-  }
-  if (agentic) systemPromptParts.push(KIRO_AGENTIC_SYSTEM_PROMPT);
-  const systemInstruction = extractClaudeSystemText(body.system);
-  if (systemInstruction) systemPromptParts.push(systemInstruction);
-  const systemPrompt = systemPromptParts.filter(Boolean).join("\n\n");
-  const currentTimeContext = `[Context: Current time is ${timestamp}]`;
-  const contentPrefix = [systemPrompt, currentTimeContext].filter(Boolean).join("\n\n");
-
-  const sessionIdentity = resolveSessionIdentity({
-    headers: credentials?.rawHeaders,
+export function claudeToKiroRequest(model, body, _stream, credentials) {
+  return buildKiroPayload({
+    model,
     body,
-    connectionId: credentials?.connectionId,
-    scope: "kiro",
+    credentials,
+    convertMessages: convertClaudeMessagesToKiro,
+    systemInstruction: extractClaudeSystemText(body.system),
+    route: "claude → kiro",
   });
-  const conversationId = sessionIdentity.sessionId;
-  const replay = applyKiroSessionReplay({
-    conversationId,
-    connectionId: credentials?.connectionId,
-    modelId: upstreamModel,
-    systemPrompt,
-    contentPrefix,
-    currentContentPrefix: currentTimeContext,
-    history,
-    currentMessage,
-  });
-  const canonical = canonicalizeKiroConversation({
-    history: replay.history,
-    currentMessage: replay.currentMessage,
-    modelId: upstreamModel,
-    toolSpecs,
-    nameMap,
-  });
-  // canonicalizeKiroConversation() already ran its second-chance repair (flatten
-  // every structured tool turn to text, then re-validate). A body that is STILL
-  // invalid here cannot be made shippable, and Kiro answers it with
-  // 400 {"message":"Improperly formed request.","reason":"REQUEST_BODY_INVALID"}.
-  // Fail locally instead: chatCore turns a falsy return into a 400 without
-  // spending an upstream call or a per-account cooldown. The taxonomy
-  // (role:N | pair:N | id:N | spec:N | orphan:0 | current) names the offending
-  // turn so the shape can be diagnosed from the log alone.
-  if (!canonical.valid) {
-    console.error(
-      `[Kiro] refusing invalid conversation (claude → kiro): ${(canonical.errors || []).join(", ") || "unknown"} | turns=${(canonical.history || []).length + 1}`,
-    );
-    return null;
-  }
-  const replayCurrent = canonical.currentMessage.userInputMessage;
-  const userInputMessage = {
-    content: replayCurrent.content || "",
-    modelId: upstreamModel,
-    origin: "AI_EDITOR",
-    ...(replayCurrent.userInputMessageContext && {
-      userInputMessageContext: replayCurrent.userInputMessageContext,
-    }),
-    ...(replayCurrent.images && {
-      images: replayCurrent.images,
-    }),
-  };
-
-  const payload = {
-    conversationState: {
-      chatTriggerType: "MANUAL",
-      conversationId,
-      currentMessage: {
-        userInputMessage,
-      },
-      history: canonical.history,
-    },
-  };
-
-  if (profileArn) payload.profileArn = profileArn;
-  if (additionalModelRequestFields) {
-    payload.additionalModelRequestFields = additionalModelRequestFields;
-  }
-
-  if (maxTokens || temperature !== undefined || topP !== undefined) {
-    payload.inferenceConfig = {};
-    if (maxTokens) payload.inferenceConfig.maxTokens = maxTokens;
-    if (temperature !== undefined) payload.inferenceConfig.temperature = temperature;
-    if (topP !== undefined) payload.inferenceConfig.topP = topP;
-  }
-
-  // Non-enumerable hint so the executor can route the upstream model id.
-  Object.defineProperty(payload, "_kiroUpstreamModel", {
-    value: upstreamModel,
-    enumerable: false,
-  });
-
-  // Kiro tool specs get sanitized names (`mcp__a__b` → `mcp_a_b`); keep the
-  // reverse map so tool calls stream back under the client's own names.
-  const restoredToolNames = new Map();
-  for (const [original, sanitized] of nameMap) {
-    if (original !== sanitized) restoredToolNames.set(sanitized, original);
-  }
-  if (restoredToolNames.size) payload._toolNameMap = restoredToolNames;
-  return payload;
 }
 
 register(FORMATS.CLAUDE, FORMATS.KIRO, claudeToKiroRequest, null);

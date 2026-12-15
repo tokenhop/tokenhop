@@ -70,59 +70,71 @@ function stopTextBlock(state, results) {
   state.textBlockStarted = false;
 }
 
-// Convert OpenAI stream chunk to Claude format
-export function openaiToClaudeResponse(chunk, state) {
-  if (!chunk || !chunk.choices?.[0]) return null;
+// OpenAI usage → Claude usage. OpenAI's prompt_tokens includes every
+// prompt-side token, so cache reads/writes are subtracted from input_tokens.
+// completion_tokens_details.reasoning_tokens is already inside output_tokens.
+function openaiUsageToClaude(usage) {
+  const promptTokens = typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : 0;
+  const outputTokens = typeof usage.completion_tokens === "number" ? usage.completion_tokens : 0;
+  const cachedTokens = usage.prompt_tokens_details?.cached_tokens;
+  const cacheCreationTokens = usage.prompt_tokens_details?.cache_creation_tokens;
+  const cacheReadTokens = typeof cachedTokens === "number" ? cachedTokens : 0;
+  const cacheCreateTokens = typeof cacheCreationTokens === "number" ? cacheCreationTokens : 0;
+
+  const result = {
+    input_tokens: promptTokens - cacheReadTokens - cacheCreateTokens,
+    output_tokens: outputTokens,
+  };
+  if (cacheReadTokens > 0) result.cache_read_input_tokens = cacheReadTokens;
+  if (cacheCreateTokens > 0) result.cache_creation_input_tokens = cacheCreateTokens;
+  return result;
+}
+
+// Strip the legacy prefix so the client sees its own tool name.
+function openaiToolName(_state, rawName) {
+  const name = rawName || "";
+  return name.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)
+    ? name.slice(CLAUDE_OAUTH_TOOL_PREFIX.length)
+    : name;
+}
+
+const OPENAI_HOOKS = {
+  usageToClaude: openaiUsageToClaude,
+  toolName: openaiToolName,
+  modelFallback: MODEL_FALLBACK,
+};
+
+/**
+ * Convert one OpenAI stream chunk into Claude SSE events. Shared with
+ * kiro-to-claude.js, whose upstream chunks are OpenAI-shaped too; `hooks`
+ * carries the per-upstream differences:
+ *   - usageToClaude(usage) → Claude usage object
+ *   - toolName(state, rawName) → name shown to the client
+ *   - modelFallback: model id when the chunk carries none
+ * Returns an array of Claude events, or null when the chunk yields nothing.
+ */
+export function translateOpenAIChunkToClaude(chunk, state, hooks = OPENAI_HOOKS) {
+  if (!chunk?.choices?.[0]) return null;
 
   const results = [];
   const choice = chunk.choices[0];
   const delta = choice.delta;
+  if (!state.toolCalls) state.toolCalls = new Map();
 
-  // Track usage from OpenAI chunk if available
   if (chunk.usage && typeof chunk.usage === "object") {
-    const promptTokens =
-      typeof chunk.usage.prompt_tokens === "number" ? chunk.usage.prompt_tokens : 0;
-    const outputTokens =
-      typeof chunk.usage.completion_tokens === "number" ? chunk.usage.completion_tokens : 0;
-
-    // Extract cache tokens from prompt_tokens_details
-    const cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens;
-    const cacheCreationTokens = chunk.usage.prompt_tokens_details?.cache_creation_tokens;
-    const cacheReadTokens = typeof cachedTokens === "number" ? cachedTokens : 0;
-    const cacheCreateTokens = typeof cacheCreationTokens === "number" ? cacheCreationTokens : 0;
-
-    // input_tokens = prompt_tokens - cached_tokens - cache_creation_tokens
-    // Because OpenAI's prompt_tokens includes all prompt-side tokens
-    const inputTokens = promptTokens - cacheReadTokens - cacheCreateTokens;
-
-    state.usage = {
-      input_tokens: inputTokens,
-      output_tokens: outputTokens,
-    };
-
-    // Add cache_read_input_tokens if present
-    if (cacheReadTokens > 0) {
-      state.usage.cache_read_input_tokens = cacheReadTokens;
-    }
-
-    // Add cache_creation_input_tokens if present
-    if (cacheCreateTokens > 0) {
-      state.usage.cache_creation_input_tokens = cacheCreateTokens;
-    }
-
-    // Note: completion_tokens_details.reasoning_tokens is already included in output_tokens
-    // No need to add separately as Claude expects total output_tokens
+    state.usage = hooks.usageToClaude(chunk.usage);
   }
 
   // First chunk - ALWAYS send message_start first
   if (!state.messageStartSent) {
     state.messageStartSent = true;
-    state.messageId = chunk.id?.replace("chatcmpl-", "") || `msg_${Date.now()}`;
+    state.messageId =
+      (typeof chunk.id === "string" && chunk.id.replace("chatcmpl-", "")) || `msg_${Date.now()}`;
     if (!state.messageId || state.messageId === "chat" || state.messageId.length < 8) {
       state.messageId =
         chunk.extend_fields?.requestId || chunk.extend_fields?.traceId || `msg_${Date.now()}`;
     }
-    state.model = chunk.model || MODEL_FALLBACK;
+    state.model = chunk.model || hooks.modelFallback;
     state.nextBlockIndex = 0;
     results.push({
       type: "message_start",
@@ -199,17 +211,8 @@ export function openaiToClaudeResponse(chunk, state) {
         stopTextBlock(state, results);
 
         const toolBlockIndex = state.nextBlockIndex++;
-        state.toolCalls.set(idx, {
-          id: tc.id,
-          name: tc.function?.name || "",
-          blockIndex: toolBlockIndex,
-        });
-
-        // Strip prefix from tool name for response
-        let toolName = tc.function?.name || "";
-        if (toolName.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)) {
-          toolName = toolName.slice(CLAUDE_OAUTH_TOOL_PREFIX.length);
-        }
+        const toolName = hooks.toolName(state, tc.function?.name);
+        state.toolCalls.set(idx, { id: tc.id, name: toolName, blockIndex: toolBlockIndex });
 
         results.push({
           type: "content_block_start",
@@ -302,5 +305,9 @@ export function openaiToClaudeResponse(chunk, state) {
   return results.length > 0 ? results : null;
 }
 
-// Register
+// Convert OpenAI stream chunk to Claude format
+export function openaiToClaudeResponse(chunk, state) {
+  return translateOpenAIChunkToClaude(chunk, state, OPENAI_HOOKS);
+}
+
 register(FORMATS.OPENAI, FORMATS.CLAUDE, null, openaiToClaudeResponse);
