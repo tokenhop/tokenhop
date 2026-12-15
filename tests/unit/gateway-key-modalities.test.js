@@ -227,7 +227,7 @@ describe("gateway modality handlers", () => {
 
   // noAuth image providers (real NO_AUTH_PROVIDERS set): the allowlist check
   // still runs before core even though no credentials are ever fetched.
-  it.each(["sdwebui", "comfyui"])(
+  it.each(["sdwebui"])(
     "images %s is scope-checked before credential-free core",
     async (provider) => {
       mocks.getModelInfo.mockResolvedValue({ provider, model: "sd-v1-5" });

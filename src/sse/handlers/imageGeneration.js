@@ -18,7 +18,7 @@ import { budgeted } from "../services/budgetGuard.js";
 import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 // Providers that don't require credentials (noAuth)
-const NO_AUTH_PROVIDERS = new Set(["sdwebui", "comfyui"]);
+const NO_AUTH_PROVIDERS = new Set(["sdwebui"]);
 
 /**
  * Handle image generation request
