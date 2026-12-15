@@ -100,10 +100,11 @@ describe("proxy matcher (YAN-1247)", () => {
   it("skips exactly /api/settings/database and still matches everything else", async () => {
     vi.doMock("../../src/dashboardGuard.js", () => ({ proxy: vi.fn() }));
     const { config } = await import("../../src/proxy.js");
-    const { getMiddlewareMatchers } = await import(
-      "next/dist/build/analysis/get-page-static-info.js"
-    );
-    const regexps = getMiddlewareMatchers(config.matcher, {}).map((m) => new RegExp(m.regexp));
+    // Next compiles matcher sources with this parser. (The full
+    // getMiddlewareMatchers loads app-render AsyncLocalStorage, which throws
+    // under vitest.)
+    const { tryToParsePath } = await import("next/dist/lib/try-to-parse-path.js");
+    const regexps = config.matcher.map((source) => new RegExp(tryToParsePath(source).regexStr));
     const proxied = (p) => regexps.some((re) => re.test(p));
     expect(proxied("/api/settings/database")).toBe(false);
     expect(proxied("/api/settings/database/")).toBe(false);
