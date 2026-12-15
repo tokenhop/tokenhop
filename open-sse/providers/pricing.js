@@ -1023,6 +1023,23 @@ export const PATTERN_PRICING = [
     pricing: { input: 2.5, output: 15.0, cached: 0.25, reasoning: 15.0, cache_creation: 2.5 },
   },
   {
+    // Dated GPT-5.4 / 5.5 variants keep their variant's rate, not the base model's.
+    pattern: "gpt-5.5-pro*",
+    pricing: { input: 30.0, output: 180.0, reasoning: 180.0, cache_creation: 30.0 },
+  },
+  {
+    pattern: "gpt-5.4-pro*",
+    pricing: { input: 30.0, output: 180.0, reasoning: 180.0, cache_creation: 30.0 },
+  },
+  {
+    pattern: "gpt-5.4-mini*",
+    pricing: { input: 0.75, output: 4.5, cached: 0.075, reasoning: 4.5, cache_creation: 0.75 },
+  },
+  {
+    pattern: "gpt-5.4-nano*",
+    pricing: { input: 0.2, output: 1.25, cached: 0.02, reasoning: 1.25, cache_creation: 0.2 },
+  },
+  {
     pattern: "gpt-5.5-*",
     pricing: { input: 5.0, output: 30.0, cached: 0.5, reasoning: 30.0, cache_creation: 5.0 },
   },
