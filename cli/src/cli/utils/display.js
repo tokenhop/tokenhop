@@ -5,6 +5,10 @@ const COLORS = {
   error: "\x1b[31m",
   warning: "\x1b[33m",
   info: "\x1b[36m",
+  dim: "\x1b[2m",
+  bold: "\x1b[1m",
+  bright: "\x1b[1m",
+  cyan: "\x1b[36m",
 };
 
 /**
@@ -33,7 +37,22 @@ function clearScreen() {
   console.clear();
 }
 
+/**
+ * Show menu header with title and subtitle
+ * @param {string} title - Main title
+ * @param {string} subtitle - Optional subtitle
+ */
+function showHeader(title, subtitle) {
+  console.log(`\n${"=".repeat(60)}`);
+  console.log(`  ${COLORS.bright}${COLORS.cyan}${title}${COLORS.reset}`);
+  if (subtitle) {
+    console.log(`  ${COLORS.dim}${subtitle}${COLORS.reset}`);
+  }
+  console.log(`${"=".repeat(60)}\n`);
+}
+
 module.exports = {
   showStatus,
   clearScreen,
+  showHeader,
 };
