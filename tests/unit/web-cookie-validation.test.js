@@ -67,16 +67,16 @@ describe("perplexity-web validation", () => {
     expect(result.error).toContain("Invalid session cookie");
   });
 
-  it.each([
-    "__Secure-next-auth.session-token=xyz789",
-    "xyz789",
-  ])("sends the session cookie for %s", async (apiKey) => {
-    const fetchImpl = respond(200, { user: {} });
-    await probe("perplexity-web", apiKey, fetchImpl);
-    expect(fetchImpl.mock.calls[0][1].headers.Cookie).toBe(
-      "__Secure-next-auth.session-token=xyz789",
-    );
-  });
+  it.each(["__Secure-next-auth.session-token=xyz789", "xyz789"])(
+    "sends the session cookie for %s",
+    async (apiKey) => {
+      const fetchImpl = respond(200, { user: {} });
+      await probe("perplexity-web", apiKey, fetchImpl);
+      expect(fetchImpl.mock.calls[0][1].headers.Cookie).toBe(
+        "__Secure-next-auth.session-token=xyz789",
+      );
+    },
+  );
 
   it("reads the session instead of spending a query", async () => {
     const fetchImpl = respond(200, { user: {} });

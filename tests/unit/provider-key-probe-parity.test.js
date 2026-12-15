@@ -92,7 +92,13 @@ describe.each([401, 200])("add vs re-test parity (upstream %i)", (status) => {
     const addCalls = fetchMock.mock.calls.map(([url, init]) => [String(url), stripVolatile(init)]);
 
     fetchMock.mockClear();
-    mocks.connection = { id: "c1", provider, authType: "apikey", apiKey: KEY, providerSpecificData };
+    mocks.connection = {
+      id: "c1",
+      provider,
+      authType: "apikey",
+      apiKey: KEY,
+      providerSpecificData,
+    };
     const { testSingleConnection } = await import(
       "../../src/app/api/providers/[id]/test/testUtils.js"
     );
