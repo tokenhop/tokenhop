@@ -60,16 +60,16 @@ describe("registry sharing field (ADR-0006)", () => {
     for (const { id, sharing } of entries) {
       expect(sharing, `${id}.js`).toMatch(/^(personal|shareable)$/);
     }
-    expect(entries).toHaveLength(119);
+    expect(entries).toHaveLength(118);
   });
 
   it("declares a valid sharing value on REGISTRY_TEMPLATE.js", () => {
     expect(readSharing(TEMPLATE)).toMatch(/^(personal|shareable)$/);
   });
 
-  it("matches the registry counts (32 personal / 87 shareable)", () => {
+  it("matches the registry counts (32 personal / 86 shareable)", () => {
     expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(32);
-    expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(87);
+    expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(86);
   });
 
   it("matches the expected personal providers", () => {

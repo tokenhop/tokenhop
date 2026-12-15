@@ -99,8 +99,6 @@ const ALIAS_TOKENS = [
   "runwayml",
   "jina",
   "jina-ai",
-  "polly",
-  "aws-polly",
   "bb",
   "blackbox",
   "af",

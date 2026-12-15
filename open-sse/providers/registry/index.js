@@ -4,7 +4,6 @@ import p1 from "./alicode.js";
 import p2 from "./anthropic.js";
 import p3 from "./antigravity.js";
 import p4 from "./assemblyai.js";
-import p5 from "./aws-polly.js";
 import p6 from "./azure.js";
 import p7 from "./black-forest-labs.js";
 import p8 from "./blackbox.js";
@@ -124,7 +123,6 @@ export default [
   p2,
   p3,
   p4,
-  p5,
   p6,
   p7,
   p8,

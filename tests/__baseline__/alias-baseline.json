@@ -89,8 +89,6 @@
     "runwayml": "runwayml",
     "jina": "jina-ai",
     "jina-ai": "jina-ai",
-    "polly": "aws-polly",
-    "aws-polly": "aws-polly",
     "bb": "blackbox",
     "blackbox": "blackbox",
     "af": "api-airforce",
