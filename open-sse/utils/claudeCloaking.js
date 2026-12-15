@@ -65,7 +65,7 @@ export function cloakClaudeTools(body) {
     clientDeclarations.push({ ...tool, name: suffixed });
   }
 
-  // Client tools first, then CC decoy tools (no overlap: client tools all have _cc suffix)
+  // Client tools first, then CC decoy tools (no overlap: client tools all carry CLAUDE_TOOL_SUFFIX)
   const allTools = [...clientDeclarations, ...CC_DECOY_TOOLS];
 
   // Rename tool_use in message history — only names that are declared client

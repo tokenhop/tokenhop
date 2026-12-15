@@ -86,13 +86,6 @@ import { OPENAI_COMPAT_BASE } from "../providers/shared.js";
 import { FIM_DEFAULT_TEMPLATE, FIM_TEMPLATE_NAMES } from "../translator/concerns/fim.js";
 
 /**
- * Core chat handler - shared between SSE and Worker
- * @param {object} options.body - Request body
- * @param {object} options.modelInfo - { provider, model }
- * @param {object} options.credentials - Provider credentials
- * @param {string} options.sourceFormatOverride - Override detected source format (e.g. "openai-responses")
- */
-/**
  * Remove translator-internal continuity fields from the outbound upstream
  * body. The Responses→Chat request translator stashes reasoning
  * `encrypted_content` on assistant messages so a later openai→responses
@@ -210,13 +203,10 @@ export async function handleChatCore({
   // Per-model guard: only use the transport when the model declares support for that
   // sourceFormat — opencode-go models differ in endpoint support (kimi/glm only do
   // /chat/completions), so without this guard a claude-format request would wrongly
-  // route kimi to /messages.
+  // route kimi to /messages. Undeclared models keep the upstream default (use the
+  // transport), preserving behavior for glm/deepseek/...
   const modelSupportedFormats = getModelSupportedFormats(alias, model);
   const runtimeTransport = resolveTransport(provider, sourceFormat);
-  // Per-model guard: when a model declares supportedFormats, only use the
-  // sourceFormat-matched transport if that format is declared (opencode-go models
-  // differ — kimi/glm only do /chat/completions). Undeclared models keep the
-  // upstream default (use the transport), preserving behavior for glm/deepseek/...
   // Edit predictions on a fim-capable model whose provider has a native prompt/suffix
   // endpoint skip the chat wrapper; every other model keeps the wrapper.
   // Completions-native openai-compatible nodes (YAN-734) always hit their

@@ -1658,14 +1658,6 @@ export const PATTERN_CAPABILITIES = [
   { pattern: "*ling-*", caps: { reasoning: true, contextWindow: 128000 } },
 ];
 
-/**
- * Resolve capabilities for a model using the 4-step fallback chain,
- * merged over DEFAULT_CAPABILITIES so the result is always complete.
- *
- * @param {string} provider
- * @param {string} model
- * @returns {object} full capabilities object
- */
 const MODALITY_KEYS = ["vision", "pdf", "audioInput", "videoInput"];
 
 // Catalog lookups, installed by the server at startup. Left as no-ops in the
@@ -1807,6 +1799,14 @@ export function getCapabilitiesForModel(provider, model) {
   return { ...resolved, ...declared };
 }
 
+/**
+ * Resolve capabilities for a model using the 4-step fallback chain,
+ * merged over DEFAULT_CAPABILITIES so the result is always complete.
+ *
+ * @param {string} provider
+ * @param {string} model
+ * @returns {object} full capabilities object
+ */
 function resolveCapabilities(provider, model) {
   if (!model) return { ...DEFAULT_CAPABILITIES };
 
