@@ -78,10 +78,3 @@ export default function SegmentedControl({
     </div>
   );
 }
-
-function nameRequired(props, _propName, componentName) {
-  if (!props["aria-label"] && !props["aria-labelledby"]) {
-    return new Error(`${componentName}: provide "aria-label" or "aria-labelledby".`);
-  }
-  return null;
-}

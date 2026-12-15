@@ -11,7 +11,6 @@ const {
   IS_DEV,
   LSOF_BIN,
   TARGET_HOSTS,
-  URL_PATTERNS,
   MODEL_SYNONYMS,
   MODEL_PATTERNS,
   MODEL_NO_MAP,
@@ -19,7 +18,7 @@ const {
   isChatRequest,
   extractModel,
 } = require("./config");
-const { DATA_DIR, MITM_DIR } = require("./paths");
+const { MITM_DIR } = require("./paths");
 const { generateCert, getCertForDomain } = require("./cert/generate");
 const { getMitmAlias } = require("./dbReader");
 const { applyAntigravityIdeVersionOverride } = require("./antigravityIdeVersion");

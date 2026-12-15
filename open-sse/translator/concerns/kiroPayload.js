@@ -4,7 +4,7 @@
 // profile ARN, session replay, canonicalization, inferenceConfig, tool-name
 // map) lives here so the two request translators cannot drift apart.
 import { applyKiroSessionReplay } from "../../utils/kiroSessionReplay.js";
-import { resolveContinuationId, resolveSessionIdentity } from "../../utils/sessionManager.js";
+import { resolveSessionIdentity } from "../../utils/sessionManager.js";
 import {
   resolveKiroModelIntent,
   applyKiroThinkingOverride,
@@ -170,12 +170,6 @@ export function buildKiroPayload({
     scope: "kiro",
   });
   const conversationId = sessionIdentity.sessionId;
-  resolveContinuationId({
-    sessionId: conversationId,
-    connectionId: credentials?.connectionId,
-    scope: "kiro",
-    ephemeral: sessionIdentity.ephemeral,
-  });
   const replay = applyKiroSessionReplay({
     conversationId,
     connectionId: credentials?.connectionId,

@@ -5,7 +5,7 @@ import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
 import CustomRangePicker from "@/shared/components/CustomRangePicker";
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import { cn } from "@/shared/utils/cn";
-import { isCustomPeriod, PERIOD_VALUES, PERIODS } from "@/shared/utils/period";
+import { isCustomPeriod, PERIODS } from "@/shared/utils/period";
 
 /** zh labels per period value (runtime i18n parity on every page). */
 const ZH_LABELS = {

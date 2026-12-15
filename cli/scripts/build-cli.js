@@ -212,7 +212,7 @@ function buildCliPackage() {
       },
     });
     console.log("✅ Next.js build completed\n");
-  } catch (error) {
+  } catch {
     console.error("❌ Next.js build failed");
     process.exit(1);
   }
@@ -230,7 +230,7 @@ function buildCliPackage() {
   console.log("3️⃣  Copying Next.js standalone build to app/cli/app...");
   try {
     copyStandaloneBuild(appDir, buildDistDir, cliAppDir);
-  } catch (error) {
+  } catch {
     console.error("❌ Next.js standalone build not found under .next/standalone");
     console.error("Expected either .next/standalone/server.js or .next/standalone/app/");
     process.exit(1);
@@ -339,7 +339,7 @@ function buildCliPackage() {
   try {
     execSync("node scripts/buildMitm.js", { stdio: "inherit", cwd: cliDir });
     console.log("✅ MITM server build completed\n");
-  } catch (error) {
+  } catch {
     console.error("❌ MITM build failed");
     process.exit(1);
   }
@@ -351,7 +351,7 @@ function buildCliPackage() {
     const { execSync: exec } = require("child_process");
     const size = exec(`du -sh "${cliAppDir}"`, { encoding: "utf8" }).trim();
     console.log(`📊 Package size: ${size.split("\t")[0]}`);
-  } catch (e) {
+  } catch {
     // Silent fail on size check
   }
 }

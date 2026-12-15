@@ -44,10 +44,3 @@ export default function IconButton({
     </button>
   );
 }
-
-function labelRequired(props, _propName, componentName) {
-  if (!props.label && !props["aria-label"] && !props["aria-labelledby"]) {
-    return new Error(`${componentName}: provide "label", "aria-label" or "aria-labelledby".`);
-  }
-  return null;
-}

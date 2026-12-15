@@ -189,7 +189,7 @@ describe("tenancy repos", () => {
     const a = await repo.createUserUnscoped({ instanceRole: "owner" });
     const b = await repo.createUserUnscoped({ instanceRole: "user" });
     const team = await createSharedWorkspace(ctxOf(a), { name: "A team" });
-    const ida = await repo.linkIdentityUnscoped(a.id, {
+    await repo.linkIdentityUnscoped(a.id, {
       provider: "oidc",
       issuer: "i",
       subject: "a",

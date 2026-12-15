@@ -1,6 +1,6 @@
 "use client";
 
-import { PILL_SIZES, PILL_VARIANT_NAMES, pillClasses } from "./displayPrimitives";
+import { pillClasses } from "./displayPrimitives";
 
 /**
  * Signal status pill. Height 24 (20 compact), tinted bg + colored text.

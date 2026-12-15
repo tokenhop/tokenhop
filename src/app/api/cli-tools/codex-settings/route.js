@@ -179,7 +179,7 @@ export async function GET() {
       storage: "hashed",
       credentialConfigured,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to check codex settings" }, { status: 500 });
   }
 }

@@ -1,4 +1,4 @@
-const { log, err } = require("../logger");
+const { log } = require("../logger");
 
 const DEFAULT_LOCAL_ROUTER = "http://localhost:20128";
 const ROUTER_BASE =

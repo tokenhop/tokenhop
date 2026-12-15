@@ -58,15 +58,6 @@ export const LEGACY_PILL_VARIANTS = {
   error: "err",
 };
 
-/** Every value Badge/StatusPill accept for `variant` (for PropTypes). */
-export const PILL_VARIANT_NAMES = [
-  ...new Set([
-    ...Object.keys(PILL_VARIANTS),
-    ...Object.keys(LEGACY_PILL_VARIANTS),
-    ...Object.keys(STATUS_TO_VARIANT),
-  ]),
-];
-
 /**
  * Map a status word to a Signal pill variant.
  * @param {string} status

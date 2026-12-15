@@ -424,7 +424,7 @@ async function handleAddOAuthConnection(providerId) {
       await pause();
       return;
     }
-  } catch (err) {
+  } catch {
     showStatus("Invalid URL format", "error");
     await pause();
     return;

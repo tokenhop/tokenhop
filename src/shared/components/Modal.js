@@ -10,12 +10,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/shared/utils/cn";
-import {
-  MODAL_SIZES,
-  confirmMayStart,
-  confirmSettleFresh,
-  modalSizeClass,
-} from "./overlayPrimitives";
+import { confirmMayStart, confirmSettleFresh, modalSizeClass } from "./overlayPrimitives";
 import {
   Portal,
   useDismiss,

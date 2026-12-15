@@ -50,7 +50,7 @@ function initWinTray(options) {
       ],
       { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
     );
-  } catch (err) {
+  } catch {
     return null;
   }
 
@@ -61,7 +61,7 @@ function initWinTray(options) {
       if (evt.type === "click" && clickHandler) {
         clickHandler(evt.index);
       }
-    } catch (e) {}
+    } catch {}
   });
 
   psProcess.on("error", () => {});
@@ -79,12 +79,12 @@ function initWinTray(options) {
     kill() {
       try {
         sendCommand({ action: "kill" });
-      } catch (e) {}
+      } catch {}
       setTimeout(() => {
         if (psProcess && !psProcess.killed) {
           try {
             psProcess.kill();
-          } catch (e) {}
+          } catch {}
         }
         psProcess = null;
       }, 300);

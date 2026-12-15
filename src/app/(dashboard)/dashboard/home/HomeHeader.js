@@ -3,7 +3,6 @@
 import PageTitle from "@/shared/components/PageTitle";
 import PeriodControl from "@/shared/components/PeriodControl";
 import { deriveCommandCenterStatus } from "@/shared/utils/commandCenter";
-import { PERIOD_VALUES } from "@/shared/utils/period";
 import { summarizeProviders } from "@/shared/utils/providerHealth";
 
 /**

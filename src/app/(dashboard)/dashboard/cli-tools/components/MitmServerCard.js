@@ -45,10 +45,6 @@ export default function MitmServerCard({ apiKeys, onStatusChange }) {
   const canRunWithoutPassword =
     serverIsWindows || status?.hasCachedPassword || status?.needsSudoPassword === false;
   const isAdmin = status?.isAdmin !== false;
-  // No privilege: not admin/root AND (Win OR no cached sudo password)
-  const noPrivilege =
-    !isAdmin &&
-    (serverIsWindows || (!status?.hasCachedPassword && status?.needsSudoPassword !== false));
 
   const notifyError = useNotificationStore((state) => state.error);
 

@@ -49,7 +49,6 @@ async function resolveMitmRouterBaseUrl() {
 }
 
 const MITM_PORT = 443;
-const MITM_WIN_NODE_PORT = 8443;
 const PID_FILE = path.join(MITM_DIR, ".mitm.pid");
 const LOCK_FILE = path.join(MITM_DIR, ".mitm.lock");
 

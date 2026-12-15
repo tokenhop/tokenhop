@@ -51,6 +51,8 @@
       },
       "correctness": {
         "noConstructorReturn": "warn",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
         "useExhaustiveDependencies": "warn"
       },
       "security": {
