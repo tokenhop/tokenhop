@@ -90,6 +90,17 @@ describe("xiaomi-mimo per-user sessions", () => {
     expect(mimo.getXiaomiMimoSessionStatus("b").result.accessToken).toBe("secret");
   });
 
+  it("a callback whose session was cancelled mid-flight does not report success", async () => {
+    mimo.registerXiaomiMimoSession({ state: "a", privateKeyDer: key("ka"), binding: bind("ua") });
+    mimo.registerXiaomiMimoSession({ state: "b", privateKeyDer: key("kb"), binding: bind("ub") });
+    const pending = mimo.handleXiaomiMimoCallback("ka:secret");
+    mimo.clearXiaomiMimoSessionsFor("ua"); // stop-proxy lands while the provider module loads
+    const out = await pending;
+    expect(out.status).toBe(400);
+    expect(mimo.getXiaomiMimoSessionStatus("a")).toBeNull();
+    expect(status("b")).toBe("pending");
+  });
+
   it("switch off (nothing bound): an undecryptable payload fails every pending login, as before", async () => {
     mimo.registerXiaomiMimoSession({ state: "a", privateKeyDer: key("ka") });
     mimo.registerXiaomiMimoSession({ state: "b", privateKeyDer: key("kb") });

@@ -118,16 +118,18 @@ export async function handleXiaomiMimoCallback(u) {
       throw new Error("Decrypted payload missing sk (API key)");
     }
 
-    // Store result only in the matched session
+    // Store result only in the matched session. It may have been cancelled
+    // (stop-proxy) while the provider module loaded: then report failure.
     const session = xiaomiMimoSessions.get(matchedState);
-    if (session) {
-      session.status = "done";
-      session.result = {
-        uid: result.uid,
-        accessToken: result.sk,
-        baseUrl: result.url || "https://api.xiaomimimo.com/v1",
-      };
+    if (session?.status !== "pending") {
+      throw new Error("Login was cancelled. Please restart the login flow.");
     }
+    session.status = "done";
+    session.result = {
+      uid: result.uid,
+      accessToken: result.sk,
+      baseUrl: result.url || "https://api.xiaomimimo.com/v1",
+    };
 
     console.log("[xiaomi-mimo oauth] callback decrypted, uid:", result.uid);
     return {
@@ -141,12 +143,13 @@ export async function handleXiaomiMimoCallback(u) {
     // share the listener it must not fail other users' pending logins. With
     // nothing bound (switch off) every pending session fails, as before.
     let failed = [];
-    if (matchedState) failed = [xiaomiMimoSessions.get(matchedState)];
-    else if (!anyLiveBoundSession(xiaomiMimoSessions.values())) {
+    if (matchedState) {
+      const own = xiaomiMimoSessions.get(matchedState);
+      if (own?.status === "pending") failed = [own];
+    } else if (!anyLiveBoundSession(xiaomiMimoSessions.values())) {
       failed = pendingSessions.map(([, s]) => s);
     }
     for (const session of failed) {
-      if (!session) continue;
       session.status = "error";
       session.error = err.message;
     }
