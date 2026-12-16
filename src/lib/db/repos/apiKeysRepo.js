@@ -283,16 +283,24 @@ export function getHashedApiKeyByHashUnscoped(db, keyHash) {
   return normalizeHashedRow(db.get(`SELECT * FROM apiKeys WHERE keyHash = ?`, [keyHash]));
 }
 
+// YAN-1273: one table in FROM, every other proof a scalar subquery on a
+// primary key. Same rows as the old six-way JOIN (each joined table matched at
+// most one row by its key), but on better-sqlite3 3.54 each extra table in FROM
+// cost ~10 µs per run, and this proof runs three times per gateway request
+// (edge, route, budget-hold recheck). EXISTS is not used: SQLite flattens it
+// back into a join.
 const ELIGIBLE_SQL = `
   SELECT k.* FROM apiKeys k
-  JOIN workspaces w ON w.id = k.workspaceId
-  JOIN _meta mv ON mv.key = 'apiKeysHashedVersion' AND mv.value = '1'
-  JOIN _meta mk ON mk.key = 'apiKeysHashKid' AND mk.value = k.hashKid
-  LEFT JOIN users u ON u.id = k.userId
-  LEFT JOIN memberships m ON m.workspaceId = k.workspaceId AND m.userId = k.userId
   WHERE k.id = ? AND k.keyHash = ? AND k.isActive = 1 AND k.revokedAt IS NULL
     AND (k.expiresAt IS NULL OR k.expiresAt > ?)
-    AND (k.userId IS NULL OR (u.status = 'active' AND u.instanceRole != 'pending' AND m.userId IS NOT NULL))`;
+    AND (SELECT 1 FROM workspaces w WHERE w.id = k.workspaceId) = 1
+    AND (SELECT 1 FROM _meta mv WHERE mv.key = 'apiKeysHashedVersion' AND mv.value = '1') = 1
+    AND (SELECT 1 FROM _meta mk WHERE mk.key = 'apiKeysHashKid' AND mk.value = k.hashKid) = 1
+    AND (k.userId IS NULL OR (
+      (SELECT 1 FROM users u
+        WHERE u.id = k.userId AND u.status = 'active' AND u.instanceRole != 'pending') = 1
+      AND (SELECT 1 FROM memberships m
+        WHERE m.workspaceId = k.workspaceId AND m.userId = k.userId) = 1))`;
 
 /**
  * Live eligibility (YAN-363): hash match, pause/tombstone/expiry (expire at

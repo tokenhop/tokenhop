@@ -1,6 +1,7 @@
 import { getAdapter } from "../db/driver.js";
 import { readApiKeyStorageState } from "../db/apiKeyState.js";
 import { parseJson } from "../db/helpers/jsonCol.js";
+import { compareSqliteValues, jsOrderIsExact, orderByColumns } from "../db/helpers/sqliteOrder.js";
 import { deepFreeze } from "../utils/deepFreeze.js";
 import { decodeRequestCredentialRows, requestScopeOf } from "../security/requestCredentialScope.js";
 import { TABLE_NAMES } from "../security/envelope.js";
@@ -308,7 +309,13 @@ export async function getGatewayNodesMetadata(principal, { types } = {}) {
 // YAN-364: principal-scoped combo/model reads. Scoped miss (or empty) never
 // falls back to global reads — resolution falls through to built-ins only.
 // Legacy storage (workspaceId null) keeps the global path byte-identical.
+// `ORDER BY sortOrder IS NULL, sortOrder ASC, createdAt ASC, id ASC`, applied in
+// JS (YAN-1273): a temp-B-tree sort cost ~20-30 µs per request on better-sqlite3.
 const COMBO_ORDER_BY = `sortOrder IS NULL, sortOrder ASC, createdAt ASC, id ASC`;
+const COMBO_SORT_KEYS = ["sortOrder", "createdAt", "id"];
+const comboTail = orderByColumns(...COMBO_SORT_KEYS);
+const COMBO_ORDER = (x, y) =>
+  compareSqliteValues(x.sortOrder == null ? 1 : 0, y.sortOrder == null ? 1 : 0) || comboTail(x, y);
 
 function rowToGatewayCombo(row) {
   if (!row) return null;
@@ -342,11 +349,15 @@ export async function getGatewayCombos(principal) {
     const getAll = combosRepo.getCombosUnscoped;
     return getAll();
   }
-  return scopedRead(principal, db, "combos", false, async () =>
-    db
-      .all(`SELECT * FROM combos WHERE workspaceId = ? ORDER BY ${COMBO_ORDER_BY}`, [workspaceId])
-      .map(rowToGatewayCombo),
-  );
+  return scopedRead(principal, db, "combos", false, async () => {
+    const rows = db.all(`SELECT * FROM combos WHERE workspaceId = ?`, [workspaceId]);
+    const ordered = jsOrderIsExact(rows, COMBO_SORT_KEYS)
+      ? rows.sort(COMBO_ORDER)
+      : db.all(`SELECT * FROM combos WHERE workspaceId = ? ORDER BY ${COMBO_ORDER_BY}`, [
+          workspaceId,
+        ]);
+    return ordered.map(rowToGatewayCombo);
+  });
 }
 
 export async function getGatewayAliases(principal) {
