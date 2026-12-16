@@ -1,7 +1,7 @@
 import http from "http";
 import { URL } from "url";
 import { ACTIVE } from "@/shared/brand";
-import { isLoopbackOrigin } from "./shared.js";
+import { anyLiveBoundSession, clearPendingFor, isLoopbackOrigin } from "./shared.js";
 
 // ───────────────────────────────────────────────────────────────────────────
 // Xiaomi MiMo Desktop OAuth callback proxy
@@ -18,6 +18,7 @@ const xiaomiMimoSessions = new Map();
 export function registerXiaomiMimoSession({ state, privateKeyDer, binding }) {
   if (!state || !privateKeyDer) return false;
   xiaomiMimoSessions.set(state, {
+    state,
     privateKeyDer,
     binding,
     status: "pending",
@@ -40,6 +41,11 @@ export function getXiaomiMimoSessionStatus(state) {
 
 export function clearXiaomiMimoSession(state) {
   xiaomiMimoSessions.delete(state);
+}
+
+/** Drop this user's still-pending sessions (stop-proxy by that user). */
+export function clearXiaomiMimoSessionsFor(userId, opts) {
+  return clearPendingFor(xiaomiMimoSessions, userId, opts);
 }
 
 function renderXiaomiMimoResultPage(success, message) {
@@ -66,6 +72,89 @@ function renderXiaomiMimoResultPage(success, message) {
   </div>
 </body>
 </html>`;
+}
+
+/**
+ * Handle one callback carrying the encrypted `u` payload. Pure of sockets so it
+ * is unit-testable. The callback URL carries no state, so every pending
+ * session's key is tried; only the session whose key decrypts is touched.
+ * @returns {Promise<{status: number, body: string}>}
+ */
+export async function handleXiaomiMimoCallback(u) {
+  const pendingSessions = [...xiaomiMimoSessions.entries()].filter(
+    ([, s]) => s.status === "pending",
+  );
+
+  if (pendingSessions.length === 0) {
+    return {
+      status: 500,
+      body: renderXiaomiMimoResultPage(
+        false,
+        "No active OAuth session. Please restart the login flow.",
+      ),
+    };
+  }
+
+  let matchedState = null;
+  try {
+    const { decryptCallback } = await import("../../providers/xiaomi-mimo.js");
+    let result = null;
+
+    for (const [state, session] of pendingSessions) {
+      try {
+        result = decryptCallback(session.privateKeyDer, u);
+        matchedState = state;
+        break;
+      } catch {
+        // Wrong key for this session — try next
+      }
+    }
+
+    if (!result || !matchedState) {
+      throw new Error("Could not decrypt with any pending session key");
+    }
+
+    if (!result.sk) {
+      throw new Error("Decrypted payload missing sk (API key)");
+    }
+
+    // Store result only in the matched session
+    const session = xiaomiMimoSessions.get(matchedState);
+    if (session) {
+      session.status = "done";
+      session.result = {
+        uid: result.uid,
+        accessToken: result.sk,
+        baseUrl: result.url || "https://api.xiaomimimo.com/v1",
+      };
+    }
+
+    console.log("[xiaomi-mimo oauth] callback decrypted, uid:", result.uid);
+    return {
+      status: 200,
+      body: renderXiaomiMimoResultPage(true, "Xiaomi account linked. You can close this tab."),
+    };
+  } catch (err) {
+    console.error("[xiaomi-mimo oauth] decrypt failed:", err.message);
+    // YAN-1231: a payload that decrypted fails only its own session. One that
+    // matches no key belongs to no known login: while bound (multi-user) logins
+    // share the listener it must not fail other users' pending logins. With
+    // nothing bound (switch off) every pending session fails, as before.
+    let failed = [];
+    if (matchedState) failed = [xiaomiMimoSessions.get(matchedState)];
+    else if (!anyLiveBoundSession(xiaomiMimoSessions.values())) {
+      failed = pendingSessions.map(([, s]) => s);
+    }
+    for (const session of failed) {
+      if (!session) continue;
+      session.status = "error";
+      session.error = err.message;
+    }
+    return {
+      status: 400,
+      body: renderXiaomiMimoResultPage(false, `Decryption failed: ${err.message}`),
+    };
+  }
 }
 
 function armXiaomiMimoProxyTimeout() {
@@ -111,69 +200,9 @@ export function startXiaomiMimoProxy() {
         return;
       }
 
-      // Try each pending session's private key — the callback URL carries no
-      // state param, so we attempt decryption with every pending key.
-      const pendingSessions = [...xiaomiMimoSessions.entries()].filter(
-        ([, s]) => s.status === "pending",
-      );
-
-      if (pendingSessions.length === 0) {
-        res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(
-          renderXiaomiMimoResultPage(
-            false,
-            "No active OAuth session. Please restart the login flow.",
-          ),
-        );
-        return;
-      }
-
-      try {
-        const { decryptCallback } = await import("../../providers/xiaomi-mimo.js");
-        let result = null;
-        let matchedState = null;
-
-        for (const [state, session] of pendingSessions) {
-          try {
-            result = decryptCallback(session.privateKeyDer, u);
-            matchedState = state;
-            break;
-          } catch {
-            // Wrong key for this session — try next
-          }
-        }
-
-        if (!result || !matchedState) {
-          throw new Error("Could not decrypt with any pending session key");
-        }
-
-        if (!result.sk) {
-          throw new Error("Decrypted payload missing sk (API key)");
-        }
-
-        // Store result only in the matched session
-        const session = xiaomiMimoSessions.get(matchedState);
-        if (session) {
-          session.status = "done";
-          session.result = {
-            uid: result.uid,
-            accessToken: result.sk,
-            baseUrl: result.url || "https://api.xiaomimimo.com/v1",
-          };
-        }
-
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderXiaomiMimoResultPage(true, "Xiaomi account linked. You can close this tab."));
-        console.log("[xiaomi-mimo oauth] callback decrypted, uid:", result.uid);
-      } catch (err) {
-        console.error("[xiaomi-mimo oauth] decrypt failed:", err.message);
-        for (const [, session] of pendingSessions) {
-          session.status = "error";
-          session.error = err.message;
-        }
-        res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderXiaomiMimoResultPage(false, `Decryption failed: ${err.message}`));
-      }
+      const out = await handleXiaomiMimoCallback(u);
+      res.writeHead(out.status, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(out.body);
     });
 
     server.on("error", (err) => {
