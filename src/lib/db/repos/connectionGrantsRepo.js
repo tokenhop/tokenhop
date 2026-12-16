@@ -9,6 +9,7 @@
 // credential data of the joined connection never leaves the gateway reader.
 import { v4 as uuidv4 } from "uuid";
 import { getAdapter } from "../driver.js";
+import { orderByColumns } from "../helpers/sqliteOrder.js";
 import { TenancyError, assertCtx, mapConstraintErrors } from "@/lib/users/errors.js";
 import { mayGrantManager, mayManage, membershipRole } from "./membershipsRepo.js";
 import { audit } from "@/lib/users/audit.js";
@@ -263,6 +264,8 @@ export async function revokeGrant(ctx, grantId) {
   return toGrant(out.row);
 }
 
+const GRANT_ORDER = orderByColumns("createdAt", "id");
+
 /**
  * Active grants for a gateway principal's workspace and/or user, each joined
  * with the full raw connection row (credential envelope undecoded — the
@@ -286,38 +289,36 @@ export function listActiveGrantsForPrincipal(db, { workspaceId = null, userId = 
   }
   if (!params.length) return [];
   // revokedAt must AND with the grantee match — never OR it in.
-  return db
+  // YAN-1273: grants first, then each grant's connection by primary key, in
+  // the same synchronous pass. Same rows and order as the former
+  // `JOIN providerConnections` (a grant whose connection row is gone is
+  // dropped), without a two-table FROM or a temp-B-tree ORDER BY on every
+  // gateway request (on better-sqlite3 each cost ~10-30 µs even with nothing
+  // to return). `ORDER BY createdAt, id` is applied in JS with SQLite's rules.
+  const grants = db
     .all(
-      `SELECT pc.*, g.id AS grantId, g.connectionId AS gConn, g.workspaceId AS gWs, g.userId AS gUser, g.allowedModels AS gModels, g.rpm AS gRpm, g.tpm AS gTpm, g.budgetId AS gBudget, g.tosAcknowledgedAt AS gAck, g.createdAt AS gCreated, g.revokedAt AS gRevoked FROM connectionGrants g JOIN providerConnections pc ON pc.id = g.connectionId WHERE g.revokedAt IS NULL AND (${grantee.join(" OR ")}) ORDER BY g.createdAt, g.id`,
+      `SELECT * FROM connectionGrants g WHERE g.revokedAt IS NULL AND (${grantee.join(" OR ")})`,
       params,
     )
-    .map(
-      ({
-        grantId,
-        gConn,
-        gWs,
-        gUser,
-        gModels,
-        gRpm,
-        gTpm,
-        gBudget,
-        gAck,
-        gCreated,
-        gRevoked,
-        ...connection
-      }) => ({
-        grantId,
-        connectionId: gConn,
-        workspaceId: gWs,
-        userId: gUser,
-        allowedModels: gModels == null ? null : JSON.parse(gModels),
-        rpm: gRpm,
-        tpm: gTpm,
-        budgetId: gBudget,
-        tosAcknowledgedAt: gAck,
-        createdAt: gCreated,
-        revokedAt: gRevoked,
-        connection,
-      }),
-    );
+    .sort(GRANT_ORDER);
+  const out = [];
+  for (const g of grants) {
+    const connection = db.get(`SELECT * FROM providerConnections WHERE id = ?`, [g.connectionId]);
+    if (!connection) continue;
+    out.push({
+      grantId: g.id,
+      connectionId: g.connectionId,
+      workspaceId: g.workspaceId,
+      userId: g.userId,
+      allowedModels: g.allowedModels == null ? null : JSON.parse(g.allowedModels),
+      rpm: g.rpm,
+      tpm: g.tpm,
+      budgetId: g.budgetId,
+      tosAcknowledgedAt: g.tosAcknowledgedAt,
+      createdAt: g.createdAt,
+      revokedAt: g.revokedAt,
+      connection,
+    });
+  }
+  return out;
 }
