@@ -2,7 +2,11 @@
 // must reproduce SQLite's own ORDER BY (BINARY collation) exactly.
 import { describe, expect, it } from "vitest";
 import { getAdapter } from "@/lib/db/driver.js";
-import { compareSqliteValues, orderByColumns } from "@/lib/db/helpers/sqliteOrder.js";
+import {
+  compareSqliteValues,
+  jsOrderIsExact,
+  orderByColumns,
+} from "@/lib/db/helpers/sqliteOrder.js";
 
 const VALUES = [
   null,
@@ -80,5 +84,19 @@ describe("compareSqliteValues", () => {
     expect(compareSqliteValues("zzz", a)).toBe(-1);
     expect(compareSqliteValues(null, 0)).toBe(-1);
     expect(compareSqliteValues(5, "1")).toBe(-1);
+  });
+
+  it("flags integers JS cannot hold exactly, so callers keep the SQL ORDER BY", async () => {
+    const db = await getAdapter();
+    db.exec("CREATE TEMP TABLE IF NOT EXISTS big (id TEXT, sortOrder INTEGER, createdAt TEXT)");
+    db.exec("DELETE FROM big");
+    // 2^53 and 2^53+1 are distinct in SQLite but read back as the same JS number.
+    db.exec("INSERT INTO big VALUES ('imported', 9007199254740992, '2026-02-01')");
+    db.exec("INSERT INTO big VALUES ('new', 9007199254740993, '2026-01-01')");
+    const rows = db.all("SELECT id, sortOrder, createdAt FROM big");
+    expect(jsOrderIsExact(rows, ["sortOrder", "createdAt", "id"])).toBe(false);
+    expect(jsOrderIsExact(rows, ["createdAt", "id"])).toBe(true);
+    expect(jsOrderIsExact([{ n: Number.MAX_SAFE_INTEGER }, { n: null }], ["n"])).toBe(true);
+    db.exec("DROP TABLE big");
   });
 });

@@ -5,6 +5,8 @@
 // class first (NULL < INTEGER/REAL < TEXT < BLOB), numbers numerically, TEXT
 // and BLOB by memcmp. JS compares strings by UTF-16 unit, UTF-8 memcmp is
 // code point order; the two differ only for a surrogate against U+E000-U+FFFF.
+// INTEGERs beyond ±2^53 read back rounded, so callers check `jsOrderIsExact`
+// first and keep the SQL ORDER BY for those rows.
 
 const isBlob = (v) => v instanceof Uint8Array;
 
@@ -58,4 +60,18 @@ export function orderByColumns(...columns) {
     }
     return 0;
   };
+}
+
+/**
+ * False when some sort-key value is a number JS may have rounded (beyond
+ * ±2^53): two distinct stored INTEGERs could compare equal here. Callers then
+ * use the SQL ORDER BY for those rows.
+ */
+export function jsOrderIsExact(rows, columns) {
+  for (const row of rows)
+    for (const c of columns) {
+      const v = row[c];
+      if (typeof v === "number" && Math.abs(v) > Number.MAX_SAFE_INTEGER) return false;
+    }
+  return true;
 }

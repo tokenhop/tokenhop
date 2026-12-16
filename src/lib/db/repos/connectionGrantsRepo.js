@@ -9,7 +9,7 @@
 // credential data of the joined connection never leaves the gateway reader.
 import { v4 as uuidv4 } from "uuid";
 import { getAdapter } from "../driver.js";
-import { orderByColumns } from "../helpers/sqliteOrder.js";
+import { jsOrderIsExact, orderByColumns } from "../helpers/sqliteOrder.js";
 import { TenancyError, assertCtx, mapConstraintErrors } from "@/lib/users/errors.js";
 import { mayGrantManager, mayManage, membershipRole } from "./membershipsRepo.js";
 import { audit } from "@/lib/users/audit.js";
@@ -295,12 +295,11 @@ export function listActiveGrantsForPrincipal(db, { workspaceId = null, userId = 
   // dropped), without a two-table FROM or a temp-B-tree ORDER BY on every
   // gateway request (on better-sqlite3 each cost ~10-30 µs even with nothing
   // to return). `ORDER BY createdAt, id` is applied in JS with SQLite's rules.
-  const grants = db
-    .all(
-      `SELECT * FROM connectionGrants g WHERE g.revokedAt IS NULL AND (${grantee.join(" OR ")})`,
-      params,
-    )
-    .sort(GRANT_ORDER);
+  const where = `g.revokedAt IS NULL AND (${grantee.join(" OR ")})`;
+  let grants = db.all(`SELECT * FROM connectionGrants g WHERE ${where}`, params);
+  grants = jsOrderIsExact(grants, ["createdAt", "id"])
+    ? grants.sort(GRANT_ORDER)
+    : db.all(`SELECT * FROM connectionGrants g WHERE ${where} ORDER BY g.createdAt, g.id`, params);
   const out = [];
   for (const g of grants) {
     const connection = db.get(`SELECT * FROM providerConnections WHERE id = ?`, [g.connectionId]);
