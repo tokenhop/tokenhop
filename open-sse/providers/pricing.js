@@ -258,6 +258,35 @@ export const MODEL_PRICING = {
   "o3-pro": { input: 20.0, output: 80.0, reasoning: 80.0, cache_creation: 20.0 },
 
   // === Gemini ===
+  // Gemini 4 Argon: Google's Argon model page says it shares Gemini 4 Carbon's rates.
+  // Carbon's Standard paid tier is $4.00 input and $20.00 output (thinking tokens
+  // included), with $0.20 for implicit cache reads and no explicit caching
+  // (https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon, checked 2026-12-16).
+  // The public API shut Argon down on 2026-12-15 and routes its calls to Carbon, so
+  // these rates mainly cover the Antigravity tier ids. Without these entries, Argon
+  // matched the generic gemini-* fallback ($0.50/$3.00).
+  "gemini-4-argon": { input: 4.0, output: 20.0, cached: 0.2, reasoning: 20.0, cache_creation: 4.0 },
+  "gemini-4-argon-high": {
+    input: 4.0,
+    output: 20.0,
+    cached: 0.2,
+    reasoning: 20.0,
+    cache_creation: 4.0,
+  },
+  "gemini-4-argon-medium": {
+    input: 4.0,
+    output: 20.0,
+    cached: 0.2,
+    reasoning: 20.0,
+    cache_creation: 4.0,
+  },
+  "gemini-4-argon-low": {
+    input: 4.0,
+    output: 20.0,
+    cached: 0.2,
+    reasoning: 20.0,
+    cache_creation: 4.0,
+  },
   "gemini-3.8-flash": {
     input: 1.5,
     output: 7.5,
