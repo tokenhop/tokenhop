@@ -39,6 +39,12 @@ export function registerCodexSession({ state, codeVerifier, redirectUri, binding
     status: "pending",
     createdAt: Date.now(),
   });
+  // YAN-1231: startCodexProxy runs before this registration, so a bound caller
+  // that reuses the listener renews its idle timeout here, once it is registered.
+  if (binding && codexProxyServer) {
+    if (codexProxyTimeout) clearTimeout(codexProxyTimeout);
+    codexProxyTimeout = setTimeout(() => stopCodexProxy(), CODEX_PROXY_TIMEOUT_MS);
+  }
   return true;
 }
 
@@ -61,8 +67,8 @@ export function codexLiveSessions() {
 }
 
 /** Drop this user's still-pending sessions (stop-proxy by that user). */
-export function clearCodexSessionsFor(userId) {
-  return clearPendingFor(pendingExchanges, userId);
+export function clearCodexSessionsFor(userId, opts) {
+  return clearPendingFor(pendingExchanges, userId, opts);
 }
 
 /**

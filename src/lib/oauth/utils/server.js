@@ -40,6 +40,8 @@ export {
   clearXiaomiMimoSession,
   startXiaomiMimoProxy,
   stopXiaomiMimoProxy,
+  clearXiaomiMimoSessionsFor,
+  handleXiaomiMimoCallback,
 } from "./server/xiaomi-mimo.js";
 
 /** True when any live flow on this provider's shared listener belongs to another user. */

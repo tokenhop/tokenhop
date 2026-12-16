@@ -36,6 +36,11 @@ export function registerXaiSession({ state, codeVerifier, redirectUri, binding }
     status: "pending",
     createdAt: Date.now(),
   });
+  // YAN-1231: startXaiProxy runs before this registration (see codex.js).
+  if (binding && xaiProxyServer) {
+    if (xaiProxyTimeout) clearTimeout(xaiProxyTimeout);
+    xaiProxyTimeout = setTimeout(() => stopXaiProxy(), XAI_PROXY_TIMEOUT_MS);
+  }
   return true;
 }
 
@@ -52,8 +57,8 @@ function renderXaiResultPage(success, message) {
 }
 
 /** Drop this user's still-pending sessions (stop-proxy by that user). */
-export function clearXaiSessionsFor(userId) {
-  return clearPendingFor(xaiPendingExchanges, userId);
+export function clearXaiSessionsFor(userId, opts) {
+  return clearPendingFor(xaiPendingExchanges, userId, opts);
 }
 
 /**

@@ -44,8 +44,8 @@ export function clearZedSession(state) {
 }
 
 /** Drop this user's still-pending sessions (stop-proxy by that user). */
-export function clearZedSessionsFor(userId) {
-  return clearPendingFor(zedSessions, userId);
+export function clearZedSessionsFor(userId, opts) {
+  return clearPendingFor(zedSessions, userId, opts);
 }
 
 /** Stop the listener unless another live login still needs it (see listenerStillNeeded). */

@@ -115,12 +115,16 @@ export function stateConflict(map, state, binding) {
 
 /**
  * Drop a user's still-pending sessions; one mid-exchange is left to finish.
+ * With `includeUnbound` (the instance owner), unbound pending sessions go too:
+ * those were started before the multi-user switch flipped, by the single user
+ * the owner was then (YAN-1231).
  * @returns {string[]} the cleared states
  */
-export function clearPendingFor(map, userId) {
+export function clearPendingFor(map, userId, { includeUnbound = false } = {}) {
   const cleared = [];
   for (const [key, s] of map) {
-    if (s.status === "pending" && s.binding?.userId === userId) {
+    const mine = s.binding ? s.binding.userId === userId : includeUnbound;
+    if (s.status === "pending" && mine) {
       map.delete(key);
       cleared.push(key);
     }
