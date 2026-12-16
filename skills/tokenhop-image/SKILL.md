@@ -1,6 +1,6 @@
 ---
 name: tokenhop-image
-description: Generate images via tokenhop /v1/images/generations using OpenAI / Gemini Imagen / DALL-E / FLUX / MiniMax / SDWebUI / ComfyUI / Codex models. Use when the user wants to create, generate, draw, or render an image, picture, or text-to-image (txt2img).
+description: Generate images via tokenhop /v1/images/generations using OpenAI / Gemini Imagen / DALL-E / FLUX / MiniMax / SDWebUI / Codex models. Use when the user wants to create, generate, draw, or render an image, picture, or text-to-image (txt2img).
 ---
 
 # tokenhop — Image Generation
@@ -94,4 +94,4 @@ Common fields above work everywhere. These add/override:
 | `stability-ai`                               | `style` (preset), `output_format`                                  | `size` → `aspect_ratio`                   |
 | `black-forest-labs` (FLUX)                   | `image` (ref)                                                      | `size` → exact `width`/`height`; async    |
 | `runwayml`                                   | `image` (ref)                                                      | `size` → ratio; async; video models exist |
-| `sdwebui`, `comfyui`                         | —                                                                  | Localhost noAuth (`:7860` / `:8188`)      |
+| `sdwebui`                                    | —                                                                  | Localhost noAuth (`:7860`)                |

@@ -94,7 +94,6 @@ const ALIAS_TOKENS = [
   "bfl",
   "black-forest-labs",
   "recraft",
-  "topaz",
   "runway",
   "runwayml",
   "jina",

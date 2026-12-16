@@ -19,7 +19,6 @@ import p17 from "./cloudflare-ai.js";
 import p18 from "./codebuddy-cn.js";
 import p19 from "./codex.js";
 import p20 from "./cohere.js";
-import p21 from "./comfyui.js";
 import p22 from "./commandcode.js";
 import p23 from "./coqui.js";
 import p25 from "./deepgram.js";
@@ -84,7 +83,6 @@ import p83 from "./siliconflow.js";
 import p84 from "./stability-ai.js";
 import p85 from "./tavily.js";
 import p86 from "./together.js";
-import p87 from "./topaz.js";
 import p88 from "./tortoise.js";
 import p89 from "./venice.js";
 import p90 from "./vercel-ai-gateway.js";
@@ -138,7 +136,6 @@ export default [
   p18,
   p19,
   p20,
-  p21,
   p22,
   p23,
   p25,
@@ -203,7 +200,6 @@ export default [
   p84,
   p85,
   p86,
-  p87,
   p88,
   p89,
   p90,
