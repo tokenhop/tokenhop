@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Sidebar from "../Sidebar";
 import Header from "../Header";
@@ -90,18 +89,15 @@ function Toast({ notification, onDismiss }) {
 
 /**
  * Signal shell layout: skip link, desktop 248px sidebar, off-canvas drawer
- * on mobile, header + main landmarks, Signal-token toasts with aria-live,
- * and the basic-chat special layout preserved.
+ * on mobile, header + main landmarks, and Signal-token toasts with aria-live.
  *
  * @param {object} props
  * @param {React.ReactNode} props.children
  */
 export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const pathname = usePathname() || "";
   const notifications = useNotificationStore((state) => state.notifications);
   const removeNotification = useNotificationStore((state) => state.removeNotification);
-  const isBasicChat = pathname === "/dashboard/basic-chat";
 
   return (
     <CommandPaletteProvider>
@@ -151,16 +147,8 @@ export default function DashboardLayout({ children }) {
           className="relative isolate flex h-full min-w-0 flex-1 flex-col"
         >
           <Header onMenuClick={() => setSidebarOpen(true)} sidebarOpen={sidebarOpen} />
-          <div
-            className={`custom-scrollbar flex-1 overflow-y-auto ${isBasicChat ? "flex flex-col overflow-hidden" : "p-4 lg:px-10 lg:pt-7 lg:pb-8"}`}
-          >
-            <div
-              className={
-                isBasicChat ? "flex h-full w-full flex-1 flex-col" : "mx-auto w-full max-w-7xl"
-              }
-            >
-              {children}
-            </div>
+          <div className="custom-scrollbar flex-1 overflow-y-auto p-4 lg:px-10 lg:pt-7 lg:pb-8">
+            <div className="mx-auto w-full max-w-7xl">{children}</div>
           </div>
         </main>
         <CommandPalette />

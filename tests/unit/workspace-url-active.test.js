@@ -63,7 +63,6 @@ describe("useWorkspaceUrl", () => {
 it("scopes every collection fetch named in YAN-2592", () => {
   const dash = "src/app/(dashboard)/dashboard";
   const callers = {
-    [`${dash}/basic-chat/useChatProviders.js`]: ['scoped("/api/providers")'],
     [`${dash}/usage/lib/useProviders.js`]: [
       'scoped("/api/providers")',
       'scoped("/api/provider-nodes")',
