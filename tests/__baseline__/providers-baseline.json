@@ -566,11 +566,6 @@
       "limitsPath": "/getUsageLimits"
     }
   },
-  "mimo-free": {
-    "baseUrl": "https://api.xiaomimimo.com/api/free-ai/openai/chat",
-    "noAuth": true,
-    "format": "openai"
-  },
   "minimax-cn": {
     "baseUrl": "https://api.minimaxi.com/anthropic/v1/messages",
     "format": "claude",
@@ -694,11 +689,6 @@
         "fimVendor": "mistral"
       }
     ]
-  },
-  "mmf": {
-    "baseUrl": "https://api.xiaomimimo.com/api/free-ai/openai/chat",
-    "noAuth": true,
-    "format": "openai"
   },
   "nanobanana": {
     "baseUrl": "https://api.nanobananaapi.ai/v1/chat/completions",

@@ -1,4 +1,4 @@
-// YAN-684: hidden no-auth providers (dead services like mimo-free)
+// YAN-684: hidden no-auth providers (dead services)
 // must never reach the usage topology or model picker, which both source their
 // always-on no-auth list from VISIBLE_NO_AUTH_PROVIDERS.
 import { describe, it, expect } from "vitest";
@@ -14,8 +14,6 @@ describe("VISIBLE_NO_AUTH_PROVIDERS", () => {
       expect(FREE_PROVIDERS[p.id]?.hidden).toBeFalsy();
     }
 
-    // Hidden services stay hidden.
-    expect(ids).not.toContain("mimo-free");
     // A live no-auth provider is still offered.
     expect(ids).toContain("opencode");
   });

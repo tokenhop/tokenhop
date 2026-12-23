@@ -146,7 +146,7 @@ export function getProvidersByKind(kind) {
 }
 
 // No-auth free providers the usage topology and model picker may offer.
-// Hidden ones (dead services like mimo-free) never appear — same rule
+// Hidden ones (dead services) never appear — same rule
 // getProvidersByKind applies elsewhere.
 export const VISIBLE_NO_AUTH_PROVIDERS = Object.values(FREE_PROVIDERS).filter(
   (p) => p.noAuth && !p.hidden,

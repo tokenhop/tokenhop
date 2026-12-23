@@ -39,7 +39,6 @@ const PERSONAL = [
   "gemini-cli",
   "kiro",
   "opencode",
-  "mimo-free",
   "grok-web",
   "perplexity-web",
 ];
@@ -60,16 +59,16 @@ describe("registry sharing field (ADR-0006)", () => {
     for (const { id, sharing } of entries) {
       expect(sharing, `${id}.js`).toMatch(/^(personal|shareable)$/);
     }
-    expect(entries).toHaveLength(116);
+    expect(entries).toHaveLength(114);
   });
 
   it("declares a valid sharing value on REGISTRY_TEMPLATE.js", () => {
     expect(readSharing(TEMPLATE)).toMatch(/^(personal|shareable)$/);
   });
 
-  it("matches the registry counts (32 personal / 84 shareable)", () => {
-    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(32);
-    expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(84);
+  it("matches the registry counts (31 personal / 83 shareable)", () => {
+    expect(entries.filter((e) => e.sharing === "personal")).toHaveLength(31);
+    expect(entries.filter((e) => e.sharing === "shareable")).toHaveLength(83);
   });
 
   it("matches the expected personal providers", () => {

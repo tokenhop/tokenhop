@@ -39,7 +39,6 @@ const SPECIALIZED = new Set([
   "ollama-local",
   "commandcode",
   "xiaomi-tokenplan",
-  "mimo-free",
 ]);
 
 // Sanitize header: khử token + field thời gian động (kimi X-Msh-Device-Id) để snapshot ổn định.
