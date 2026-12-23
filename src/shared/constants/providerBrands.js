@@ -56,7 +56,7 @@ export function resolveProviderId(value) {
 }
 
 // Registry ids + dashboard short aliases (`ag`, `bb`) from the generated map.
-// Registry ids still win on collisions (`mmf`).
+// Registry ids still win on collisions.
 const PROVIDER_IDS = new Set(Object.keys(PROVIDER_DISPLAY));
 
 const displayColor = (id) => PROVIDER_DISPLAY[id]?.color;

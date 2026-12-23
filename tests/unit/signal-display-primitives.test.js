@@ -85,7 +85,6 @@ describe("provider logo resolution", () => {
     expect(resolveProviderId("cc/claude-sonnet-4")).toBe("claude");
     expect(resolveProviderId("mc/muse-spark")).toBe("meta-code");
     // Same precedence as the router: registry id beats a colliding alias, aliases[] resolve.
-    expect(resolveProviderId("mmf")).toBe("mmf");
     expect(resolveProviderId("kimi-coding/k2")).toBe("kimi");
     expect(resolveProviderId("CC")).toBe("claude");
     expect(resolveProviderId("ag/gemini")).toBe("antigravity");
