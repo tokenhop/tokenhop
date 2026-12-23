@@ -6,6 +6,7 @@ import { checkFallbackError, formatRetryAfter, isBillingExhausted } from "./acco
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
 import { errorResponse, isClientAttestationDenied, unavailableResponse } from "../utils/error.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
+import { isSameModelVendor } from "../providers/modelVendor.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
 import { RESPONSES_ITEM } from "../translator/schema/index.js";
 import { coerceResponsesOutput } from "../translator/formats/responsesApi.js";
@@ -544,6 +545,9 @@ function createAttemptFeedback(startedAt, record, parent) {
     // raced attempts for the cancellation-aware failure paths.
     signal: parent?.signal ?? null,
     isHedged: parent?.isHedged === true,
+    // YAN-2469: this level or an enclosing one serves a pinned conversation. A nested
+    // combo must not add capacity-adapter models of its own then.
+    sessionPinned: parent?.sessionPinned === true,
     pendingSamples: [],
     // YAN-1222: side effects (account pin writes) that must happen only when this
     // attempt's member actually served. See commitOnServe()/win().
@@ -673,7 +677,8 @@ function createAttemptFeedback(startedAt, record, parent) {
  * @param {string|null} [options.workspaceId=null] - Gateway workspace owning the pins (null = legacy)
  * @param {Iterable<string>} [options.pinExclude] - Capacity-adapter-added members; never pinned
  * @param {Iterable<string>} [options.pinBridge] - Capacity-adapter pool models (combo members or
- *   not) that may answer one pinned turn whose model cannot read the input; never pinned (YAN-2467)
+ *   not) that may answer one pinned turn whose model cannot read the input; never pinned (YAN-2467).
+ *   Only those made by the pinned model's vendor are used (YAN-2469)
  * @param {Function} [options.onFallback] - Awaited before trying the next model: ({ model, status }) => void
  * @param {Function} [options.onAttempt] - Attempt observer: (attempt) => void. Fail-open: any throw is swallowed.
  *   Called after each step resolves (success, fallback-eligible failure, or non-fallback failure).
@@ -797,15 +802,25 @@ export async function handleComboChat({
       let reordered = reorderByCapabilities(rotatedModels, required);
       // Pinned: a capacity-adapter pool model (added for this request, already a combo
       // member, or outside the combo) may still bridge an input the pinned model cannot
-      // read, only when it floats to the front. It is never pinned.
+      // read, only when it floats to the front. It is never pinned. It must come from the
+      // pinned model's vendor, since it receives that model's turns (YAN-2469).
       if (pinned) {
         const adapters = [
           ...new Set([...models.filter((m) => pinExcludeSet.has(m)), ...pinBridge]),
         ].filter((m) => !lockedSet.has(m));
-        const bridged = adapters.length
-          ? reorderByCapabilities([...rotatedModels, ...adapters], required)
-          : reordered;
-        if (adapters.includes(bridged[0])) reordered = bridged;
+        const allowed = adapters.filter((m) => isSameModelVendor(pin, m));
+        const bridge = (candidates) => {
+          const ranked = reorderByCapabilities([...rotatedModels, ...candidates], required);
+          return candidates.includes(ranked[0]) ? ranked : null;
+        };
+        const bridged = bridge(allowed);
+        if (bridged) reordered = bridged;
+        else if (bridge(adapters)) {
+          log.info(
+            "COMBO",
+            `Conversation pinned to ${pin}: no capability adapter from the same model vendor`,
+          );
+        }
       }
       if (reordered[0] !== rotatedModels[0]) {
         log.info("COMBO", `auto-switch for [${[...required].join(",")}] → ${reordered[0]}`);
@@ -871,6 +886,7 @@ export async function handleComboChat({
         // answer); a pinned turn, or the last member, serves the refusal as is.
         refusalFallback: !pinned && i < rotatedModels.length - 1,
         onLateRefusal,
+        sessionPinned: pinned,
       });
       // A refusal never takes the pin.
       if (step.outcome === "served" && !step.refused) repin(rotatedModels[i]);
@@ -964,6 +980,7 @@ async function runMember({
   trackServe = false,
   refusalFallback = false,
   onLateRefusal = null,
+  sessionPinned = false,
 }) {
   log.info("COMBO", `Trying model ${index + 1}/${total}: ${modelStr}`);
   const attemptStartedAt = Date.now();
@@ -996,6 +1013,7 @@ async function runMember({
   if (attempt)
     attempt.serveOnly =
       !signalCtrl && comboStrategy !== "fastest" && (!parentAttempt || parentAttempt.serveOnly);
+  if (attempt && sessionPinned) attempt.sessionPinned = true;
   if (signalCtrl) {
     attempt.isHedged = true;
     attempt.signal = signalCtrl.signal;

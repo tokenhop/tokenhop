@@ -225,35 +225,93 @@ describe("capacity-adapter bridge on a pinned turn", () => {
       pinBridge,
     });
 
+  const PIN = "deepseek/deepseek-chat"; // no vision
+  const SAME_VENDOR = "openrouter/deepseek/deepseek-v4-flash-vision-exp";
+  const pinTo = (model) => comboPins.set("\nc\nconv1", model);
+  const pinned = () => comboPins.get("\nc\nconv1");
+
   it("bridges an input the pinned model cannot read, without moving the pin", async () => {
-    // deepseek-chat has no vision; the adapter's claude-sonnet does.
     const { handle, calls } = makeHandler();
-    const models = ["deepseek/deepseek-chat", "p/b", "anthropic/claude-sonnet-4.6"];
-    comboPins.set("\nc\nconv1", "deepseek/deepseek-chat");
-    const res = await run(handle, models, ["anthropic/claude-sonnet-4.6"]);
+    pinTo(PIN);
+    const res = await run(handle, [PIN, "p/b", SAME_VENDOR], [SAME_VENDOR]);
     expect(res.status).toBe(200);
-    expect(calls).toEqual(["anthropic/claude-sonnet-4.6"]);
-    expect(comboPins.get("\nc\nconv1")).toBe("deepseek/deepseek-chat");
+    expect(calls).toEqual([SAME_VENDOR]);
+    expect(pinned()).toBe(PIN);
   });
 
   it("bridges through a configured adapter model that is already a combo member", async () => {
     const { handle, calls } = makeHandler();
-    const models = ["deepseek/deepseek-chat", "p/b", "anthropic/claude-sonnet-4.6"];
-    comboPins.set("\nc\nconv1", "deepseek/deepseek-chat");
-    const res = await run(handle, models, [], ["anthropic/claude-sonnet-4.6"]);
+    pinTo(PIN);
+    const res = await run(handle, [PIN, "p/b", SAME_VENDOR], [], [SAME_VENDOR]);
     expect(res.status).toBe(200);
-    expect(calls).toEqual(["anthropic/claude-sonnet-4.6"]);
-    expect(comboPins.get("\nc\nconv1")).toBe("deepseek/deepseek-chat");
+    expect(calls).toEqual([SAME_VENDOR]);
+    expect(pinned()).toBe(PIN);
   });
 
   it("bridges through a configured adapter model outside the combo", async () => {
     const { handle, calls } = makeHandler();
-    const models = ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6"];
-    comboPins.set("\nc\nconv1", "deepseek/deepseek-chat");
-    const res = await run(handle, models, [], ["openai/gpt-4o"]);
+    pinTo(PIN);
+    const res = await run(handle, [PIN, "anthropic/claude-sonnet-4.6"], [], [SAME_VENDOR]);
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([SAME_VENDOR]);
+    expect(pinned()).toBe(PIN);
+  });
+
+  // YAN-2469: another vendor's model must never receive the pinned model's turns.
+  it.each([
+    ["added for this request", [PIN, "openai/gpt-4o"], ["openai/gpt-4o"], []],
+    ["already a combo member", [PIN, "openai/gpt-4o"], [], ["openai/gpt-4o"]],
+    ["outside the combo", [PIN, "p/b"], [], ["openai/gpt-4o"]],
+  ])("never bridges through another vendor's adapter model %s", async (_, models, added, pool) => {
+    const { handle, calls } = makeHandler();
+    pinTo(PIN);
+    const res = await run(handle, models, added, pool);
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([PIN]);
+    expect(pinned()).toBe(PIN);
+  });
+
+  it("compares model vendors, not the provider serving them", async () => {
+    const { handle, calls } = makeHandler();
+    const pin = "openrouter/deepseek/deepseek-chat";
+    pinTo(pin);
+    await run(handle, [pin, "p/b"], [], ["openrouter/openai/gpt-4o"]);
+    expect(calls).toEqual([pin]);
+  });
+
+  it("skips another vendor's adapter model for a later one from the pinned vendor", async () => {
+    const { handle, calls } = makeHandler();
+    pinTo(PIN);
+    await run(handle, [PIN, "p/b"], [], ["openai/gpt-4o", SAME_VENDOR]);
+    expect(calls).toEqual([SAME_VENDOR]);
+  });
+
+  it("falls back to the pinned model, not another vendor, when the bridge fails", async () => {
+    const { handle, calls } = makeHandler(new Set([SAME_VENDOR]));
+    pinTo(PIN);
+    const res = await run(handle, [PIN, "p/b"], [], [SAME_VENDOR, "openai/gpt-4o"]);
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([SAME_VENDOR, PIN]);
+  });
+
+  it.each([
+    ["the pinned model's vendor is unknown", "qoder/auto", "openai/gpt-4o"],
+    ["the adapter's vendor is unknown", PIN, "my-node/in-house-vl"],
+    ["both vendors are unknown", "qoder/auto", "my-node/in-house-vl"],
+    ["the pin is a nested combo", "deepseek-best", SAME_VENDOR],
+  ])("never bridges when %s", async (_, pin, adapter) => {
+    const { handle, calls } = makeHandler();
+    pinTo(pin);
+    const res = await run(handle, [pin, "p/b"], [], [adapter]);
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([pin]);
+  });
+
+  it("keeps another vendor's adapter model on a turn without a pin", async () => {
+    const { handle, calls } = makeHandler();
+    const res = await run(handle, ["openai/gpt-4o", PIN], ["openai/gpt-4o"]);
     expect(res.status).toBe(200);
     expect(calls).toEqual(["openai/gpt-4o"]);
-    expect(comboPins.get("\nc\nconv1")).toBe("deepseek/deepseek-chat");
   });
 
   it("never bridges through a capable member that is not a configured adapter model", async () => {

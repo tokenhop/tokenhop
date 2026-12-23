@@ -591,11 +591,11 @@ async function handleSingleModelChat(
         cacheAffinity,
       } = comboStrategyFor(chatSettings, gateway, nestedCombo);
       const requiredCapabilities = detectRequiredCapabilities(body);
-      let augmentedModels = augmentModelsWithCapacityAdapter(
-        comboModels,
-        requiredCapabilities,
-        chatSettings,
-      );
+      // Under a pinned conversation the pin is this combo, whose vendor is unknown, so no
+      // adapter model joins it (YAN-2469). Its own pin may still bridge via pinBridge.
+      let augmentedModels = attempt?.sessionPinned
+        ? comboModels
+        : augmentModelsWithCapacityAdapter(comboModels, requiredCapabilities, chatSettings);
       if (gateway) {
         augmentedModels = await allowedGatewayModels(
           lookups,

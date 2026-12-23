@@ -584,6 +584,12 @@ describe("hashed chat handler authorization", () => {
 // through a vision-pool model outside the combo, but only one the key may use.
 describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
   const session = { "x-session-id": "conv-bridge-1" };
+  const SAME_VENDOR = "deepseek/deepseek-v4-flash-vision-exp";
+  const setVisionPool = (models, comboStrategies = {}) =>
+    setSettings({
+      comboStrategies: { pinc: { fallbackStrategy: "round-robin" }, ...comboStrategies },
+      capacityAdapter: { vision: { enabled: true, models } },
+    });
   const served = () => executeMock.mock.calls.map(([a]) => a.body?.model);
 
   beforeEach(() => {
@@ -596,20 +602,17 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     insertCombo("pc", "pinc", ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6"]);
     // Instance blob keys strategies by name; a multi-user workspace row by combo id.
     setWorkspaceStrategies("w1", { pc: { fallbackStrategy: "round-robin" } });
-    setSettings({
-      comboStrategies: { pinc: { fallbackStrategy: "round-robin" } },
-      capacityAdapter: { vision: { enabled: true, models: ["openai/gpt-4o"] } },
-    });
+    setVisionPool([SAME_VENDOR]);
   });
 
-  async function pinThenImage() {
-    const first = await handleChat(
-      chatRequest({ ...msg("hi"), model: "pinc" }, { headers: session }),
-    );
+  async function pinThenImage(model = "pinc", history = []) {
+    const first = await handleChat(chatRequest({ ...msg("hi"), model }, { headers: session }));
     expect(first.status).toBe(200);
     expect(served()).toEqual(["deepseek-chat"]);
     executeMock.mockClear();
-    const res = await handleChat(chatRequest({ ...imgMsg(), model: "pinc" }, { headers: session }));
+    const image = { ...imgMsg(), model };
+    image.messages = [...history, ...image.messages];
+    const res = await handleChat(chatRequest(image, { headers: session }));
     expect(res.status).toBe(200);
     return served();
   }
@@ -618,11 +621,11 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     insertHashedApiKeySync(
       db,
       hashedKeyRow({
-        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", "openai/gpt-4o"],
+        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", SAME_VENDOR],
         allowedCombos: ["pc"],
       }),
     );
-    expect(await pinThenImage()).toEqual(["gpt-4o"]);
+    expect(await pinThenImage()).toEqual(["deepseek-v4-flash-vision-exp"]);
     executeMock.mockClear();
     await handleChat(chatRequest({ ...msg("again"), model: "pinc" }, { headers: session }));
     expect(served()).toEqual(["deepseek-chat"]);
@@ -636,8 +639,79 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
         allowedCombos: ["pc"],
       }),
     );
-    // Out-of-scope gpt-4o is never called; the turn stays on the pinned model.
+    // The out-of-scope pool model is never called; the turn stays on the pinned model.
     expect(await pinThenImage()).toEqual(["deepseek-chat"]);
+  });
+
+  // YAN-2469
+  it("never bridges through an in-scope pool model from another vendor", async () => {
+    setVisionPool(["openai/gpt-4o"]);
+    insertHashedApiKeySync(
+      db,
+      hashedKeyRow({
+        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", "openai/gpt-4o"],
+        allowedCombos: ["pc"],
+      }),
+    );
+    expect(await pinThenImage()).toEqual(["deepseek-chat"]);
+  });
+
+  // YAN-2469: a conversation pinned to a nested combo has no known vendor, so the
+  // nested combo must not add an adapter model either, whatever its own strategy.
+  it.each([
+    ["fallback"], // no pin of its own
+    ["round-robin"], // own pin, checked against the vendor of its member
+  ])("a pinned nested %s combo never bridges to another vendor", async (inner) => {
+    setVisionPool(["openai/gpt-4o"], {
+      outer: { fallbackStrategy: "round-robin" },
+      inner: { fallbackStrategy: inner },
+    });
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    insertCombo("out", "outer", ["inner", "anthropic/claude-sonnet-4.6"]);
+    setWorkspaceStrategies("w1", {
+      out: { fallbackStrategy: "round-robin" },
+      in: { fallbackStrategy: inner },
+    });
+    insertHashedApiKeySync(db, hashedKeyRow());
+    expect(await pinThenImage("outer")).toEqual(["deepseek-chat"]);
+  });
+
+  it("a pinned nested combo with its own pin bridges to that pin's vendor, stripped", async () => {
+    setVisionPool(["openai/gpt-4o", SAME_VENDOR], {
+      outer: { fallbackStrategy: "round-robin" },
+      inner: { fallbackStrategy: "round-robin" },
+    });
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    insertCombo("out", "outer", ["inner", "anthropic/claude-sonnet-4.6"]);
+    setWorkspaceStrategies("w1", {
+      out: { fallbackStrategy: "round-robin" },
+      in: { fallbackStrategy: "round-robin" },
+    });
+    insertHashedApiKeySync(db, hashedKeyRow());
+    const history = Array.from({ length: 13 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: `turn ${i}`,
+    }));
+    expect(await pinThenImage("outer", history)).toEqual(["deepseek-v4-flash-vision-exp"]);
+    expect(executeMock.mock.calls[0][0].body.messages.length).toBeLessThan(history.length);
+  });
+
+  it("an unpinned nested combo still adds an adapter model", async () => {
+    setVisionPool(["openai/gpt-4o"]);
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    // claude reads images, so the outer combo adds no adapter; it fails over to `inner`.
+    insertCombo("out", "outer", ["anthropic/claude-sonnet-4.6", "inner"]);
+    insertHashedApiKeySync(db, hashedKeyRow());
+    executeMock.mockImplementation(async ({ body }) =>
+      body?.model === "claude-sonnet-4.6"
+        ? { ...okUpstream(), response: new Response("{}", { status: 429 }) }
+        : okUpstream(),
+    );
+    const res = await handleChat(
+      chatRequest({ ...imgMsg(), model: "outer" }, { headers: session }),
+    );
+    expect(res.status).toBe(200);
+    expect(served()).toEqual(["claude-sonnet-4.6", "gpt-4o"]);
   });
 });
 
