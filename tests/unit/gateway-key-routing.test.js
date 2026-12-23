@@ -605,12 +605,14 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     setVisionPool([SAME_VENDOR]);
   });
 
-  async function pinThenImage(model = "pinc") {
+  async function pinThenImage(model = "pinc", history = []) {
     const first = await handleChat(chatRequest({ ...msg("hi"), model }, { headers: session }));
     expect(first.status).toBe(200);
     expect(served()).toEqual(["deepseek-chat"]);
     executeMock.mockClear();
-    const res = await handleChat(chatRequest({ ...imgMsg(), model }, { headers: session }));
+    const image = { ...imgMsg(), model };
+    image.messages = [...history, ...image.messages];
+    const res = await handleChat(chatRequest(image, { headers: session }));
     expect(res.status).toBe(200);
     return served();
   }
@@ -674,17 +676,42 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     expect(await pinThenImage("outer")).toEqual(["deepseek-chat"]);
   });
 
+  it("a pinned nested combo with its own pin bridges to that pin's vendor, stripped", async () => {
+    setVisionPool(["openai/gpt-4o", SAME_VENDOR], {
+      outer: { fallbackStrategy: "round-robin" },
+      inner: { fallbackStrategy: "round-robin" },
+    });
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    insertCombo("out", "outer", ["inner", "anthropic/claude-sonnet-4.6"]);
+    setWorkspaceStrategies("w1", {
+      out: { fallbackStrategy: "round-robin" },
+      in: { fallbackStrategy: "round-robin" },
+    });
+    insertHashedApiKeySync(db, hashedKeyRow());
+    const history = Array.from({ length: 13 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: `turn ${i}`,
+    }));
+    expect(await pinThenImage("outer", history)).toEqual(["deepseek-v4-flash-vision-exp"]);
+    expect(executeMock.mock.calls[0][0].body.messages.length).toBeLessThan(history.length);
+  });
+
   it("an unpinned nested combo still adds an adapter model", async () => {
     setVisionPool(["openai/gpt-4o"]);
     insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
-    insertCombo("out", "outer", ["inner"]);
-    setWorkspaceStrategies("w1", { in: { fallbackStrategy: "fallback" } });
+    // claude reads images, so the outer combo adds no adapter; it fails over to `inner`.
+    insertCombo("out", "outer", ["anthropic/claude-sonnet-4.6", "inner"]);
     insertHashedApiKeySync(db, hashedKeyRow());
+    executeMock.mockImplementation(async ({ body }) =>
+      body?.model === "claude-sonnet-4.6"
+        ? { ...okUpstream(), response: new Response("{}", { status: 429 }) }
+        : okUpstream(),
+    );
     const res = await handleChat(
       chatRequest({ ...imgMsg(), model: "outer" }, { headers: session }),
     );
     expect(res.status).toBe(200);
-    expect(served()).toEqual(["gpt-4o"]);
+    expect(served()).toEqual(["claude-sonnet-4.6", "gpt-4o"]);
   });
 });
 

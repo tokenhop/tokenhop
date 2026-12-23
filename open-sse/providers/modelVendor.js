@@ -15,6 +15,7 @@ const NAME_VENDORS = [
   // Released by NVIDIA on another vendor's base model, so checked before that base.
   // Mistral publishes its own `mistral-nemotron`.
   [/^(?!mistral-).*nemotron/, "nvidia"],
+  [/sonar/, "perplexity"], // includes the Llama-based `llama-3.1-sonar-*`
   [/^claude/, "anthropic"],
   // Not GPT-J, GPT-NeoX or GPT4All, which other organizations made.
   [/^(gpt(?!4all|-j|-neo)|chatgpt|codex|o[134])(?![a-z])/, "openai"],
@@ -31,7 +32,6 @@ const NAME_VENDORS = [
   [/^command-[ar]/, "cohere"],
   [/^(hunyuan|hy\d)/, "tencent"],
   [/^(doubao|seed-)/, "bytedance"],
-  [/^sonar/, "perplexity"],
   [/^step-/, "stepfun"],
   [/^kat-coder/, "kwaipilot"],
   [/^laguna/, "poolside"],
@@ -75,10 +75,17 @@ const SEGMENT_VENDORS = new Map(
 );
 
 /**
- * Segments that name a host or reseller, not a vendor (`cline-pass/glm-5.2`,
- * `accounts/fireworks/models/qwen3-…`): the model name decides.
+ * Paths that name a host or reseller, not a vendor (`cline-pass/glm-5.2`): the model
+ * name decides.
  */
-const HOST_SEGMENTS = new Set(["cline-pass", "models", "perplexity"]);
+const HOST_PATHS = new Set(["cline-pass", "perplexity", "accounts/fireworks/models"]);
+
+/**
+ * Fine-tunes that keep their base model's name but come from someone else
+ * (`llama-3.1-lumimaid-8b`). Not exhaustive: an unlisted one without a vendor segment
+ * counts as its base model's vendor.
+ */
+const THIRD_PARTY_DERIVATIVE = /lumimaid|tulu|chimera|uncensored|abliterated|dolphin|llava/;
 
 /**
  * Providers that serve only their own models, for ids whose name says nothing
@@ -119,15 +126,14 @@ export function getModelVendor(modelStr) {
   if (typeof modelStr !== "string") return null;
   const [provider, ...path] = modelStr.split("/");
   const name = path.pop()?.toLowerCase();
-  if (!name) return null;
+  if (!name || THIRD_PARTY_DERIVATIVE.test(name)) return null;
 
   const byName = NAME_VENDORS.find(([re]) => re.test(name))?.[1] ?? null;
   if (!path.length) {
     return byName ?? FIRST_PARTY_PROVIDERS.get(resolveProviderAlias(provider)) ?? null;
   }
-  const segment = path.at(-1).toLowerCase();
-  if (HOST_SEGMENTS.has(segment)) return byName;
-  const bySegment = SEGMENT_VENDORS.get(segment) ?? null;
+  if (HOST_PATHS.has(path.join("/").toLowerCase())) return byName;
+  const bySegment = SEGMENT_VENDORS.get(path.at(-1).toLowerCase()) ?? null;
   return byName && byName !== bySegment ? null : bySegment;
 }
 

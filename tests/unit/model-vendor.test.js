@@ -43,6 +43,7 @@ describe("getModelVendor", () => {
     // Derived models belong to whoever released them
     ["cloudflare-ai/@cf/deepseek-ai/deepseek-r1-distill-qwen-32b", "deepseek"],
     ["openrouter/nvidia/llama-3.1-nemotron-70b-instruct", "nvidia"],
+    ["openrouter/perplexity/llama-3.1-sonar-large-128k-online", "perplexity"],
     ["my-node/mistral-nemotron", "mistral"],
     ["hyperbolic/NousResearch/Hermes-3-Llama-3.1-70B", "nousresearch"],
   ])("%s is made by %s", (model, vendor) => {
@@ -64,6 +65,10 @@ describe("getModelVendor", () => {
     ["openrouter/neversleep/llama-3.1-lumimaid-8b"],
     ["openrouter/allenai/llama-3.1-tulu-3-405b"],
     ["openrouter/tngtech/deepseek-r1t2-chimera"],
+    ["my-node/llama-3.1-lumimaid-8b"],
+    ["my-node/llama-3.1-tulu-3-405b"],
+    ["ollama/llama2-uncensored"],
+    ["fireworks/accounts/acme/models/llama-3.1-custom"],
     // Look like OpenAI models, made by others
     ["my-node/gpt-j-6b"],
     ["my-node/gpt-neox-20b"],
