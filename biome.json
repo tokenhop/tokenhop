@@ -18,7 +18,6 @@
       "!!tests/__baseline__/*.json",
       "!!**/__snapshots__",
       "!!public/**/*.min.js",
-      "!!scripts/templates",
       "!cli/cli.js"
     ]
   },
