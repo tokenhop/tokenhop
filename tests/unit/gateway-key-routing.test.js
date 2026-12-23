@@ -585,9 +585,9 @@ describe("hashed chat handler authorization", () => {
 describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
   const session = { "x-session-id": "conv-bridge-1" };
   const SAME_VENDOR = "deepseek/deepseek-v4-flash-vision-exp";
-  const setVisionPool = (...models) =>
+  const setVisionPool = (models, comboStrategies = {}) =>
     setSettings({
-      comboStrategies: { pinc: { fallbackStrategy: "round-robin" } },
+      comboStrategies: { pinc: { fallbackStrategy: "round-robin" }, ...comboStrategies },
       capacityAdapter: { vision: { enabled: true, models } },
     });
   const served = () => executeMock.mock.calls.map(([a]) => a.body?.model);
@@ -602,17 +602,15 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     insertCombo("pc", "pinc", ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6"]);
     // Instance blob keys strategies by name; a multi-user workspace row by combo id.
     setWorkspaceStrategies("w1", { pc: { fallbackStrategy: "round-robin" } });
-    setVisionPool(SAME_VENDOR);
+    setVisionPool([SAME_VENDOR]);
   });
 
-  async function pinThenImage() {
-    const first = await handleChat(
-      chatRequest({ ...msg("hi"), model: "pinc" }, { headers: session }),
-    );
+  async function pinThenImage(model = "pinc") {
+    const first = await handleChat(chatRequest({ ...msg("hi"), model }, { headers: session }));
     expect(first.status).toBe(200);
     expect(served()).toEqual(["deepseek-chat"]);
     executeMock.mockClear();
-    const res = await handleChat(chatRequest({ ...imgMsg(), model: "pinc" }, { headers: session }));
+    const res = await handleChat(chatRequest({ ...imgMsg(), model }, { headers: session }));
     expect(res.status).toBe(200);
     return served();
   }
@@ -645,7 +643,7 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
 
   // YAN-2469
   it("never bridges through an in-scope pool model from another vendor", async () => {
-    setVisionPool("openai/gpt-4o");
+    setVisionPool(["openai/gpt-4o"]);
     insertHashedApiKeySync(
       db,
       hashedKeyRow({
@@ -654,6 +652,39 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
       }),
     );
     expect(await pinThenImage()).toEqual(["deepseek-chat"]);
+  });
+
+  // YAN-2469: a conversation pinned to a nested combo has no known vendor, so the
+  // nested combo must not add an adapter model either, whatever its own strategy.
+  it.each([
+    ["fallback"], // no pin of its own
+    ["round-robin"], // own pin, checked against the vendor of its member
+  ])("a pinned nested %s combo never bridges to another vendor", async (inner) => {
+    setVisionPool(["openai/gpt-4o"], {
+      outer: { fallbackStrategy: "round-robin" },
+      inner: { fallbackStrategy: inner },
+    });
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    insertCombo("out", "outer", ["inner", "anthropic/claude-sonnet-4.6"]);
+    setWorkspaceStrategies("w1", {
+      out: { fallbackStrategy: "round-robin" },
+      in: { fallbackStrategy: inner },
+    });
+    insertHashedApiKeySync(db, hashedKeyRow());
+    expect(await pinThenImage("outer")).toEqual(["deepseek-chat"]);
+  });
+
+  it("an unpinned nested combo still adds an adapter model", async () => {
+    setVisionPool(["openai/gpt-4o"]);
+    insertCombo("in", "inner", ["deepseek/deepseek-chat"]);
+    insertCombo("out", "outer", ["inner"]);
+    setWorkspaceStrategies("w1", { in: { fallbackStrategy: "fallback" } });
+    insertHashedApiKeySync(db, hashedKeyRow());
+    const res = await handleChat(
+      chatRequest({ ...imgMsg(), model: "outer" }, { headers: session }),
+    );
+    expect(res.status).toBe(200);
+    expect(served()).toEqual(["gpt-4o"]);
   });
 });
 

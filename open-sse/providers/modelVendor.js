@@ -13,9 +13,11 @@ import { resolveProviderAlias } from "../services/model.js";
 /** Model name (last path segment, lowercase) → vendor. First match wins. */
 const NAME_VENDORS = [
   // Released by NVIDIA on another vendor's base model, so checked before that base.
-  [/nemotron/, "nvidia"],
+  // Mistral publishes its own `mistral-nemotron`.
+  [/^(?!mistral-).*nemotron/, "nvidia"],
   [/^claude/, "anthropic"],
-  [/^(gpt|chatgpt|codex|o[134])(?![a-z])/, "openai"],
+  // Not GPT-J, GPT-NeoX or GPT4All, which other organizations made.
+  [/^(gpt(?!4all|-j|-neo)|chatgpt|codex|o[134])(?![a-z])/, "openai"],
   [/^(gemini|gemma)/, "google"],
   [/^deepseek/, "deepseek"],
   [/^(qwen|qwq)/, "qwen"],
@@ -36,10 +38,7 @@ const NAME_VENDORS = [
   [/^hermes/, "nousresearch"],
 ];
 
-/**
- * Vendor segment of an aggregator id (`<vendor>/<model>`) → vendor. Resellers that put
- * their own name there (`cline-pass/glm-5.2`, `perplexity/kimi-k2.7-code`) are left out.
- */
+/** Vendor segment of an aggregator id (`<vendor>/<model>`) → vendor. */
 const SEGMENT_VENDORS = new Map(
   Object.entries({
     anthropic: "anthropic",
@@ -48,7 +47,9 @@ const SEGMENT_VENDORS = new Map(
     deepseek: "deepseek",
     "deepseek-ai": "deepseek",
     qwen: "qwen",
+    alibaba: "qwen",
     moonshotai: "moonshot",
+    zai: "zai",
     "z-ai": "zai",
     "zai-org": "zai",
     minimax: "minimax",
@@ -57,6 +58,7 @@ const SEGMENT_VENDORS = new Map(
     "meta-llama": "meta",
     "x-ai": "xai",
     xai: "xai",
+    mistral: "mistral",
     mistralai: "mistral",
     xiaomi: "xiaomi",
     nvidia: "nvidia",
@@ -71,6 +73,12 @@ const SEGMENT_VENDORS = new Map(
     nousresearch: "nousresearch",
   }),
 );
+
+/**
+ * Segments that name a host or reseller, not a vendor (`cline-pass/glm-5.2`,
+ * `accounts/fireworks/models/qwen3-…`): the model name decides.
+ */
+const HOST_SEGMENTS = new Set(["cline-pass", "models", "perplexity"]);
 
 /**
  * Providers that serve only their own models, for ids whose name says nothing
@@ -102,8 +110,8 @@ const FIRST_PARTY_PROVIDERS = new Map(
 
 /**
  * Vendor of a `provider/model` string, or null when it cannot be told: an opaque id
- * (`qoder/auto`), a vendor segment that contradicts the name, or a bare name (a combo
- * or a user alias, whatever it is called).
+ * (`qoder/auto`), a vendor segment that is not listed (another company's fine-tune) or
+ * contradicts the name, or a bare name (a combo or a user alias, whatever it is called).
  * @param {string | null | undefined} modelStr
  * @returns {string | null}
  */
@@ -117,9 +125,10 @@ export function getModelVendor(modelStr) {
   if (!path.length) {
     return byName ?? FIRST_PARTY_PROVIDERS.get(resolveProviderAlias(provider)) ?? null;
   }
-  const bySegment = SEGMENT_VENDORS.get(path.at(-1).toLowerCase()) ?? null;
-  if (byName && bySegment && byName !== bySegment) return null;
-  return byName ?? bySegment;
+  const segment = path.at(-1).toLowerCase();
+  if (HOST_SEGMENTS.has(segment)) return byName;
+  const bySegment = SEGMENT_VENDORS.get(segment) ?? null;
+  return byName && byName !== bySegment ? null : bySegment;
 }
 
 /** Whether both models are known to come from the same vendor. Unknown never matches. */

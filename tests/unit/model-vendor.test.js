@@ -30,6 +30,9 @@ describe("getModelVendor", () => {
     // A reseller in the vendor slot does not hide the maker
     ["clinepass/cline-pass/glm-5.2", "zai"],
     ["perplexity-agent/perplexity/kimi-k2.7-code", "moonshot"],
+    ["vercel-ai-gateway/alibaba/qwen3-max", "qwen"],
+    ["vercel-ai-gateway/zai/glm-4.6v", "zai"],
+    ["vercel-ai-gateway/mistral/pixtral-12b", "mistral"],
     // Custom endpoint with a recognizable model name
     ["my-node/claude-sonnet-4.6", "anthropic"],
     // Vendor slot decides when the name is not in the table
@@ -40,6 +43,7 @@ describe("getModelVendor", () => {
     // Derived models belong to whoever released them
     ["cloudflare-ai/@cf/deepseek-ai/deepseek-r1-distill-qwen-32b", "deepseek"],
     ["openrouter/nvidia/llama-3.1-nemotron-70b-instruct", "nvidia"],
+    ["my-node/mistral-nemotron", "mistral"],
     ["hyperbolic/NousResearch/Hermes-3-Llama-3.1-70B", "nousresearch"],
   ])("%s is made by %s", (model, vendor) => {
     expect(getModelVendor(model)).toBe(vendor);
@@ -56,6 +60,14 @@ describe("getModelVendor", () => {
     ["morph/morph-qwen35-397b"],
     // Vendor slot and name disagree (e.g. "openai/" used as a protocol prefix)
     ["my-node/openai/claude-sonnet-4.6"],
+    // Another company's fine-tune of a known base model
+    ["openrouter/neversleep/llama-3.1-lumimaid-8b"],
+    ["openrouter/allenai/llama-3.1-tulu-3-405b"],
+    ["openrouter/tngtech/deepseek-r1t2-chimera"],
+    // Look like OpenAI models, made by others
+    ["my-node/gpt-j-6b"],
+    ["my-node/gpt-neox-20b"],
+    ["ollama/gpt4all"],
     // Bare names are combos or aliases, whatever they are called
     ["claude-best"],
     ["gpt-5.5"],

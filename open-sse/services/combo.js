@@ -545,6 +545,9 @@ function createAttemptFeedback(startedAt, record, parent) {
     // raced attempts for the cancellation-aware failure paths.
     signal: parent?.signal ?? null,
     isHedged: parent?.isHedged === true,
+    // YAN-2469: this level or an enclosing one serves a pinned conversation. A nested
+    // combo must not add capacity-adapter models of its own then.
+    sessionPinned: parent?.sessionPinned === true,
     pendingSamples: [],
     // YAN-1222: side effects (account pin writes) that must happen only when this
     // attempt's member actually served. See commitOnServe()/win().
@@ -883,6 +886,7 @@ export async function handleComboChat({
         // answer); a pinned turn, or the last member, serves the refusal as is.
         refusalFallback: !pinned && i < rotatedModels.length - 1,
         onLateRefusal,
+        sessionPinned: pinned,
       });
       // A refusal never takes the pin.
       if (step.outcome === "served" && !step.refused) repin(rotatedModels[i]);
@@ -976,6 +980,7 @@ async function runMember({
   trackServe = false,
   refusalFallback = false,
   onLateRefusal = null,
+  sessionPinned = false,
 }) {
   log.info("COMBO", `Trying model ${index + 1}/${total}: ${modelStr}`);
   const attemptStartedAt = Date.now();
@@ -1008,6 +1013,7 @@ async function runMember({
   if (attempt)
     attempt.serveOnly =
       !signalCtrl && comboStrategy !== "fastest" && (!parentAttempt || parentAttempt.serveOnly);
+  if (attempt && sessionPinned) attempt.sessionPinned = true;
   if (signalCtrl) {
     attempt.isHedged = true;
     attempt.signal = signalCtrl.signal;
