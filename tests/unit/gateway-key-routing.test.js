@@ -584,6 +584,12 @@ describe("hashed chat handler authorization", () => {
 // through a vision-pool model outside the combo, but only one the key may use.
 describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
   const session = { "x-session-id": "conv-bridge-1" };
+  const SAME_VENDOR = "deepseek/deepseek-v4-flash-vision-exp";
+  const setVisionPool = (...models) =>
+    setSettings({
+      comboStrategies: { pinc: { fallbackStrategy: "round-robin" } },
+      capacityAdapter: { vision: { enabled: true, models } },
+    });
   const served = () => executeMock.mock.calls.map(([a]) => a.body?.model);
 
   beforeEach(() => {
@@ -596,10 +602,7 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     insertCombo("pc", "pinc", ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6"]);
     // Instance blob keys strategies by name; a multi-user workspace row by combo id.
     setWorkspaceStrategies("w1", { pc: { fallbackStrategy: "round-robin" } });
-    setSettings({
-      comboStrategies: { pinc: { fallbackStrategy: "round-robin" } },
-      capacityAdapter: { vision: { enabled: true, models: ["openai/gpt-4o"] } },
-    });
+    setVisionPool(SAME_VENDOR);
   });
 
   async function pinThenImage() {
@@ -618,11 +621,11 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
     insertHashedApiKeySync(
       db,
       hashedKeyRow({
-        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", "openai/gpt-4o"],
+        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", SAME_VENDOR],
         allowedCombos: ["pc"],
       }),
     );
-    expect(await pinThenImage()).toEqual(["gpt-4o"]);
+    expect(await pinThenImage()).toEqual(["deepseek-v4-flash-vision-exp"]);
     executeMock.mockClear();
     await handleChat(chatRequest({ ...msg("again"), model: "pinc" }, { headers: session }));
     expect(served()).toEqual(["deepseek-chat"]);
@@ -636,7 +639,20 @@ describe("pinned-turn capacity-adapter bridge under a scoped key", () => {
         allowedCombos: ["pc"],
       }),
     );
-    // Out-of-scope gpt-4o is never called; the turn stays on the pinned model.
+    // The out-of-scope pool model is never called; the turn stays on the pinned model.
+    expect(await pinThenImage()).toEqual(["deepseek-chat"]);
+  });
+
+  // YAN-2469
+  it("never bridges through an in-scope pool model from another vendor", async () => {
+    setVisionPool("openai/gpt-4o");
+    insertHashedApiKeySync(
+      db,
+      hashedKeyRow({
+        allowedModels: ["deepseek/deepseek-chat", "anthropic/claude-sonnet-4.6", "openai/gpt-4o"],
+        allowedCombos: ["pc"],
+      }),
+    );
     expect(await pinThenImage()).toEqual(["deepseek-chat"]);
   });
 });

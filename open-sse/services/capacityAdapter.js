@@ -112,7 +112,8 @@ export function augmentModelsWithCapacityAdapter(models, requiredCapabilities, s
  * Models from the request's enabled capacity-adapter pools that can read its hard
  * inputs, in pool order, whether or not they are combo members. A pinned
  * conversation may bridge one turn through these when its own model cannot read the
- * input; they never take the pin (YAN-2467).
+ * input; they never take the pin (YAN-2467). handleComboChat drops the ones another
+ * vendor made (YAN-2469): the pin is not known here.
  * @param {Iterable<string>} requiredCapabilities
  * @param {object} settings
  * @returns {string[]}
