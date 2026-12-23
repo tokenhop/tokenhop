@@ -5,9 +5,7 @@
 #   # shellcheck source=./excludes.sh
 #   . "${BASH_SOURCE%/*}/excludes.sh"
 #
-# Consumers: modified-files.sh filter step. Tool-config templates under
-# ../templates/ maintain parallel lists by hand — keep them aligned with this
-# array (see the "canonical excludes" comment at the top of each template).
+# Consumers: modified-files.sh filter step.
 
 if [[ -n "${STYLE_EXCLUDES_LOADED:-}" ]]; then
     return 0
@@ -52,14 +50,6 @@ STYLE_EXCLUDES=(
     .cursor-plugin
     .codex-plugin
     .opencode-plugin
-
-    # Managed formatter bundle assets copied into downstream repos. Keep these
-    # as exact file paths so user-authored files under scripts/templates/ still lint.
-    scripts/templates/biome.json
-    scripts/templates/markdownlint.json
-    scripts/templates/markdownlintignore
-    scripts/templates/prettierrc.json
-    scripts/templates/prettierignore
 )
 
 # Subset of STYLE_EXCLUDES whose names must NEVER hold first-class source and are
@@ -81,9 +71,7 @@ STYLE_EXCLUDES_ANY_DEPTH=(
 # path_is_excluded REL_PATH
 #   Return 0 when the repo-relative path REL_PATH is covered by an exclude entry.
 #   All STYLE_EXCLUDES entries match root-relative (equal, or under "<entry>/");
-#   STYLE_EXCLUDES_ANY_DEPTH names additionally match nested occurrences. Shared
-#   by detection (dir_has_source_suffix) and linting (filter_repo_paths) so the
-#   two can never disagree about what counts as project source.
+#   STYLE_EXCLUDES_ANY_DEPTH names additionally match nested occurrences.
 path_is_excluded() {
     local rel="$1" entry
     for entry in "${STYLE_EXCLUDES[@]}"; do
@@ -96,43 +84,5 @@ path_is_excluded() {
             return 0
         fi
     done
-    return 1
-}
-
-# style_list_source_files DIR
-#   Emit newline-delimited files under DIR, DIR-relative. Git worktrees honor
-#   .gitignore via ls-files (tracked + untracked-but-not-ignored); non-git dirs
-#   fall back to find, pruning only .git/. `git -C DIR` scopes enumeration to DIR
-#   and emits DIR-relative paths, keeping output consistent with path_is_excluded.
-style_list_source_files() {
-    local dir="$1"
-    if git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        git -C "$dir" ls-files --cached --others --exclude-standard 2>/dev/null
-    else
-        (cd "$dir" 2>/dev/null && find . -type f ! -path './.git/*' 2>/dev/null | sed 's|^\./||')
-    fi
-}
-
-# dir_has_source_suffix DIR SUFFIX...
-#   Return 0 if at least one non-excluded source file under DIR ends with any
-#   given SUFFIX. Short-circuits on the first match. The read consumes a PROCESS
-#   SUBSTITUTION (not a pipe), so an early `return 0` is safe under
-#   `set -euo pipefail` (no SIGPIPE / exit 141).
-dir_has_source_suffix() {
-    local dir="$1"
-    shift
-    (($#)) || return 1
-
-    local rel suffix
-    while IFS= read -r rel; do
-        [[ -n "$rel" ]] || continue
-        path_is_excluded "$rel" && continue
-        for suffix in "$@"; do
-            if [[ "$rel" == *"$suffix" ]]; then
-                return 0
-            fi
-        done
-    done < <(style_list_source_files "$dir")
-
     return 1
 }
