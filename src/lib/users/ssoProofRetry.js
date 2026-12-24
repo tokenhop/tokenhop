@@ -40,9 +40,9 @@ function setDigest(entry, digest) {
 
 /**
  * Bind the request's SSO proof (if any) to a parsed snapshot. Call before the
- * import, and before anything edits `data`. A JSON request wraps the snapshot
- * with the auth fields, so its digest never equals a raw upload's: a retry has
- * to use the same upload mode.
+ * import, and before anything edits `data`. This hashes the re-serialized
+ * snapshot, a raw upload hashes the file bytes: only a retry in the same upload
+ * mode is sure to match.
  * @throws {TenancyError} REAUTH_REQUIRED when a retained proof meets another file
  */
 export function bindProofToData(request, data) {
