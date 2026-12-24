@@ -13,19 +13,6 @@ const CHANNELS = [
     url: "https://buymeacoffee.com/yandyr",
     qr: "/donate/buymeacoffee.svg",
   },
-  // ponytail: placeholders; add url/qr when more channels exist.
-  {
-    id: "placeholder-1",
-    label: "More options",
-    description: "Another way to support",
-    icon: "favorite",
-  },
-  {
-    id: "placeholder-2",
-    label: "More options",
-    description: "Another way to support",
-    icon: "payments",
-  },
 ];
 
 /**
@@ -51,7 +38,7 @@ export default function DonateModal({ isOpen, onClose }) {
       <p className="mb-6 text-center text-sm text-muted">
         {`If ${ACTIVE.name} helps your work, consider supporting development.`}
       </p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4">
         {CHANNELS.map((channel) => (
           <DonateChannelCard key={channel.id || channel.label} channel={channel} />
         ))}
@@ -71,38 +58,23 @@ function DonateChannelCard({ channel }) {
       </div>
       <div className="mb-1 font-semibold text-text">{label}</div>
       {description && <div className="mb-3 text-center text-xs text-muted">{description}</div>}
-      {qr ? (
-        // biome-ignore lint/performance/noImgElement: static local SVG QR
-        <img
-          src={qr}
-          alt={`${label} QR code`}
-          className="aspect-square w-full max-w-[180px] rounded-lg bg-white p-2"
-        />
-      ) : (
-        <div className="flex aspect-square w-full max-w-[180px] items-center justify-center rounded-lg border border-dashed border-line text-muted">
-          <span className="material-symbols-outlined text-4xl" aria-hidden="true">
-            add
-          </span>
-        </div>
-      )}
-      {!url && (
-        <div className="mt-3 rounded-md border border-line px-3 py-1.5 text-xs font-medium text-muted">
-          Coming soon
-        </div>
-      )}
-      {url ? (
-        <Button
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="primary"
-          size="sm"
-          iconRight="open_in_new"
-          className="mt-3"
-        >
-          Open
-        </Button>
-      ) : null}
+      {/* biome-ignore lint/performance/noImgElement: static local SVG QR */}
+      <img
+        src={qr}
+        alt={`${label} QR code`}
+        className="aspect-square w-full max-w-[180px] rounded-lg bg-white p-2"
+      />
+      <Button
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="primary"
+        size="sm"
+        iconRight="open_in_new"
+        className="mt-3"
+      >
+        Open
+      </Button>
     </div>
   );
 }
