@@ -419,7 +419,7 @@ export class OpenCodeExecutor extends BaseExecutor {
     // always stream upstream and let the handler layer aggregate for non-stream clients.
     if (body && typeof body === "object") body.stream = true;
     if (isResponsesModel(model || body?.model) && body && typeof body === "object") {
-      // ponytail: chỉ model đã xác nhận auto-only; mở allowlist khi có bằng chứng.
+      // ponytail: only models confirmed auto-only; extend the allowlist when there is evidence.
       if (
         "tool_choice" in body &&
         body.tool_choice !== "auto" &&

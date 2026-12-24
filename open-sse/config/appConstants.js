@@ -4,11 +4,11 @@ import { ANTIGRAVITY_HUB_USER_AGENT, ANTIGRAVITY_IDE_USER_AGENT } from "../provi
 import { createRequire } from "module";
 import { UPSTREAM_CLIENT_IDS } from "../../src/shared/brand/index.js";
 
-// === Gemini CLI === derive từ registry gemini-cli.transport
-export const GEMINI_CLI_VERSION = PROVIDERS["gemini-cli"]?.cliVersion;
+// === Gemini CLI ===
+const GEMINI_CLI_VERSION = PROVIDERS["gemini-cli"]?.cliVersion;
 export const GEMINI_CLI_API_CLIENT = PROVIDERS["gemini-cli"]?.apiClient;
 
-// === Codex CLI === derive từ registry codex.transport
+// === Codex CLI ===
 export const CODEX_CLI_VERSION = PROVIDERS["codex"]?.cliVersion;
 
 // Map Node arch to Gemini CLI arch string (x64/x86/arm64/...)
@@ -23,7 +23,6 @@ export function geminiCLIUserAgent(model = "unknown") {
 }
 
 // === GitHub Copilot ===
-// Derive từ registry github.transport.copilot
 const _ghCopilot = PROVIDERS.github?.copilot || {};
 export const GITHUB_COPILOT = {
   VSCODE_VERSION: _ghCopilot.vscodeVersion,
@@ -33,7 +32,7 @@ export const GITHUB_COPILOT = {
 };
 
 // === Antigravity enums ===
-export const IDE_TYPE = {
+const IDE_TYPE = {
   UNSPECIFIED: 0,
   JETSKI: 10,
   ANTIGRAVITY: 9,
@@ -49,13 +48,13 @@ export const PLATFORM = {
   WINDOWS_AMD64: 5,
 };
 
-export const PLUGIN_TYPE = {
+const PLUGIN_TYPE = {
   UNSPECIFIED: 0,
   CLOUD_CODE: 1,
   GEMINI: 2,
 };
 
-export function getPlatformEnum() {
+function getPlatformEnum() {
   const os = platform();
   const architecture = arch();
   if (os === "darwin")
@@ -76,31 +75,6 @@ export const INTERNAL_REQUEST_HEADER = { name: "x-request-source", value: "local
 
 // Suffix added to client tools when forwarding to Claude provider (anti-ban cloaking)
 export const CLAUDE_TOOL_SUFFIX = "_ide";
-
-// CC native default tools — these are Claude Code's own tools, kept as decoys
-// Client tools matching these names are skipped (not renamed), others get CLAUDE_TOOL_SUFFIX
-export const CC_DEFAULT_TOOLS = new Set([
-  "Task",
-  "TaskOutput",
-  "TaskStop",
-  "TaskCreate",
-  "TaskGet",
-  "TaskUpdate",
-  "TaskList",
-  "Bash",
-  "Glob",
-  "Grep",
-  "Read",
-  "Edit",
-  "Write",
-  "NotebookEdit",
-  "WebFetch",
-  "WebSearch",
-  "AskUserQuestion",
-  "Skill",
-  "EnterPlanMode",
-  "ExitPlanMode",
-]);
 
 // Antigravity chat/stream headers
 // Model-serving traffic uses the hub identity (Argon is hidden from the IDE family);
@@ -169,7 +143,6 @@ export const ANTIGRAVITY_PROMPT_REWRITES = [
   },
 ];
 
-// Derive từ registry oauth.refreshLeadMs
 export const REFRESH_LEAD_MS = Object.fromEntries(
   Object.entries(PROVIDER_OAUTH)
     .filter(([, o]) => o.refreshLeadMs)
