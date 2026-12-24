@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   exportDb: vi.fn(),
   importDb: vi.fn(),
   importDbStream: vi.fn(),
+  onListWorkspaces: null,
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -54,6 +55,10 @@ vi.mock("@/lib/db/workspaceTransfer.js", () => ({
 }));
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
+  listWorkspaces: async (...args) => {
+    m.onListWorkspaces?.();
+    return (await importOriginal()).listWorkspaces(...args);
+  },
   importDb: m.importDb,
   getSettings: vi.fn(async () => ({})),
   exportDbToFile: m.exportDb,
@@ -473,6 +478,212 @@ describe("export/import with an SSO proof", () => {
     expect(res.status).toBe(401);
     expect(m.exportDb).not.toHaveBeenCalled();
     expect(slots.peekProofSlot(p)).not.toBeNull(); // never consumed
+  });
+});
+
+describe("YAN-1238 proof retry after a recoverable import failure", () => {
+  const RETAINED = "x-tokenhop-sso-proof-retained";
+  const coded = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
+  const retained = (res) => res.headers.get(RETAINED);
+  const wsImportData = async (ssoProof, data, id = t.shared.id) =>
+    (await import("@/app/api/workspaces/[id]/import/route.js")).POST(
+      req(`/api/workspaces/${id}/import`, { passphrase: WS_PASSPHRASE, ssoProof, data }),
+      wsCtx(id),
+    );
+  const rawImport = async (ssoProof, text, headers = {}) =>
+    (await import("@/app/api/settings/database/route.js")).POST(
+      new NextRequest("https://hop.test/api/settings/database", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `auth_token=${m.jar.get("auth_token") || ""}`,
+          "x-tokenhop-snapshot-upload": "raw",
+          "x-tokenhop-sso-proof": ssoProof,
+          "x-tokenhop-backup-passphrase": WS_PASSPHRASE,
+          ...headers,
+        },
+        body: text,
+      }),
+    );
+  /** The core reads the whole upload before it can fail on the passphrase or users. */
+  const drainThen = (err) => async (body) => {
+    const it = body[Symbol.asyncIterator]();
+    while (!(await it.next()).done);
+    if (err) throw err;
+  };
+
+  it("workspace: a wrong passphrase keeps the proof; success then spends it", async () => {
+    const p = await mint("workspace.import", t.shared.id);
+    const { expiresAt } = slots.peekProofSlot(p);
+    m.importWorkspace.mockRejectedValueOnce(coded("PASSPHRASE_INVALID"));
+    const wrong = await wsImport(p);
+    expect(wrong.status).toBe(400);
+    expect(retained(wrong)).toBe("true");
+    expect(slots.peekProofSlot(p).expiresAt).toBe(expiresAt); // never extended
+
+    const ok = await wsImport(p);
+    expect(ok.status).toBe(200);
+    expect(retained(ok)).toBeNull();
+    expect((await wsImport(p)).status).toBe(401); // replay after success
+    expect(m.importWorkspace).toHaveBeenCalledTimes(2);
+  });
+
+  it("instance (JSON and raw): a user mismatch keeps the proof for the forced retry", async () => {
+    const mismatch = coded("IMPORT_USER_MISMATCH", { diff: { onlyInBackup: [] } });
+    const j = await mint("instance.import");
+    m.importDb.mockRejectedValueOnce(mismatch);
+    // The route edits the payload (multiUserEnabled strip): the digest must not notice.
+    const body = { ssoProof: j, settings: { multiUserEnabled: true }, marker: 1 };
+    const first = await instImport(body);
+    expect(first.status).toBe(409);
+    expect(retained(first)).toBe("true");
+    expect((await instImport({ ...body, force: true })).status).toBe(200);
+    expect((await instImport({ ...body, force: true })).status).toBe(401);
+    expect(m.importDb).toHaveBeenCalledTimes(2);
+
+    const r = await mint("instance.import");
+    m.importDbStream.mockImplementationOnce(drainThen(mismatch));
+    const raw = await rawImport(r, '{"a":1}');
+    expect(raw.status).toBe(409);
+    expect(retained(raw)).toBe("true");
+    m.importDbStream.mockImplementation(drainThen());
+    const forced = await rawImport(r, '{"a":1}', { "x-tokenhop-import-force": "true" });
+    expect(forced.status).toBe(200);
+    expect((await rawImport(r, '{"a":1}')).status).toBe(401);
+    expect(m.importDbStream).toHaveBeenCalledTimes(2);
+  });
+
+  it("a wrong instance passphrase keeps the proof (raw)", async () => {
+    const p = await mint("instance.import");
+    m.importDbStream.mockImplementationOnce(drainThen(coded("INSTANCE_PORTABLE_INVALID")));
+    const res = await rawImport(p, "{}");
+    expect(res.status).toBe(400);
+    expect(retained(res)).toBe("true");
+  });
+
+  it("a retained proof only works for the same file, and another file burns it", async () => {
+    const w = await mint("workspace.import", t.shared.id);
+    m.importWorkspace.mockRejectedValueOnce(coded("PASSPHRASE_INVALID"));
+    expect(retained(await wsImportData(w, { v: 1 }))).toBe("true");
+    const other = await wsImportData(w, { v: 2 });
+    expect(other.status).toBe(401);
+    expect(retained(other)).toBeNull();
+    expect(m.importWorkspace).toHaveBeenCalledTimes(1);
+    expect((await wsImportData(w, { v: 1 })).status).toBe(401);
+
+    // Raw: the real import core refuses at end of upload, before it reads the snapshot.
+    const r = await mint("instance.import");
+    m.importDbStream.mockImplementationOnce(drainThen(coded("INSTANCE_PORTABLE_INVALID")));
+    expect(retained(await rawImport(r, '{"a":1}'))).toBe("true");
+    const { importDbStream } = await vi.importActual("@/lib/db/snapshot/importSnapshot.js");
+    m.importDbStream.mockImplementation(importDbStream);
+    const users = db.all("SELECT * FROM users ORDER BY id");
+    expect((await rawImport(r, '{"a":2}')).status).toBe(401);
+    expect(db.all("SELECT * FROM users ORDER BY id")).toEqual(users);
+    expect(slots.peekProofSlot(r)).toBeNull();
+  });
+
+  it("a retained proof stays bound to its action and workspace", async () => {
+    const fail = async () => {
+      const p = await mint("workspace.import", t.shared.id);
+      m.importWorkspace.mockRejectedValueOnce(coded("PASSPHRASE_INVALID"));
+      expect(retained(await wsImport(p))).toBe("true");
+      return p;
+    };
+    expect((await wsImport(await fail(), t.a.personal)).status).toBe(401);
+    expect((await wsExport(await fail())).status).toBe(401);
+    expect((await instImport({ ssoProof: await fail(), v: 1 })).status).toBe(401);
+    expect(m.exportWorkspace).not.toHaveBeenCalled();
+    expect(m.importDb).not.toHaveBeenCalled();
+    expect(m.importWorkspace).toHaveBeenCalledTimes(3);
+  });
+
+  it("a session version bump voids a retained proof", async () => {
+    const p = await mint("workspace.import", t.shared.id);
+    m.importWorkspace.mockRejectedValueOnce(coded("PASSPHRASE_INVALID"));
+    expect(retained(await wsImport(p))).toBe("true");
+    db.run("UPDATE users SET sessionVersion = sessionVersion + 1 WHERE id = ?", [t.a.user.id]);
+    t.a.user = { ...t.a.user, sessionVersion: t.a.user.sessionVersion + 1 };
+    await auth();
+    expect((await wsImport(p)).status).toBe(401);
+    expect(m.importWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("any other failure still spends the proof", async () => {
+    for (const code of ["TRANSFER_FORMAT_INVALID", "TRANSFER_CONFLICT", "FORBIDDEN", undefined]) {
+      const p = await mint("workspace.import", t.shared.id);
+      m.importWorkspace.mockRejectedValueOnce(coded(code));
+      expect(retained(await wsImport(p))).toBeNull();
+      expect(slots.peekProofSlot(p)).toBeNull();
+    }
+  });
+
+  it("wrong passphrases still lock the IP, and the lock does not cost the proof", async () => {
+    const p = await mint("workspace.import", t.shared.id);
+    m.importWorkspace.mockRejectedValue(coded("PASSPHRASE_INVALID"));
+    for (let i = 0; i < 5; i++) expect((await wsImport(p)).status).toBe(400);
+    expect((await wsImport(p)).status).toBe(429);
+    expect(m.importWorkspace).toHaveBeenCalledTimes(5);
+    expect(slots.peekProofSlot(p)).not.toBeNull();
+  });
+
+  it("a lock raised after the proof was taken stops the import but keeps the proof", async () => {
+    const limiter = await import("@/lib/auth/loginLimiter.js");
+    const p = await mint("workspace.import", t.shared.id);
+    m.onListWorkspaces = () => {
+      if (slots.peekProofSlot(p)) return; // not taken yet
+      m.onListWorkspaces = null;
+      for (let i = 0; i < 5; i++) limiter.recordLoginFail({ ip: "unknown" });
+    };
+    const res = await wsImport(p);
+    expect(m.onListWorkspaces).toBeNull();
+    expect(res.status).toBe(429);
+    expect(retained(res)).toBe("true");
+    expect(m.importWorkspace).not.toHaveBeenCalled();
+    limiter.resetLoginLimiter();
+    expect((await wsImport(p)).status).toBe(200);
+  });
+
+  it("a stalled raw upload is cancelled at once; without a full read the proof is spent", async () => {
+    const { bindProofToStream, rememberTakenProof, retainProofOnFailure } = await import(
+      "@/lib/users/ssoProofRetry.js"
+    );
+    const request = {};
+    const slot = { purpose: purposeOf("instance.import"), expiresAt: Date.now() + 60_000 };
+    rememberTakenProof(request, "ref", slot);
+    const cancel = vi.fn();
+    const it = bindProofToStream(request, new ReadableStream({ cancel }))[Symbol.asyncIterator]();
+    it.next(); // never answered by the client
+    await it.return();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    const res = retainProofOnFailure(request, coded("PASSPHRASE_INVALID"), new Response());
+    expect(retained(res)).toBeNull();
+    expect(slots.peekProofSlot("ref")).toBeNull();
+  });
+
+  it("is unusable while an attempt is in flight and never outlives its expiry", async () => {
+    const p = await mint("workspace.import", t.shared.id);
+    const { expiresAt } = slots.peekProofSlot(p);
+    let parallel;
+    m.importWorkspace.mockImplementationOnce(async () => {
+      parallel = await wsImport(p);
+      throw coded("PASSPHRASE_INVALID");
+    });
+    expect(retained(await wsImport(p))).toBe("true");
+    expect(parallel.status).toBe(401);
+    expect(slots.peekProofSlot(p, expiresAt)).toBeNull();
+
+    const late = await mint("workspace.import", t.shared.id);
+    const end = slots.peekProofSlot(late).expiresAt;
+    const now = vi.spyOn(Date, "now");
+    m.importWorkspace.mockImplementationOnce(async () => {
+      now.mockReturnValue(end);
+      throw coded("PASSPHRASE_INVALID");
+    });
+    const res = await wsImport(late);
+    now.mockRestore();
+    expect(retained(res)).toBeNull();
+    expect(slots.peekProofSlot(late, 0)).toBeNull();
   });
 });
 

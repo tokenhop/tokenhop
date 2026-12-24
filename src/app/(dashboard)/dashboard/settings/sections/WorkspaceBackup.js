@@ -16,6 +16,7 @@ import {
   passphraseProblem,
   hasProof,
   proofFields,
+  proofSurvives,
   reauthErrorText,
 } from "./backupShared";
 import { NO_PROVIDERS } from "./BackupReauth";
@@ -134,8 +135,8 @@ export default function WorkspaceDialog({
       }
     } catch (err) {
       setError(reauthErrorText(err, Boolean(auth.ssoProof), "Request failed"));
-      // A proof is single-use: any failed attempt that sent one needs a fresh check.
-      if (auth.ssoProof) setAuth(spendProof);
+      // Unless the server kept the proof, a failed attempt needs a fresh check.
+      if (auth.ssoProof && !proofSurvives(err)) setAuth(spendProof);
     } finally {
       setBusy(false);
     }

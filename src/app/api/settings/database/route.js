@@ -20,9 +20,15 @@ import {
   passphraseImportLock,
   recordPassphraseFail,
   reauthActor,
+  reauthErrorResponse,
   reauthPrincipal,
   transferConflictFailure,
 } from "@/lib/users/databaseTransfer.js";
+import {
+  bindProofToData,
+  bindProofToStream,
+  retainProofOnFailure,
+} from "@/lib/users/ssoProofRetry.js";
 import { DATA_TRANSFER_PURPOSES } from "@/lib/users/ssoProofState.js";
 import {
   PASSPHRASE_HEADER,
@@ -87,6 +93,7 @@ function importFailure(err, legacy) {
     );
   }
   if (code === "TRANSFER_CONFLICT") return transferConflictFailure(err);
+  if (code === "REAUTH_REQUIRED") return reauthErrorResponse(err);
   if (code === "IMPORT_PAYLOAD_TOO_LARGE") return payloadTooLarge();
   if (code === "IMPORT_JSON_INVALID") {
     return json({ error: "Invalid request", code: "invalid_request" }, 400);
@@ -346,13 +353,14 @@ export async function POST(request) {
     if (raw) {
       // Authenticated: only now may the body be touched. An oversize
       // Content-Length is refused without reading anything.
-      await importDbStream(request.body ?? [], {
+      await importDbStream(bindProofToStream(request, request.body) ?? [], {
         ...importOpts,
         maxBytes: rawMax,
         ...(rawDeclared === null ? {} : { declaredBytes: rawDeclared }),
         transformHead: stripRestoreSwitch,
       });
     } else {
+      bindProofToData(request, payload);
       await importDb(stripRestoreSwitch(payload), importOpts);
     }
     // A restore replaces custom models wholesale; reload their declared caps.
@@ -395,6 +403,6 @@ export async function POST(request) {
       { result: "failure", after: { reason: error?.code } },
     );
     if (isPassphraseFail(error)) recordPassphraseFail(request);
-    return importFailure(error, legacy);
+    return retainProofOnFailure(request, error, importFailure(error, legacy));
   }
 }

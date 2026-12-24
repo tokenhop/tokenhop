@@ -13,6 +13,7 @@ import {
   transferFailure,
   workspaceTransferPrelude,
 } from "@/lib/users/databaseTransfer.js";
+import { bindProofToData, retainProof, retainProofOnFailure } from "@/lib/users/ssoProofRetry.js";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,9 +27,11 @@ export async function POST(request, route) {
   });
   if (pre.res) return pre.res;
   const { principal, workspaceId, body } = pre;
-  const locked = passphraseImportLock(request);
-  if (locked) return locked;
   try {
+    bindProofToData(request, body.data);
+    // Re-checked after the live reads; a lock never costs the SSO proof.
+    const locked = passphraseImportLock(request);
+    if (locked) return retainProof(request, locked);
     await importWorkspaceSnapshot(principal, workspaceId, body.data, {
       passphrase: body.passphrase,
       ip: getClientIp(request),
@@ -48,6 +51,6 @@ export async function POST(request, route) {
       { result: "failure", after: { reason: err?.code } },
     );
     if (isPassphraseFail(err)) recordPassphraseFail(request);
-    return transferFailure(err);
+    return retainProofOnFailure(request, err, transferFailure(err));
   }
 }

@@ -82,6 +82,7 @@ export function apiError(res, data, fallback) {
   err.status = res.status;
   err.code = data?.code ?? raw?.code ?? null;
   err.diff = data?.diff ?? raw?.diff ?? data?.details?.diff ?? null;
+  err.proofRetained = res.headers?.get(SSO_PROOF_RETAINED_HEADER) === "true";
   return err;
 }
 
@@ -129,10 +130,12 @@ export function instanceImportHeaders(auth, forceArmed) {
 }
 
 // ── YAN-1012: fresh single sign-on check for backup export/import ─────────
-// The proof is a one-time secret: it only ever lives in dialog state and in
-// the request that spends it. Never stored, logged or put in a URL.
+// The proof is good for one transfer: it only ever lives in dialog state and in
+// the requests that present it. Never stored, logged or put in a URL.
 
 export const SSO_PROOF_HEADER = "x-tokenhop-sso-proof";
+// Mirrors src/lib/users/ssoProofRetry.js (server code, not importable here).
+export const SSO_PROOF_RETAINED_HEADER = "x-tokenhop-sso-proof-retained";
 export const DATA_ACTIONS = [
   "instance.export",
   "instance.import",
@@ -143,6 +146,12 @@ export const DATA_ACTIONS = [
 /** A proof is present, or (outside an SSO-started attempt) a password is typed. */
 export const hasProof = (auth) =>
   auth.ssoProof ? true : auth.ssoOnly ? false : Boolean(auth.password);
+
+/**
+ * YAN-1238: the proof still works after this failure. The server says so for a
+ * wrong passphrase or a user mismatch; a 429 lock answers before reading it.
+ */
+export const proofSurvives = (err) => Boolean(err?.proofRetained) || err?.status === 429;
 
 /** Exactly one of `ssoProof` / `password` for a JSON request body. */
 export const proofFields = (auth) =>

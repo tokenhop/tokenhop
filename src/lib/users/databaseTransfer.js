@@ -26,6 +26,7 @@ import { can } from "./principal.js";
 import { getPrincipal } from "./session.js";
 import { audit } from "./audit.js";
 import { consumeDataTransferProof } from "./ssoDataProof.js";
+import { rememberTakenProof } from "./ssoProofRetry.js";
 import { DATA_TRANSFER_PURPOSES } from "./ssoProofState.js";
 import { isCrossSite, isJson } from "@/lib/auth/sameOrigin.js";
 import { PayloadTooLarge, json, payloadTooLarge, readJsonBody } from "./userManagement.js";
@@ -217,7 +218,12 @@ export async function reauthActor(
     if (principal?.via !== "session") throw new TenancyError("FORBIDDEN", "Forbidden");
     const sv = await sessionVersionProof(request, principal);
     if (!Number.isInteger(sv)) throw new TenancyError("STALE", "Session is out of date");
-    consumeDataTransferProof(ssoProof, { purpose, actorId: principal.userId, workspaceId, sv });
+    const slot = consumeDataTransferProof(ssoProof, {
+      purpose,
+      actorId: principal.userId,
+      workspaceId,
+      sv,
+    });
     // Live re-read after consumption: demotion/deactivation/sv bump fail closed.
     const live = await getUserUnscoped(principal.userId);
     if (live?.status !== "active" || live.instanceRole === "pending") {
@@ -227,6 +233,7 @@ export async function reauthActor(
     if (instanceAdmin && live.instanceRole !== "owner" && live.instanceRole !== "admin") {
       throw new TenancyError("FORBIDDEN", "Only an instance owner or admin may do this");
     }
+    rememberTakenProof(request, ssoProof, slot);
   } catch (err) {
     if (err?.code === "REAUTH_REQUIRED") recordProofFail({ ip, account });
     return reauthErrorResponse(err);
@@ -451,6 +458,7 @@ export function transferFailure(err) {
   const code = typeof err?.code === "string" ? err.code : undefined;
   if (code === "NOT_FOUND") return json({ error: "Workspace not found", code: "not_found" }, 404);
   if (code === "TRANSFER_CONFLICT") return transferConflictFailure(err);
+  if (code === "REAUTH_REQUIRED") return reauthErrorResponse(err);
   const curated = curatedTransferFailure(code);
   if (curated) return curated;
   if (code === "IMPORT_USER_MISMATCH") {
