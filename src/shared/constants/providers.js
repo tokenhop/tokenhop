@@ -152,7 +152,6 @@ export const VISIBLE_NO_AUTH_PROVIDERS = Object.values(FREE_PROVIDERS).filter(
   (p) => p.noAuth && !p.hidden,
 );
 
-// Derive từ registry features flags
 export const USAGE_SUPPORTED_PROVIDERS = REGISTRY.filter((r) => r.features?.usage).map((r) => r.id);
 
 export const USAGE_APIKEY_PROVIDERS = REGISTRY.filter((r) => r.features?.usageApikey).map(

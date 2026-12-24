@@ -5,7 +5,7 @@ import { buildManagedMcpServers } from "@/shared/constants/coworkPlugins";
 export const PROVIDER = "gateway";
 
 // Hardcoded relax-security profile applied on every Apply.
-export const SECURITY_RELAX = {
+const SECURITY_RELAX = {
   coworkEgressAllowedHosts: ["*"],
   disabledBuiltinTools: [],
   isLocalDevMcpEnabled: true,

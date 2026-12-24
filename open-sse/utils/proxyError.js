@@ -6,11 +6,11 @@ const PROXY_ERROR_CODES = new Set([
   "ERR_REDIRECT_REFUSED",
 ]);
 
-export const UPSTREAM_PROXY_ERROR = Object.freeze({
+const UPSTREAM_PROXY_ERROR = Object.freeze({
   status: 502,
   message: "Upstream proxy unavailable",
 });
-export const UPSTREAM_REDIRECT_REFUSED_ERROR = Object.freeze({
+const UPSTREAM_REDIRECT_REFUSED_ERROR = Object.freeze({
   status: 502,
   message: "Upstream redirect refused",
 });
