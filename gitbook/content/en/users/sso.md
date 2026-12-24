@@ -140,6 +140,7 @@ Instance and workspace exports and imports ask you to prove who you are again. B
 - It sends you to your IdP for a **fresh** sign-in. OIDC is asked to re-authenticate (`prompt=login`, `max_age=0`) and the id_token must carry `auth_time`; SAML requests `ForceAuthn`. A provider that omits `auth_time` cannot be used for this.
 - You return to the same dialog with **Verified with single sign-on**. The proof is **one-time** and lasts **5 minutes**: good for one import or one download.
 - It is bound to that exact action, your user, and (for workspace actions) the workspace. A failed or reused attempt spends it, and then only a fresh SSO check is accepted, not a password.
+- **Import retries:** a wrong backup passphrase or a user mismatch does not spend the proof. You can retry **the same file** until the original 5 minutes run out; choosing another file needs a fresh SSO check.
 - **Import:** the page reloads at the IdP, so the dialog asks you to **choose the backup file again** after you come back.
 - **Who:** a workspace backup needs the workspace **owner**. An instance backup needs an instance **owner or admin**. Forcing an instance restore that replaces differing users is owner-only.
 - **The CLI cannot use SSO proofs.** They belong to browser sessions; the CLI token and local principals are refused. See [Security](/en/users/security) for the password route.

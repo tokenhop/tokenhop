@@ -18,6 +18,7 @@ import {
   passphraseProblem,
   normalizeDiff,
   hasProof,
+  proofSurvives,
   reauthErrorText,
 } from "./backupShared";
 import AuthFields, { authWithProof, spendProof } from "./BackupAuthFields";
@@ -313,12 +314,12 @@ function InstanceRestoreDialog({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const err = apiError(res, data, "Failed to import database");
-        // Any answer after the server read the proof means it is spent.
-        if (auth.ssoProof) setAuth(spendProof);
         if (isMismatchError(err)) {
+          const spent = Boolean(auth.ssoProof) && !proofSurvives(err);
+          if (spent) setAuth(spendProof);
           setDiff(err.diff || {});
           setError(
-            auth.ssoProof && ownerOnly
+            spent && ownerOnly
               ? "Your single sign-on check was used. Verify again to replace the users."
               : "",
           );
@@ -331,7 +332,7 @@ function InstanceRestoreDialog({
       flash("ok", "Database imported. Restart to apply.");
     } catch (err) {
       setError(reauthErrorText(err, Boolean(auth.ssoProof), "Failed to import database"));
-      if (auth.ssoProof) setAuth(spendProof);
+      if (auth.ssoProof && !proofSurvives(err)) setAuth(spendProof);
     } finally {
       setBusy(false);
     }

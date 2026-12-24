@@ -275,3 +275,18 @@ describe("instanceImportHeaders", () => {
     expect(wsSource).toMatch(/tab === "export" \? auth\.confirm : auth\.passphrase/);
   });
 });
+
+describe("SSO proof after a failed import (YAN-1238)", () => {
+  it("is kept only when the server retained it or never read it", async () => {
+    const shared = await import("@/app/(dashboard)/dashboard/settings/sections/backupShared.js");
+    const { SSO_PROOF_RETAINED_HEADER } = await import("@/lib/users/ssoProofRetry.js");
+    expect(shared.SSO_PROOF_RETAINED_HEADER).toBe(SSO_PROOF_RETAINED_HEADER);
+    const survives = (status, headers = {}) =>
+      shared.proofSurvives(shared.apiError(new Response(null, { status, headers }), {}, "x"));
+    expect(survives(409, { [SSO_PROOF_RETAINED_HEADER]: "true" })).toBe(true);
+    expect(survives(429)).toBe(true);
+    expect(survives(400)).toBe(false);
+    expect(survives(401)).toBe(false);
+    expect(shared.proofSurvives(new TypeError("network"))).toBe(false);
+  });
+});

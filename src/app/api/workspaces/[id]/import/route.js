@@ -13,6 +13,7 @@ import {
   transferFailure,
   workspaceTransferPrelude,
 } from "@/lib/users/databaseTransfer.js";
+import { bindProofToData, retainProofOnFailure } from "@/lib/users/ssoProofRetry.js";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,9 +27,12 @@ export async function POST(request, route) {
   });
   if (pre.res) return pre.res;
   const { principal, workspaceId, body } = pre;
-  const locked = passphraseImportLock(request);
+  // An SSO attempt passed this lock before its proof was taken; a second check
+  // here would spend the proof on a 429 (YAN-1238).
+  const locked = body.ssoProof == null ? passphraseImportLock(request) : null;
   if (locked) return locked;
   try {
+    bindProofToData(request, body.data);
     await importWorkspaceSnapshot(principal, workspaceId, body.data, {
       passphrase: body.passphrase,
       ip: getClientIp(request),
@@ -48,6 +52,6 @@ export async function POST(request, route) {
       { result: "failure", after: { reason: err?.code } },
     );
     if (isPassphraseFail(err)) recordPassphraseFail(request);
-    return transferFailure(err);
+    return retainProofOnFailure(request, err, transferFailure(err));
   }
 }

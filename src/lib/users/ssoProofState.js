@@ -38,13 +38,16 @@ function sweep(now) {
   for (const [id, slot] of slots) if (slot.expiresAt <= now) slots.delete(id);
 }
 
+function actorAtCap(actorId) {
+  if (!actorId) return false;
+  let live = 0;
+  for (const s of slots.values()) if (s.actorId === actorId) live++;
+  return live >= MAX_PER_ACTOR;
+}
+
 export function putProofSlot(slot, now = Date.now()) {
   sweep(now);
-  if (slot.actorId) {
-    let live = 0;
-    for (const s of slots.values()) if (s.actorId === slot.actorId) live++;
-    if (live >= MAX_PER_ACTOR) throw new TenancyError("PROOF_RATE_LIMITED", "Too many attempts");
-  }
+  if (actorAtCap(slot.actorId)) throw new TenancyError("PROOF_RATE_LIMITED", "Too many attempts");
   if (slots.size >= MAX) throw new TenancyError("PROOF_CAPACITY", "Service unavailable");
   const ref = randomBytes(32).toString("base64url");
   // Handoffs never extend freshness: draft, result and deletion share one TTL.
@@ -61,6 +64,18 @@ export function takeProofSlot(ref, now = Date.now()) {
   const slot = peekProofSlot(ref, now);
   slots.delete(ref);
   return slot;
+}
+
+/**
+ * YAN-1238: put a taken slot back under its own ref with its original expiry.
+ * False (the proof stays spent) once it has expired or the store is full.
+ */
+export function restoreProofSlot(ref, slot, now = Date.now()) {
+  sweep(now);
+  if (!(slot.expiresAt > now) || slots.has(ref)) return false;
+  if (actorAtCap(slot.actorId) || slots.size >= MAX) return false;
+  slots.set(ref, slot);
+  return true;
 }
 
 export function resetProofSlots() {
