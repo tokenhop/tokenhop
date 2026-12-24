@@ -40,7 +40,9 @@ function setDigest(entry, digest) {
 
 /**
  * Bind the request's SSO proof (if any) to a parsed snapshot. Call before the
- * import, and before anything edits `data`.
+ * import, and before anything edits `data`. A JSON request wraps the snapshot
+ * with the auth fields, so its digest never equals a raw upload's: a retry has
+ * to use the same upload mode.
  * @throws {TenancyError} REAUTH_REQUIRED when a retained proof meets another file
  */
 export function bindProofToData(request, data) {
@@ -81,16 +83,20 @@ export function bindProofToStream(request, body) {
   };
 }
 
-/** Put the proof back when `err` is retryable, and say so on `response`. */
-export function retainProofOnFailure(request, err, response) {
+/**
+ * Put the request's file-bound proof back and say so on `response`. Only for a
+ * request that has written nothing.
+ */
+export function retainProof(request, response) {
   const entry = taken.get(request);
   taken.delete(request);
-  if (
-    entry?.digest &&
-    RETRYABLE_CODES.has(err?.code) &&
-    restoreProofSlot(entry.ref, { ...entry.slot, fileDigest: entry.digest })
-  ) {
+  if (entry?.digest && restoreProofSlot(entry.ref, { ...entry.slot, fileDigest: entry.digest })) {
     response.headers.set(SSO_PROOF_RETAINED_HEADER, "true");
   }
   return response;
+}
+
+/** `retainProof` when the import failed with a retryable code, else spend it. */
+export function retainProofOnFailure(request, err, response) {
+  return RETRYABLE_CODES.has(err?.code) ? retainProof(request, response) : response;
 }

@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   exportDb: vi.fn(),
   importDb: vi.fn(),
   importDbStream: vi.fn(),
+  onListWorkspaces: null,
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -54,6 +55,10 @@ vi.mock("@/lib/db/workspaceTransfer.js", () => ({
 }));
 vi.mock("@/lib/db/index.js", async (importOriginal) => ({
   ...(await importOriginal()),
+  listWorkspaces: async (...args) => {
+    m.onListWorkspaces?.();
+    return (await importOriginal()).listWorkspaces(...args);
+  },
   importDb: m.importDb,
   getSettings: vi.fn(async () => ({})),
   exportDbToFile: m.exportDb,
@@ -620,6 +625,23 @@ describe("YAN-1238 proof retry after a recoverable import failure", () => {
     expect((await wsImport(p)).status).toBe(429);
     expect(m.importWorkspace).toHaveBeenCalledTimes(5);
     expect(slots.peekProofSlot(p)).not.toBeNull();
+  });
+
+  it("a lock raised after the proof was taken stops the import but keeps the proof", async () => {
+    const limiter = await import("@/lib/auth/loginLimiter.js");
+    const p = await mint("workspace.import", t.shared.id);
+    m.onListWorkspaces = () => {
+      if (slots.peekProofSlot(p)) return; // not taken yet
+      m.onListWorkspaces = null;
+      for (let i = 0; i < 5; i++) limiter.recordLoginFail({ ip: "unknown" });
+    };
+    const res = await wsImport(p);
+    expect(m.onListWorkspaces).toBeNull();
+    expect(res.status).toBe(429);
+    expect(retained(res)).toBe("true");
+    expect(m.importWorkspace).not.toHaveBeenCalled();
+    limiter.resetLoginLimiter();
+    expect((await wsImport(p)).status).toBe(200);
   });
 
   it("a stalled raw upload is cancelled at once; without a full read the proof is spent", async () => {
