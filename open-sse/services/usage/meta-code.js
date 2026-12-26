@@ -5,12 +5,13 @@
  */
 
 import { mintMetaCodeKey } from "../metaCode.js";
+import { MEMORY_CONFIG } from "../../config/runtimeConfig.js";
 import { boundedMap, hashCacheKey } from "../../utils/boundedMap.js";
 import { parseResetTime, toFiniteNumber } from "./shared.js";
 
 // Dashboard polls every 60s; cache so each poll doesn't hit Meta. `force` bypasses.
 const CACHE_TTL_MS = 60000;
-const CACHE_MAX_SIZE = 256;
+const CACHE_MAX_SIZE = MEMORY_CONFIG.usageCacheMaxSize;
 const cache = boundedMap(CACHE_MAX_SIZE, {
   isExpired: (entry, now) => now - entry.at >= CACHE_TTL_MS,
 }); // sha256(dcaToken) → { at, value }

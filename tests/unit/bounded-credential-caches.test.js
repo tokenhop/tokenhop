@@ -39,6 +39,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
   vi.mocked(proxyAwareFetch).mockReset();
   claudeTest.usageCache.clear();
+  claudeTest.usageInflight.clear();
   claudeTest.oauthCooldown.clear();
   metaCodeTest.cache.clear();
   elevenlabsTest.voicesCache.clear();
@@ -120,8 +121,8 @@ describe("Claude usageCache and oauthCooldown eviction", () => {
     await getClaudeUsage(tok1);
     expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
 
-    // Expire tok1, then write tok2 -> tok1 must be swept on write
-    vi.advanceTimersByTime(claudeTest.USAGE_CACHE_TTL_MS + 1);
+    // Expire tok1 past stale retention, then write tok2 -> tok1 must be swept on write
+    vi.advanceTimersByTime(claudeTest.USAGE_STALE_TTL_MS + 1);
     await getClaudeUsage(tok2);
 
     expect(claudeTest.usageCache.size).toBe(1);
@@ -146,56 +147,98 @@ describe("Claude usageCache and oauthCooldown eviction", () => {
     expect(claudeTest.usageCache.has(hashCacheKey(`tok-${cap}`))).toBe(true);
   });
 
-  it("deduplicates concurrent in-flight usage fetches even when another write triggers sweep", async () => {
+  it("deduplicates concurrent in-flight usage fetches even when result cache overflows", async () => {
     let resolveFirst;
     const firstPending = new Promise((resolve) => {
       resolveFirst = resolve;
     });
-    vi.mocked(proxyAwareFetch)
-      .mockReturnValueOnce(firstPending)
-      .mockResolvedValueOnce(json(CLAUDE_OK));
+    vi.mocked(proxyAwareFetch).mockImplementation(async (_url, opts) => {
+      if (opts?.headers?.Authorization === "Bearer sk-ant-oat01-inflight-1") return firstPending;
+      return json(CLAUDE_OK);
+    });
 
     const tok1 = "sk-ant-oat01-inflight-1";
-    const tok2 = "sk-ant-oat01-inflight-2";
     const p1 = getClaudeUsage(tok1);
-    const inflightEntry = claudeTest.usageCache.peek(hashCacheKey(tok1));
-    expect(inflightEntry?.promise).toBeInstanceOf(Promise);
+    expect(claudeTest.usageInflight.has(hashCacheKey(tok1))).toBe(true);
 
-    // Another token writes to usageCache while tok1 is still in-flight (triggers sweep)
-    await getClaudeUsage(tok2);
-    expect(claudeTest.usageCache.peek(hashCacheKey(tok1))).toBe(inflightEntry);
+    // Fill usageCache beyond capacity while tok1 is still pending
+    for (let i = 0; i < claudeTest.USAGE_CACHE_MAX_SIZE + 5; i++) {
+      await getClaudeUsage(`other-tok-${i}`);
+    }
+    expect(claudeTest.usageCache.size).toBe(claudeTest.USAGE_CACHE_MAX_SIZE);
+    expect(claudeTest.usageInflight.has(hashCacheKey(tok1))).toBe(true);
 
+    const callsBeforeDedup = vi.mocked(proxyAwareFetch).mock.calls.length;
     const p2 = getClaudeUsage(tok1);
-    expect(proxyAwareFetch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(proxyAwareFetch).mock.calls.length).toBe(callsBeforeDedup);
 
     resolveFirst(json(CLAUDE_OK));
     const [r1, r2] = await Promise.all([p1, p2]);
     expect(r1).toEqual(r2);
     expect(r1.quotas["session (5h)"].used).toBe(25);
+    expect(claudeTest.usageInflight.has(hashCacheKey(tok1))).toBe(false);
   });
 
-  it("keeps stale fallback on soft failure without leaving a stuck in-flight promise", async () => {
+  it("prevents an older overlapping forced fetch from overwriting a newer cached result", async () => {
+    let resolveOld;
+    let resolveNew;
+    vi.mocked(proxyAwareFetch)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveNew = resolve;
+        }),
+      );
+
+    const tok = "sk-ant-oat01-overlap";
+    const oldReq = getClaudeUsage(tok, null, { force: true });
+    const newReq = getClaudeUsage(tok, null, { force: true });
+
+    // Newer request completes first, then older request finishes later
+    resolveNew(
+      json({ ...CLAUDE_OK, five_hour: { utilization: 77, resets_at: "2026-12-26T10:00:00Z" } }),
+    );
+    await newReq;
+    resolveOld(
+      json({ ...CLAUDE_OK, five_hour: { utilization: 11, resets_at: "2026-12-26T10:00:00Z" } }),
+    );
+    await oldReq;
+
+    const cached = await getClaudeUsage(tok);
+    expect(cached.quotas["session (5h)"].used).toBe(77);
+  });
+
+  it("preserves stale fallback across other tokens' writes without sticking in-flight promises", async () => {
     vi.mocked(proxyAwareFetch).mockResolvedValueOnce(json(CLAUDE_OK));
-    const tok = "sk-ant-oat01-stale-test";
-    const good = await getClaudeUsage(tok);
+    const tokA = "sk-ant-oat01-stale-a";
+    const tokB = "sk-ant-oat01-stale-b";
+    const good = await getClaudeUsage(tokA);
     expect(good.quotas["session (5h)"].used).toBe(25);
 
+    // Past fresh TTL (5m) but within stale retention (1h); tokB writes to usageCache
     vi.advanceTimersByTime(claudeTest.USAGE_CACHE_TTL_MS + 1);
-    // Soft failure: OAuth returns 500, legacy settings returns 403
+    vi.mocked(proxyAwareFetch).mockResolvedValueOnce(json(CLAUDE_OK));
+    await getClaudeUsage(tokB);
+
+    // Soft failure for tokA: OAuth returns 500, legacy settings returns 403
     vi.mocked(proxyAwareFetch)
       .mockResolvedValueOnce(json({}, 500))
       .mockResolvedValueOnce(json({}, 403));
 
-    const fallback = await getClaudeUsage(tok);
+    const fallback = await getClaudeUsage(tokA);
     expect(fallback).toEqual(good);
-    // Failed promise must not remain stuck in usageCache
-    expect(claudeTest.usageCache.peek(hashCacheKey(tok))).toBeUndefined();
+    // Settled failed request must not remain in usageInflight
+    expect(claudeTest.usageInflight.has(hashCacheKey(tokA))).toBe(false);
 
-    // Next call retries upstream instead of returning the settled failed promise
+    // Next call retries upstream instead of returning a stuck promise
     vi.mocked(proxyAwareFetch).mockResolvedValueOnce(
       json({ ...CLAUDE_OK, five_hour: { utilization: 60, resets_at: "2026-12-26T10:00:00Z" } }),
     );
-    const refreshed = await getClaudeUsage(tok);
+    const refreshed = await getClaudeUsage(tokA);
     expect(refreshed.quotas["session (5h)"].used).toBe(60);
   });
 

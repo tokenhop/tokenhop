@@ -1,11 +1,12 @@
 // ElevenLabs TTS — voice id with optional model_id prefix
 import { Buffer } from "node:buffer";
 import { proxyOptionsFromCredentials } from "../../utils/connectionProxyOptions.js";
+import { MEMORY_CONFIG } from "../../config/runtimeConfig.js";
 import { boundedMap, hashCacheKey } from "../../utils/boundedMap.js";
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 
 const VOICES_TTL = 24 * 60 * 60 * 1000;
-const VOICES_CACHE_MAX_SIZE = 128;
+const VOICES_CACHE_MAX_SIZE = MEMORY_CONFIG.voicesCacheMaxSize;
 const _voicesCache = boundedMap(VOICES_CACHE_MAX_SIZE, {
   isExpired: (entry, now) => now - entry.time >= VOICES_TTL,
 }); // by sha256(API key)

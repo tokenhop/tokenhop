@@ -26,6 +26,9 @@ export const MEMORY_CONFIG = {
   sessionCleanupIntervalMs: 30 * 60 * 1000,
   dnsCacheTtlMs: 5 * 60 * 1000,
   dnsCacheMaxSize: 256,
+  usageCacheMaxSize: 256,
+  oauthCooldownMaxSize: 256,
+  voicesCacheMaxSize: 128,
   proxyDispatchersMaxSize: 20,
 };
 

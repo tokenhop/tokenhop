@@ -4,6 +4,7 @@
 
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { boundedMap, hashCacheKey } from "../../utils/boundedMap.js";
+import { MEMORY_CONFIG } from "../../config/runtimeConfig.js";
 import { ANTHROPIC_API_VERSION } from "../../providers/shared.js";
 import { U, parseResetTime } from "./shared.js";
 import { sanitizePlanTier } from "../quotaSnapshot.js";
@@ -19,18 +20,24 @@ const CLAUDE_CONFIG = {
 // OAuth usage endpoint rate-limits (429); cool down per-token to stop hammering it.
 // Only the quota endpoint is affected — chat with the same token still works.
 const OAUTH_429_COOLDOWN_MS = 180000;
-const OAUTH_COOLDOWN_MAX_SIZE = 256;
+const OAUTH_COOLDOWN_MAX_SIZE = MEMORY_CONFIG.oauthCooldownMaxSize;
 const oauthCooldown = boundedMap(OAUTH_COOLDOWN_MAX_SIZE, {
   isExpired: (cooldownUntil, now) => cooldownUntil <= now,
 });
 
 // Dedup + short TTL cache per access token hash. Many tabs / many accounts / auto-refresh
 // all funnel through here; without this each call hits Anthropic and triggers 429.
+// Fresh results serve directly for USAGE_CACHE_TTL_MS; stale results remain eligible as
+// soft-failure fallbacks until USAGE_STALE_TTL_MS before being swept on write.
 const USAGE_CACHE_TTL_MS = 300000;
-const USAGE_CACHE_MAX_SIZE = 256;
+const USAGE_STALE_TTL_MS = 3600000;
+const USAGE_CACHE_MAX_SIZE = MEMORY_CONFIG.usageCacheMaxSize;
 const usageCache = boundedMap(USAGE_CACHE_MAX_SIZE, {
-  isExpired: (entry, now) => !entry.promise && entry.expiresAt <= now,
-}); // sha256(token) -> { promise } | { result, expiresAt }
+  isExpired: (entry, now) => entry.staleUntil <= now,
+}); // sha256(token) -> { result, expiresAt, staleUntil }
+// Track pending requests outside usageCache so result-cache capacity eviction
+// cannot drop deduplication; entries are always removed on settlement.
+const usageInflight = new Map(); // sha256(token) -> Promise
 
 export async function getClaudeUsage(accessToken, proxyOptions = null, options = {}) {
   const force = options?.force === true;
@@ -39,41 +46,41 @@ export async function getClaudeUsage(accessToken, proxyOptions = null, options =
   // Serve in-flight or fresh cached result (skip on manual force)
   let stale = null;
   if (!force && cacheKey) {
-    const hit = usageCache.peek(cacheKey);
-    if (hit?.promise) return hit.promise;
-    if (hit && hit.expiresAt > Date.now()) {
-      usageCache.get(cacheKey); // refresh LRU recency on fresh hit
-      return hit.result;
+    const pending = usageInflight.get(cacheKey);
+    if (pending) return pending;
+    const hit = usageCache.get(cacheKey);
+    if (hit) {
+      if (hit.expiresAt > Date.now()) return hit.result;
+      stale = hit.result;
     }
-    stale = hit?.result || null;
   }
 
-  const promise = (async () => {
+  let promise;
+  promise = (async () => {
     try {
       const result = await fetchClaudeUsageRaw(accessToken, proxyOptions, cacheKey);
-      // Only cache real quota data, not soft-failure {message: ...} payloads
-      if (cacheKey && result?.quotas) {
+      // Only cache real quota data, not soft-failure {message: ...} payloads.
+      // Check ownership so an older request finishing late cannot overwrite a newer result.
+      if (cacheKey && result?.quotas && usageInflight.get(cacheKey) === promise) {
+        const now = Date.now();
         usageCache.set(cacheKey, {
           result,
-          expiresAt: Date.now() + USAGE_CACHE_TTL_MS,
+          expiresAt: now + USAGE_CACHE_TTL_MS,
+          staleUntil: now + USAGE_STALE_TTL_MS,
         });
-        return result;
       }
-      if (cacheKey && usageCache.peek(cacheKey)?.promise === promise) {
-        usageCache.delete(cacheKey);
-      }
+      if (result?.quotas) return result;
       // Soft failure (429/error): prefer the last good read over a transient error
       if (stale) return stale;
       return result;
-    } catch (error) {
-      if (cacheKey && usageCache.peek(cacheKey)?.promise === promise) {
-        usageCache.delete(cacheKey);
+    } finally {
+      if (cacheKey && usageInflight.get(cacheKey) === promise) {
+        usageInflight.delete(cacheKey);
       }
-      throw error;
     }
   })();
 
-  if (cacheKey) usageCache.set(cacheKey, { promise });
+  if (cacheKey) usageInflight.set(cacheKey, promise);
   return promise;
 }
 
@@ -267,8 +274,10 @@ async function getClaudeUsageLegacy(accessToken, proxyOptions = null) {
 
 export const __test__ = {
   usageCache,
+  usageInflight,
   oauthCooldown,
   USAGE_CACHE_TTL_MS,
+  USAGE_STALE_TTL_MS,
   USAGE_CACHE_MAX_SIZE,
   OAUTH_429_COOLDOWN_MS,
   OAUTH_COOLDOWN_MAX_SIZE,
