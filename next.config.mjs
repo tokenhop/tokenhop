@@ -92,7 +92,11 @@ const NO_REFERRER_SOURCES = [
   "/invite/:path*",
 ];
 
-function buildContentSecurityPolicy({ isDev = false, monacoPrefix = monacoCdnPrefix } = {}) {
+function buildContentSecurityPolicy({
+  isDev = false,
+  allowEval = false,
+  monacoPrefix = monacoCdnPrefix,
+} = {}) {
   // Keep CSP matched to what the dashboard actually loads:
   // - Next.js App Router hydration scripts + layout.js no-flash scripts (`'unsafe-inline'`)
   // - Dev-only HMR/source-map eval and websocket (`'unsafe-eval'`, `ws: wss:`)
@@ -104,7 +108,7 @@ function buildContentSecurityPolicy({ isDev = false, monacoPrefix = monacoCdnPre
   const scriptSrc = [
     "'self'",
     "'unsafe-inline'",
-    ...(isDev ? ["'unsafe-eval'"] : []),
+    ...(isDev || allowEval ? ["'unsafe-eval'"] : []),
     ...(monacoPrefix ? [monacoPrefix] : []),
   ];
   const styleSrc = ["'self'", "'unsafe-inline'", ...(monacoPrefix ? [monacoPrefix] : [])];
@@ -160,6 +164,18 @@ function buildHeaderRules({ isDev = false } = {}) {
         {
           key: "Referrer-Policy",
           value: "strict-origin-when-cross-origin",
+        },
+      ],
+    },
+    // The proxied Headroom dashboard HTML uses Alpine.js expressions (AsyncFunction),
+    // which require `'unsafe-eval'`. Scope that relaxation solely to this local-only route
+    // so the main tokenhop dashboard stays free of `'unsafe-eval'` in production.
+    {
+      source: "/api/headroom/proxy/dashboard",
+      headers: [
+        {
+          key: "Content-Security-Policy",
+          value: buildContentSecurityPolicy({ isDev, allowEval: true, monacoPrefix: null }),
         },
       ],
     },

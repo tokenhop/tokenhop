@@ -47,7 +47,49 @@ function loadOAuthClientDefaults(file, env = process.env) {
   return applied;
 }
 
-module.exports = { loadOAuthClientDefaults };
+function resolveTunnelRelayConnectSrc(env = process.env) {
+  const raw = String(env.TUNNEL_WORKER_URL || "").trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    ) {
+      return null;
+    }
+    return `https://*.${url.host}`;
+  } catch {
+    return null;
+  }
+}
+
+function appendConnectSrcToCsp(csp, origin) {
+  if (!origin || typeof csp !== "string" || !csp) return csp;
+  const parts = csp
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  let found = false;
+  const updated = parts.map((part) => {
+    const tokens = part.split(/\s+/);
+    if (tokens[0].toLowerCase() !== "connect-src") return part;
+    found = true;
+    if (tokens.slice(1).includes(origin)) return part;
+    return `${part} ${origin}`;
+  });
+  return found ? updated.join("; ") : csp;
+}
+
+module.exports = {
+  loadOAuthClientDefaults,
+  resolveTunnelRelayConnectSrc,
+  appendConnectSrcToCsp,
+};
 
 // Generated only in published Docker images / npm package (see scripts/write-oauth-clients.cjs).
 // Precedence: env > built-in > unset.
@@ -111,6 +153,23 @@ http.createServer = (...args) => {
     req.headers["x-9r-real-ip"] = ip;
     req.headers["x-9r-peer-token"] = PEER_TOKEN;
     if (viaProxy) req.headers["x-9r-via-proxy"] = "1";
+    // Next bakes next.config.mjs headers() into routes-manifest.json at build time,
+    // before container runtime env vars exist. When TUNNEL_WORKER_URL is configured
+    // at runtime, append its wildcard subdomain to CSP connect-src on outgoing headers
+    // so browser-side /api/health probes to the relay succeed in prebuilt images.
+    const relayConnectSrc = resolveTunnelRelayConnectSrc();
+    if (relayConnectSrc) {
+      const origSetHeader = res.setHeader.bind(res);
+      res.setHeader = (name, value) => {
+        if (String(name).toLowerCase() === "content-security-policy") {
+          const nextValue = Array.isArray(value)
+            ? value.map((v) => appendConnectSrcToCsp(v, relayConnectSrc))
+            : appendConnectSrcToCsp(value, relayConnectSrc);
+          return origSetHeader(name, nextValue);
+        }
+        return origSetHeader(name, value);
+      };
+    }
     return handler(req, res);
   };
   const server = origCreate(...rest, wrapped);

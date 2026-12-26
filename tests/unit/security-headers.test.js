@@ -1,5 +1,6 @@
 // YAN-3648: dashboard and gateway security headers configured in next.config.mjs.
 import fs from "node:fs";
+import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -9,6 +10,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const NEXT_CONFIG = pathToFileURL(require.resolve("../../next.config.mjs")).href;
 const { getPathMatch } = require("next/dist/shared/lib/router/utils/path-match.js");
+const { resolveTunnelRelayConnectSrc, appendConnectSrcToCsp } = require("../../custom-server.js");
 
 const DEV = "phase-development-server";
 const PROD = "phase-production-build";
@@ -227,6 +229,66 @@ describe("security headers (next.config.mjs)", () => {
         resolveHeadersForPath(badRules, "/dashboard")["Content-Security-Policy"],
       );
       expect(badCsp.get("connect-src").some((s) => s.includes("relay.example.com"))).toBe(false);
+    }
+  });
+
+  it("relaxes script-src with unsafe-eval only for the proxied Headroom dashboard", async () => {
+    const config = await loadNextConfig(PROD);
+    const rules = await config.headers();
+
+    const headroomHeaders = resolveHeadersForPath(rules, "/api/headroom/proxy/dashboard");
+    const headroomCsp = parseCsp(headroomHeaders["Content-Security-Policy"]);
+    expect(headroomCsp.get("script-src")).toContain("'self'");
+    expect(headroomCsp.get("script-src")).toContain("'unsafe-inline'");
+    expect(headroomCsp.get("script-src")).toContain("'unsafe-eval'");
+    expect(headroomCsp.get("script-src").some((s) => s.includes("cdn.jsdelivr.net"))).toBe(false);
+    expect(headroomCsp.get("frame-ancestors")).toEqual(["'none'"]);
+    expect(headroomHeaders["X-Frame-Options"]).toBe("DENY");
+    expect(headroomHeaders["X-Content-Type-Options"]).toBe("nosniff");
+
+    // Other Headroom proxy subpaths and main app pages stay free of unsafe-eval in production.
+    for (const pathname of ["/api/headroom/proxy/stats", "/dashboard", "/login", "/"]) {
+      const csp = parseCsp(resolveHeadersForPath(rules, pathname)["Content-Security-Policy"]);
+      expect(csp.get("script-src"), pathname).not.toContain("'unsafe-eval'");
+    }
+  });
+
+  it("injects runtime TUNNEL_WORKER_URL relay host into CSP connect-src in custom-server.js", async () => {
+    expect(resolveTunnelRelayConnectSrc({ TUNNEL_WORKER_URL: "https://relay.example.com" })).toBe(
+      "https://*.relay.example.com",
+    );
+    expect(resolveTunnelRelayConnectSrc({ TUNNEL_WORKER_URL: "http://relay.example.com" })).toBe(
+      null,
+    );
+    expect(resolveTunnelRelayConnectSrc({ TUNNEL_WORKER_URL: "" })).toBe(null);
+
+    const baseCsp =
+      "default-src 'self'; connect-src 'self' https://*.trycloudflare.com; frame-ancestors 'none'";
+    const widened = appendConnectSrcToCsp(baseCsp, "https://*.relay.example.com");
+    expect(parseCsp(widened).get("connect-src")).toEqual([
+      "'self'",
+      "https://*.trycloudflare.com",
+      "https://*.relay.example.com",
+    ]);
+    // Idempotent when already present (e.g. set at both build time and runtime).
+    expect(appendConnectSrcToCsp(widened, "https://*.relay.example.com")).toBe(widened);
+
+    // End-to-end check through custom-server.js's wrapped http.createServer.
+    process.env.TUNNEL_WORKER_URL = "https://runtime-relay.example.com";
+    const server = http.createServer((_req, res) => {
+      res.setHeader("Content-Security-Policy", baseCsp);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.end("ok");
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const { port } = server.address();
+      const response = await fetch(`http://127.0.0.1:${port}/dashboard`);
+      const csp = parseCsp(response.headers.get("content-security-policy"));
+      expect(csp.get("connect-src")).toContain("https://*.runtime-relay.example.com");
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
     }
   });
 
