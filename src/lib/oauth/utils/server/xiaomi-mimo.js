@@ -1,7 +1,11 @@
 import http from "http";
 import { URL } from "url";
-import { ACTIVE } from "@/shared/brand";
-import { anyLiveBoundSession, clearPendingFor, isLoopbackOrigin } from "./shared.js";
+import {
+  anyLiveBoundSession,
+  clearPendingFor,
+  isLoopbackOrigin,
+  renderOAuthResultPage,
+} from "./shared.js";
 
 // ───────────────────────────────────────────────────────────────────────────
 // Xiaomi MiMo Desktop OAuth callback proxy
@@ -48,32 +52,6 @@ export function clearXiaomiMimoSessionsFor(userId, opts) {
   return clearPendingFor(xiaomiMimoSessions, userId, opts);
 }
 
-function renderXiaomiMimoResultPage(success, message) {
-  const color = success ? "#22c55e" : "#ef4444";
-  const icon = success ? "&#10003;" : "&#10007;";
-  const title = success ? "Authentication successful" : "Authentication failed";
-  return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>${title}</title>
-<style>
-  body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
-  .container { text-align: center; padding: 2rem; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-  .icon { color: ${color}; font-size: 3rem; }
-  h1 { margin: 1rem 0; font-size: 1.25rem; }
-  p { color: #666; font-size: 0.875rem; }
-</style>
-</head>
-<body>
-  <div class="container">
-    <div class="icon">${icon}</div>
-    <h1>${title}</h1>
-    <p>${message || (success ? `You can close this tab and return to ${ACTIVE.name}.` : "Please try again.")}</p>
-    ${success ? "<script>setTimeout(() => window.close(), 3000);</script>" : ""}
-  </div>
-</body>
-</html>`;
-}
-
 /**
  * Handle one callback carrying the encrypted `u` payload. Pure of sockets so it
  * is unit-testable. The callback URL carries no state, so every pending
@@ -88,10 +66,7 @@ export async function handleXiaomiMimoCallback(u) {
   if (pendingSessions.length === 0) {
     return {
       status: 500,
-      body: renderXiaomiMimoResultPage(
-        false,
-        "No active OAuth session. Please restart the login flow.",
-      ),
+      body: renderOAuthResultPage(false, "No active OAuth session. Please restart the login flow."),
     };
   }
 
@@ -134,7 +109,7 @@ export async function handleXiaomiMimoCallback(u) {
     console.log("[xiaomi-mimo oauth] callback decrypted, uid:", result.uid);
     return {
       status: 200,
-      body: renderXiaomiMimoResultPage(true, "Xiaomi account linked. You can close this tab."),
+      body: renderOAuthResultPage(true, "Xiaomi account linked. You can close this tab."),
     };
   } catch (err) {
     console.error("[xiaomi-mimo oauth] decrypt failed:", err.message);
@@ -155,7 +130,7 @@ export async function handleXiaomiMimoCallback(u) {
     }
     return {
       status: 400,
-      body: renderXiaomiMimoResultPage(false, `Decryption failed: ${err.message}`),
+      body: renderOAuthResultPage(false, `Decryption failed: ${err.message}`),
     };
   }
 }
@@ -199,7 +174,7 @@ export function startXiaomiMimoProxy() {
 
       if (!u) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderXiaomiMimoResultPage(false, "Missing encrypted payload (u parameter)."));
+        res.end(renderOAuthResultPage(false, "Missing encrypted payload (u parameter)."));
         return;
       }
 

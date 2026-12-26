@@ -135,14 +135,14 @@ export function clearPendingFor(map, userId, { includeUnbound = false } = {}) {
 /** Result page for a repeated callback on a session that is no longer pending. */
 export function alreadyHandledPage(session) {
   if (session.status === "error") {
-    return renderCodexResultPage(false, session.error || "Login failed");
+    return renderOAuthResultPage(false, session.error || "Login failed");
   }
-  return renderCodexResultPage(true, "Sign-in received. You can close this window.");
+  return renderOAuthResultPage(true, "Sign-in received. You can close this window.");
 }
 
 /** Plain-text style error page for a callback that matches no pending login. */
 export function unknownLoginPage() {
-  return renderCodexResultPage(false, "Unknown or expired login. Restart it from the dashboard.");
+  return renderOAuthResultPage(false, "Unknown or expired login. Restart it from the dashboard.");
 }
 
 function escapeHtml(str) {
@@ -154,7 +154,8 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-export function renderCodexResultPage(success, message) {
+/** Result page for every OAuth callback server. Escapes `message`. */
+export function renderOAuthResultPage(success, message) {
   const color = success ? "#22c55e" : "#ef4444";
   const icon = success ? "&#10003;" : "&#10007;";
   const title = success ? "Authentication successful" : "Authentication failed";

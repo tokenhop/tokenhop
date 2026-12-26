@@ -6,7 +6,7 @@ import {
   clearPendingFor,
   listenerStillNeeded,
   isLoopbackOrigin,
-  renderCodexResultPage,
+  renderOAuthResultPage,
   stateConflict,
   supersedeOwnSessions,
 } from "./shared.js";
@@ -134,14 +134,14 @@ export function startZedProxy(preferredPort = 0) {
       }
       if (zedSessions.size === 0) {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, "No active Zed login session"));
+        res.end(renderOAuthResultPage(false, "No active Zed login session"));
         return;
       }
       // Anti-CSRF: Zed tokens are RSA-encrypted to our keypair so they can't be
       // forged cross-site, but still reject cross-origin fetches for defense-in-depth.
       if (!isLoopbackOrigin(req.headers.origin)) {
         res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, "Cross-origin callback rejected"));
+        res.end(renderOAuthResultPage(false, "Cross-origin callback rejected"));
         return;
       }
       // Anything without login params (probe, prefetch, stray navigation) is
@@ -153,7 +153,7 @@ export function startZedProxy(preferredPort = 0) {
         );
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
-          renderCodexResultPage(
+          renderOAuthResultPage(
             false,
             "Waiting for Zed sign-in — this request carried no login data.",
           ),
@@ -171,7 +171,7 @@ export function startZedProxy(preferredPort = 0) {
       if (!session || zedSessions.get(session.state) !== session || !claimable(session)) {
         // Unmatched callback (stale popup or foreign key): fail this response only.
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, "No matching Zed login session"));
+        res.end(renderOAuthResultPage(false, "No matching Zed login session"));
         return;
       }
       // Claim synchronously (before any await) so a duplicate hit cannot re-run the exchange.
@@ -196,13 +196,13 @@ export function startZedProxy(preferredPort = 0) {
         session.connectionId = connection.id;
         session.email = connection.email;
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(true, "You can close this window."));
+        res.end(renderOAuthResultPage(true, "You can close this window."));
         releaseZedListener(session.state);
       } catch (err) {
         session.status = "error";
         session.error = err.message;
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, err.message));
+        res.end(renderOAuthResultPage(false, err.message));
         // Intentionally NOT stopping here: the failure may belong to a
         // superseded attempt (e.g. an older popup landing after "Try Again"
         // registered a new keypair). The live attempt's genuine callback must
