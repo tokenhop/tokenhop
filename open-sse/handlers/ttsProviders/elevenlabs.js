@@ -1,16 +1,21 @@
 // ElevenLabs TTS — voice id with optional model_id prefix
 import { Buffer } from "node:buffer";
 import { proxyOptionsFromCredentials } from "../../utils/connectionProxyOptions.js";
+import { MEMORY_CONFIG } from "../../config/runtimeConfig.js";
+import { boundedMap, hashCacheKey } from "../../utils/boundedMap.js";
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 
 const VOICES_TTL = 24 * 60 * 60 * 1000;
-const _voicesCache = new Map(); // by API key
+const VOICES_CACHE_MAX_SIZE = MEMORY_CONFIG.voicesCacheMaxSize;
+const _voicesCache = boundedMap(VOICES_CACHE_MAX_SIZE, {
+  isExpired: (entry, now) => now - entry.time >= VOICES_TTL,
+}); // by sha256(API key)
 
 export async function fetchElevenLabsVoices(apiKey, proxyOptions = null) {
   if (!apiKey) throw new Error("ElevenLabs API key required");
-  const now = Date.now();
-  const cached = _voicesCache.get(apiKey);
-  if (cached && now - cached.time < VOICES_TTL) return cached.voices;
+  const key = hashCacheKey(apiKey);
+  const cached = _voicesCache.get(key);
+  if (cached && Date.now() - cached.time < VOICES_TTL) return cached.voices;
 
   const res = await proxyAwareFetch(
     "https://api.elevenlabs.io/v1/voices",
@@ -21,9 +26,11 @@ export async function fetchElevenLabsVoices(apiKey, proxyOptions = null) {
   const data = await res.json();
   // Normalize: derive lang from labels for grouping
   const voices = (data.voices || []).map((v) => ({ ...v, lang: v.labels?.language || "en" }));
-  _voicesCache.set(apiKey, { voices, time: now });
+  _voicesCache.set(key, { voices, time: Date.now() });
   return voices;
 }
+
+export const __test__ = { voicesCache: _voicesCache, VOICES_TTL, VOICES_CACHE_MAX_SIZE };
 
 export default {
   async synthesize(text, model, credentials) {

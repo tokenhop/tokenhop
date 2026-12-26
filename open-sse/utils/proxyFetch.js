@@ -1,6 +1,7 @@
 import { Readable } from "stream";
 import { isIPv6 } from "node:net";
 import { MEMORY_CONFIG } from "../config/runtimeConfig.js";
+import { boundedMap } from "./boundedMap.js";
 
 const originalFetch = globalThis.fetch;
 const proxyDispatchers = new Map();
@@ -112,8 +113,11 @@ export async function probeRelayVersion(relayUrl, { signal, fresh = false } = {}
   return raceProbeCaller(pending, signal);
 }
 
-// DNS cache — use Map to avoid prototype pollution via malformed hostnames
-const DNS_CACHE = new Map();
+// DNS cache — boundedMap (LRU + expiry sweep on write) avoids both
+// unbounded growth and prototype pollution via malformed hostnames.
+const DNS_CACHE = boundedMap(MEMORY_CONFIG.dnsCacheMaxSize, {
+  isExpired: (entry, now) => now >= entry.expiry,
+});
 const MITM_BYPASS_HOSTS = [
   "cloudcode-pa.googleapis.com",
   "daily-cloudcode-pa.googleapis.com",
@@ -591,5 +595,7 @@ async function patchedFetch(url, options = {}) {
 if (globalThis.fetch !== patchedFetch) {
   globalThis.fetch = patchedFetch;
 }
+
+export const __test__ = { DNS_CACHE, resolveRealIP };
 
 export default patchedFetch;
