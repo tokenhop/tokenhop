@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createIn, oauthScope } from "@/lib/oauth/scope";
 import { decodeXaiIdTokenEmail, extractEmailFromAccessToken } from "@/lib/oauth/providerHelpers";
+import { computeExpiresAt } from "open-sse/services/tokenLifetime.js";
 
 /**
  * POST /api/oauth/grok-cli/bulk-import
@@ -69,11 +70,13 @@ export async function POST(request) {
         email = decodeXaiIdTokenEmail(idToken) || extractEmailFromAccessToken(accessToken) || null;
       }
 
-      let expiresAt = raw.expires_at || raw.expiresAt || null;
-      const expiresIn = raw.expires_in || raw.expiresIn;
-      if (!expiresAt && typeof expiresIn === "number" && expiresIn > 0) {
-        expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
-      }
+      // YAN-3730: earliest of the caller's expiry and the access token's JWT exp, so an
+      // overstated expiry can't make the connection skip proactive refresh.
+      const expiresAt = computeExpiresAt({
+        expiresIn: raw.expires_in || raw.expiresIn,
+        expiresAt: raw.expires_at || raw.expiresAt,
+        accessToken,
+      });
 
       const psd = {
         authMethod: "device_code",
