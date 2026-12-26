@@ -17,8 +17,7 @@
       "!!**/package-lock.json",
       "!!tests/__baseline__/*.json",
       "!!**/__snapshots__",
-      "!!public/**/*.min.js",
-      "!cli/cli.js"
+      "!!public/**/*.min.js"
     ]
   },
   "formatter": {
