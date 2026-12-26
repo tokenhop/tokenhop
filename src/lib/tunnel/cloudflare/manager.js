@@ -6,10 +6,12 @@ import {
   setUnexpectedExitHandler,
 } from "./cloudflared.js";
 import { clearPid } from "./pid.js";
-import { waitForHealth, probeUrlAlive } from "./healthCheck.js";
-import { getTunnelRelay } from "./config.js";
+import { createHealthCheck } from "../shared/healthCheck.js";
+import { getTunnelRelay, HEALTH_CHECK } from "./config.js";
 import { buildPublicUrl } from "./relay.js";
 import { getSettings, updateSettings } from "@/lib/db/index.js";
+
+const { probeUrlAlive, waitForHealth } = createHealthCheck(HEALTH_CHECK);
 
 const svc = {
   cancelToken: { cancelled: false },

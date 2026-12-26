@@ -10,12 +10,15 @@ import {
   startDaemonWithPassword,
   provisionCert,
 } from "./tailscale.js";
-import { waitForHealth } from "./healthCheck.js";
+import { createHealthCheck } from "../shared/healthCheck.js";
+import { HEALTH_CHECK } from "./config.js";
 import { isCredentialEncryptionEstablished } from "@/lib/db/repos/settingsRepo.js";
 import { getSettings, updateSettings } from "@/lib/db/index.js";
 import { getCachedPassword, loadEncryptedPassword, initDbHooks } from "@/mitm/manager";
 
 initDbHooks(getSettings, updateSettings, isCredentialEncryptionEstablished);
+
+const { waitForHealth } = createHealthCheck(HEALTH_CHECK);
 
 const svc = {
   cancelToken: { cancelled: false },
