@@ -103,8 +103,13 @@ describe("provider logo resolution", () => {
     const { default: registry } = await import("../../open-sse/providers/registry/index.js");
     const shipped = new Set(readdirSync(new URL("../../public/providers", import.meta.url)));
     expect(getProviderIconSrc("meta-code")).toBe("/providers/meta-code.svg");
+    // YAN-3728: these three shipped another vendor's mark, so their files were
+    // deleted on purpose; their tiles render the monogram fallback instead.
+    // Add an id here only when it intentionally has no logo file.
+    const logoless = new Set(["assemblyai", "deepgram", "hyperbolic"]);
     for (const entry of registry.filter((provider) => provider.display)) {
-      expect(shipped.has(getProviderIconSrc(entry.id).split("/").pop()), entry.id).toBe(true);
+      const file = getProviderIconSrc(entry.id).split("/").pop();
+      expect(shipped.has(file), entry.id).toBe(!logoless.has(entry.id));
     }
   });
   it("ships a WebP for every PNG source without exposing the originals", () => {
