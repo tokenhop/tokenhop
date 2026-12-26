@@ -77,11 +77,19 @@ function removePidFileIfOwner(pid) {
   }
 }
 
+function formatLinuxCmdline(raw) {
+  const parts = String(raw)
+    .split("\0")
+    .filter((part) => part.length > 0)
+    .map((part) => (/\s/.test(part) ? `"${part}"` : part));
+  return parts.join(" ").trim() || null;
+}
+
 function getCommandLine(pid) {
   if (!isPid(pid)) return null;
   try {
     if (process.platform === "linux") {
-      return fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").join(" ").trim() || null;
+      return formatLinuxCmdline(fs.readFileSync(`/proc/${pid}/cmdline`, "utf8"));
     }
     const out =
       process.platform === "win32"
@@ -122,21 +130,97 @@ function isLauncherCommandLine(cmd) {
 const NODE_OR_BUN_BIN = "(?:node|bun)(?:\\.exe)?";
 const CLOUDFLARED_BIN = "cloudflared(?:\\.exe)?";
 const TAILSCALE_BIN = "tailscaled?(?:\\.exe)?";
-const MITM_SCRIPT = /(?:^|[\s"'\\/])mitm[\\/]server\.js["']*(?:\s|$)/i;
-const NODE_OR_BUN_TOKEN = /(?:^|[\s"'\\/])(?:node|bun)(?:\.exe)?["']*(?:\s|$)/i;
 
-// Matches an executable at the start of a command line (bare name or full path,
-// unquoted or double-quoted). Spaces inside an unquoted absolute path are only
-// allowed when not followed by another flag or path argument.
-function hasLeadingBinary(cmd, binPattern) {
-  if (!cmd) return false;
+const NODE_VALUE_FLAGS = new Set([
+  "-r",
+  "--require",
+  "--import",
+  "--loader",
+  "--experimental-loader",
+  "-C",
+  "--conditions",
+  "--env-file",
+  "--env-file-if-exists",
+  "--diagnostic-dir",
+  "--redirect-warnings",
+  "--title",
+  "--max-http-header-size",
+  "--heapsnapshot-signal",
+  "--openssl-config",
+  "--cpu-prof-dir",
+  "--heap-prof-dir",
+  "--input-type",
+]);
+
+const NODE_EVAL_FLAGS = new Set(["-e", "--eval", "-p", "--print"]);
+
+function matchesBinaryName(exePath, binPattern) {
+  if (!exePath) return false;
+  const base = exePath.slice(Math.max(exePath.lastIndexOf("/"), exePath.lastIndexOf("\\")) + 1);
+  return new RegExp(`^${binPattern}$`, "i").test(base);
+}
+
+// Extract the leading executable and remaining argument string from a command line.
+// Identifies argv[0] separately from arguments so relative args like
+// `/usr/bin/vim bin/cloudflared` are never consumed as part of the executable path,
+// while still supporting quoted paths and unquoted paths with spaces in standard
+// user/Windows locations or DATA_DIR.
+function matchLeadingBinary(cmd, binPattern) {
+  if (!cmd) return null;
   const trimmed = String(cmd).trim();
-  if (!trimmed) return false;
-  const re = new RegExp(
-    `^(?:"(?:[^"]*[\\\\/])?${binPattern}"|(?:(?:[A-Za-z]:[\\\\/]|\\/)(?:[^"\\s]|\\s(?![\\\\/-]|\\.\\.?[\\\\/]))*[\\\\/]|(?:[^\\s"]*[\\\\/]))?${binPattern})(?:\\s|$)`,
-    "i",
+  if (!trimmed) return null;
+
+  const quote = trimmed[0];
+  if (quote === '"' || quote === "'") {
+    const end = trimmed.indexOf(quote, 1);
+    if (end === -1) return null;
+    const exe = trimmed.slice(1, end);
+    const after = trimmed.slice(end + 1);
+    if (after && !/^\s/.test(after)) return null;
+    return matchesBinaryName(exe, binPattern) ? { exe, rest: after.trim() } : null;
+  }
+
+  const firstSpace = trimmed.search(/\s/);
+  const firstToken = firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace);
+  if (matchesBinaryName(firstToken, binPattern)) {
+    return { exe: firstToken, rest: firstSpace === -1 ? "" : trimmed.slice(firstSpace).trim() };
+  }
+
+  const dataDir = getDataDir();
+  if (dataDir && /\s/.test(dataDir)) {
+    const prefix = dataDir.endsWith(path.sep) ? dataDir : `${dataDir}${path.sep}`;
+    if (trimmed.startsWith(prefix)) {
+      const tail = trimmed.slice(prefix.length);
+      const tailSpace = tail.search(/\s/);
+      const relExe = tailSpace === -1 ? tail : tail.slice(0, tailSpace);
+      const fullExe = `${prefix}${relExe}`;
+      if (matchesBinaryName(fullExe, binPattern)) {
+        return { exe: fullExe, rest: tailSpace === -1 ? "" : tail.slice(tailSpace).trim() };
+      }
+    }
+  }
+
+  const winMatch = trimmed.match(
+    new RegExp(
+      `^([A-Za-z]:[\\\\/](?:(?!\\.exe(?:\\s|$))[^\\r\\n"])*?[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
+      "i",
+    ),
   );
-  return re.test(trimmed);
+  if (winMatch && /\.exe$/i.test(winMatch[1])) {
+    return { exe: winMatch[1], rest: (winMatch[2] || "").trim() };
+  }
+
+  const unixHomeMatch = trimmed.match(
+    new RegExp(
+      `^(\\/(?:Users|home)\\/[^/\\r\\n"]+\\/[^\\s"]*[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
+      "i",
+    ),
+  );
+  if (unixHomeMatch) {
+    return { exe: unixHomeMatch[1], rest: (unixHomeMatch[2] || "").trim() };
+  }
+
+  return null;
 }
 
 // Strips a leading `sudo` and its flag arguments (e.g. `-S -E`) so callers can
@@ -144,30 +228,145 @@ function hasLeadingBinary(cmd, binPattern) {
 function stripLeadingSudo(cmd) {
   if (!cmd) return "";
   const trimmed = String(cmd).trim();
-  const m = trimmed.match(/^(?:"(?:[^"]*[\\/])?sudo"|(?:[^\s"]*[\\/])?sudo)\s+(.*)$/i);
-  if (!m) return trimmed;
-  return m[1].replace(/^(?:-[A-Za-z-]+\s+)+/, "");
+  const sudoMatch = matchLeadingBinary(trimmed, "sudo");
+  if (!sudoMatch?.rest) return trimmed;
+  return sudoMatch.rest.replace(/^(?:-[A-Za-z-]+\s+)+/, "");
 }
 
-function isMitmCommandLine(cmd) {
-  if (!cmd || !MITM_SCRIPT.test(cmd)) return false;
+function tokenizeArgs(str) {
+  const tokens = [];
+  let i = 0;
+  const s = String(str || "");
+  while (i < s.length) {
+    while (i < s.length && /\s/.test(s[i])) i++;
+    if (i >= s.length) break;
+    const quote = s[i];
+    if (quote === '"' || quote === "'") {
+      const end = s.indexOf(quote, i + 1);
+      if (end === -1) {
+        tokens.push(s.slice(i + 1));
+        break;
+      }
+      tokens.push(s.slice(i + 1, end));
+      i = end + 1;
+    } else {
+      let end = i;
+      while (end < s.length && !/\s/.test(s[end])) end++;
+      tokens.push(s.slice(i, end));
+      i = end;
+    }
+  }
+  return tokens;
+}
+
+// Extract the script path that Node/Bun executes from its argument string,
+// ignoring flags like `--max-old-space-size=4096` or `-r preload.js`.
+function extractNodeScriptArg(rest) {
+  const tokens = tokenizeArgs(rest);
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok === "--") return tokens[i + 1] || null;
+    if (NODE_EVAL_FLAGS.has(tok)) return null;
+    if (NODE_VALUE_FLAGS.has(tok)) {
+      i++;
+      continue;
+    }
+    if (tok.startsWith("-")) continue;
+    if (
+      !/\.[cm]?js$/i.test(tok) &&
+      (/^[A-Za-z]:[\\/]/.test(tok) || /^\/(?:Users|home)\//.test(tok))
+    ) {
+      let combined = tok;
+      for (let j = i + 1; j < tokens.length; j++) {
+        if (tokens[j].startsWith("-")) break;
+        combined = `${combined} ${tokens[j]}`;
+        if (/\.[cm]?js$/i.test(tokens[j])) return combined;
+      }
+    }
+    return tok;
+  }
+  return null;
+}
+
+function normalizeScriptPath(p) {
+  const trimmed = String(p || "").trim();
+  if (!trimmed) return "";
+  const normalized = trimmed.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/\/$/, "");
+  return /^[a-z]:\//i.test(normalized) ? normalized.toLowerCase() : normalized;
+}
+
+function isMitmScriptPath(scriptPath, configuredPath = process.env.MITM_SERVER_PATH) {
+  if (!scriptPath) return false;
+  if (/(?:^|[\\/])mitm[\\/]server\.js$/i.test(scriptPath)) return true;
+  if (configuredPath && String(configuredPath).trim()) {
+    const normScript = normalizeScriptPath(scriptPath);
+    const normConfigured = normalizeScriptPath(configuredPath);
+    if (normScript === normConfigured) return true;
+    if (
+      !/^[a-z]:/i.test(scriptPath) &&
+      !/^[a-z]:/i.test(configuredPath) &&
+      path.resolve(scriptPath) === path.resolve(configuredPath)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractSudoShellNodeScript(shellRest) {
+  const tokens = tokenizeArgs(shellRest);
+  if (tokens[0] !== "-c" || tokens.length < 2) return null;
+  const inlineStr = tokens.length === 2 ? tokens[1] : shellRest.replace(/^\s*-c\s+/, "");
+  let rest = inlineStr.trim();
+  while (/^[A-Za-z_][A-Za-z0-9_]*=/.test(rest)) {
+    let i = rest.indexOf("=") + 1;
+    while (i < rest.length && !/\s/.test(rest[i])) {
+      if (rest[i] === "'" || rest[i] === '"') {
+        const q = rest[i];
+        const end = rest.indexOf(q, i + 1);
+        if (end === -1) return null;
+        i = end + 1;
+      } else if (rest[i] === "\\" && i + 1 < rest.length) {
+        i += 2;
+      } else {
+        i++;
+      }
+    }
+    rest = rest.slice(i).trim();
+  }
+  const nodeMatch = matchLeadingBinary(rest, NODE_OR_BUN_BIN);
+  if (!nodeMatch) return null;
+  return extractNodeScriptArg(nodeMatch.rest);
+}
+
+function isMitmCommandLine(cmd, opts = {}) {
+  if (!cmd) return false;
+  const configuredPath = opts.configuredPath ?? process.env.MITM_SERVER_PATH;
   const trimmed = String(cmd).trim();
   const unwrapped = stripLeadingSudo(trimmed);
-  if (hasLeadingBinary(unwrapped, NODE_OR_BUN_BIN)) return true;
-  // Legacy sudo spawn runs `sudo -S -E sh -c "... '/path/to/node' '/path/to/mitm/server.js'"`.
-  return (
-    unwrapped !== trimmed &&
-    hasLeadingBinary(unwrapped, "(?:sh|bash)") &&
-    NODE_OR_BUN_TOKEN.test(unwrapped)
-  );
+
+  const directNode = matchLeadingBinary(unwrapped, NODE_OR_BUN_BIN);
+  if (directNode) {
+    return isMitmScriptPath(extractNodeScriptArg(directNode.rest), configuredPath);
+  }
+
+  // Legacy sudo spawn runs `sudo -S -E sh -c "HOME='...' ... '/path/to/node' '/path/to/mitm/server.js'"`.
+  if (unwrapped !== trimmed) {
+    const shellMatch = matchLeadingBinary(unwrapped, "(?:sh|bash)");
+    if (shellMatch) {
+      return isMitmScriptPath(extractSudoShellNodeScript(shellMatch.rest), configuredPath);
+    }
+  }
+
+  return false;
 }
 
 function isCloudflaredCommandLine(cmd) {
-  return hasLeadingBinary(cmd, CLOUDFLARED_BIN);
+  return Boolean(matchLeadingBinary(cmd, CLOUDFLARED_BIN));
 }
 
 function isTailscaleCommandLine(cmd) {
-  return hasLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN);
+  return Boolean(matchLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN));
 }
 
 function getParentPid(pid) {
@@ -295,13 +494,27 @@ function killPid(pid, { graceful = true } = {}) {
 }
 
 // Kill a privileged process (MITM server): graceful SIGTERM first so it can
-// clean up host entries before dying, then escalate to SIGKILL.
+// clean up host entries before dying, then re-verify ownership before escalating
+// to SIGKILL. Returns true when the target process exited (or its PID was reused
+// by a non-matching process), false if it stayed alive or could not be verified.
 function killPrivilegedPid(pid, deps = {}) {
-  if (!isPid(pid) || pid === (deps.selfPid ?? process.pid)) return;
+  if (!isPid(pid) || pid === (deps.selfPid ?? process.pid)) return false;
   const platform = deps.platform ?? process.platform;
   const execFile = deps.execFileSync ?? execFileSync;
   const killProcess = deps.processKill ?? ((p, sig) => process.kill(p, sig));
-  const wait = deps.waitForExit ?? waitForExit;
+  const checkAlive = deps.isAlive ?? isAlive;
+  const readCmd = deps.getCommandLine ?? getCommandLine;
+  const matchCommandLine = deps.matchCommandLine;
+  const wait = deps.waitForExit ?? ((p, ms) => waitForExit(p, ms, { checkAlive }));
+
+  // Re-verify before force escalation so a PID reused during the grace period
+  // is never sent SIGKILL.
+  const verifyBeforeEscalation = () => {
+    if (typeof matchCommandLine !== "function") return "match";
+    const cmd = readCmd(pid);
+    if (!cmd) return checkAlive(pid) ? "unverified" : "mismatch";
+    return matchCommandLine(cmd) ? "match" : "mismatch";
+  };
 
   if (platform === "win32") {
     try {
@@ -313,35 +526,33 @@ function killPrivilegedPid(pid, deps = {}) {
     } catch {
       /* best effort */
     }
-    if (!wait(pid, 1500)) {
-      try {
-        execFile("taskkill", ["/F", "/T", "/PID", String(pid)], {
-          stdio: "ignore",
-          windowsHide: true,
-          timeout: 3000,
-        });
-      } catch {
-        /* best effort */
-      }
+    if (wait(pid, 1500)) return true;
+
+    const firstCheck = verifyBeforeEscalation();
+    if (firstCheck !== "match") return firstCheck === "mismatch";
+    try {
+      execFile("taskkill", ["/F", "/T", "/PID", String(pid)], {
+        stdio: "ignore",
+        windowsHide: true,
+        timeout: 3000,
+      });
+    } catch {
+      /* best effort */
     }
-    if (!wait(pid, 500)) {
-      try {
-        execFile(
-          "powershell",
-          [
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            `Stop-Process -Id ${pid} -Force`,
-          ],
-          { stdio: "ignore", windowsHide: true, timeout: 3000 },
-        );
-      } catch {
-        /* best effort */
-      }
+    if (wait(pid, 500)) return true;
+
+    const secondCheck = verifyBeforeEscalation();
+    if (secondCheck !== "match") return secondCheck === "mismatch";
+    try {
+      execFile(
+        "powershell",
+        ["-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Stop-Process -Id ${pid} -Force`],
+        { stdio: "ignore", windowsHide: true, timeout: 3000 },
+      );
+    } catch {
+      /* best effort */
     }
-    return;
+    return wait(pid, 500);
   }
 
   try {
@@ -353,22 +564,26 @@ function killPrivilegedPid(pid, deps = {}) {
       /* already dead or not ours */
     }
   }
-  if (!wait(pid, 1500)) {
+  if (wait(pid, 1500)) return true;
+
+  const check = verifyBeforeEscalation();
+  if (check !== "match") return check === "mismatch";
+  try {
+    execFile("sudo", ["-n", "kill", "-9", String(pid)], { stdio: "ignore", timeout: 2000 });
+  } catch {
     try {
-      execFile("sudo", ["-n", "kill", "-9", String(pid)], { stdio: "ignore", timeout: 2000 });
+      killProcess(pid, "SIGKILL");
     } catch {
-      try {
-        killProcess(pid, "SIGKILL");
-      } catch {
-        /* already dead or not ours */
-      }
+      /* already dead or not ours */
     }
   }
+  return wait(pid, 500);
 }
 
 // Kill the PID recorded in a plain-text PID file only when it is still alive
-// and its command line matches the expected process; always remove the file
-// afterward so stale or reused PIDs are never left behind or signalled.
+// and its command line matches the expected process. Deletes stale/corrupt/dead
+// files, but retains the file when a live process's command line cannot be read
+// or a kill attempt did not stop the verified process.
 function killPidFileIfMatches(pidFile, matchCommandLine, opts = {}) {
   if (!pidFile || typeof matchCommandLine !== "function") return false;
   const checkAlive = opts.isAlive ?? isAlive;
@@ -380,24 +595,40 @@ function killPidFileIfMatches(pidFile, matchCommandLine, opts = {}) {
     if (!fs.existsSync(pidFile)) return false;
     const pid = readPlainPidFile(pidFile);
     let killed = false;
+    let shouldUnlink = true;
+
     if (isPid(pid) && pid !== selfPid && checkAlive(pid)) {
       const cmd = readCmd(pid);
-      if (cmd && matchCommandLine(cmd)) {
+      if (!cmd) {
+        shouldUnlink = !checkAlive(pid);
+      } else if (matchCommandLine(cmd)) {
         try {
-          kill(pid);
-          killed = true;
+          const result = kill(pid, {
+            matchCommandLine,
+            getCommandLine: readCmd,
+            isAlive: checkAlive,
+            selfPid,
+          });
+          if (result === false) {
+            shouldUnlink = false;
+          } else {
+            killed = true;
+          }
         } catch {
-          /* best effort */
+          shouldUnlink = !checkAlive(pid);
         }
       }
     }
-    try {
-      const current = readPlainPidFile(pidFile);
-      if (current === null || current === pid) {
-        fs.unlinkSync(pidFile);
+
+    if (shouldUnlink) {
+      try {
+        const current = readPlainPidFile(pidFile);
+        if (current === pid) {
+          fs.unlinkSync(pidFile);
+        }
+      } catch {
+        /* best effort */
       }
-    } catch {
-      /* best effort */
     }
     return killed;
   } catch {

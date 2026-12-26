@@ -134,20 +134,39 @@ describe("MITM and tunnel command-line matchers", () => {
       "/opt/homebrew/bin/bun /Users/u/.tokenhop/runtime/mitm/server.js",
       '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js"',
       "C:\\Program Files\\nodejs\\node.exe C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js",
+      "C:\\Program Files\\nodejs\\node.exe C:\\Users\\Jane Doe\\.tokenhop\\runtime\\mitm\\server.js",
       "sudo -S -E /usr/bin/node /home/u/.tokenhop/runtime/mitm/server.js",
       "/usr/bin/sudo -S -E /opt/homebrew/bin/node /Users/u/.tokenhop/runtime/mitm/server.js",
       "sudo -S -E sh -c HOME='/Users/u' ROUTER_API_KEY='k' MITM_ROUTER_BASE='http://localhost:20128' NODE_ENV=production '/usr/local/bin/node' '/Users/u/.tokenhop/runtime/mitm/server.js'",
+      "sudo -S -E sh -c \"HOME='/Users/O'\\''Brien' NODE_ENV=production '/usr/local/bin/node' '/Users/u/.tokenhop/runtime/mitm/server.js'\"",
     ]) {
       expect(pc.isMitmCommandLine(cmd), cmd).toBe(true);
     }
 
+    expect(
+      pc.isMitmCommandLine("/usr/bin/node /opt/proxy/server.js", {
+        configuredPath: "/opt/proxy/server.js",
+      }),
+    ).toBe(true);
+    expect(
+      pc.isMitmCommandLine("/usr/bin/node /opt/worker.js /opt/proxy/server.js", {
+        configuredPath: "/opt/proxy/server.js",
+      }),
+    ).toBe(false);
+
     for (const cmd of [
       "vim /home/u/.tokenhop/runtime/mitm/server.js",
       "/usr/bin/vim /home/u/.tokenhop/runtime/mitm/server.js",
+      "/usr/bin/vim src/mitm/server.js",
+      "/usr/bin/vim bin/node src/mitm/server.js",
       "bash -lc 'cat /home/u/.tokenhop/runtime/mitm/server.js'",
       "sh -c 'node /home/u/.tokenhop/runtime/mitm/server.js'",
       "sudo cat /home/u/.tokenhop/runtime/mitm/server.js",
       "sudo -S -E sh -c 'cat /home/u/.tokenhop/runtime/mitm/server.js'",
+      "sudo -S -E sh -c \"HOME='/Users/u' '/usr/local/bin/node' '/opt/worker.js' '/Users/u/.tokenhop/runtime/mitm/server.js'\"",
+      "node /opt/worker.js /app/src/mitm/server.js",
+      "node -e \"console.log('/app/src/mitm/server.js')\"",
+      "node -r /app/src/mitm/server.js /opt/worker.js",
       "node /home/u/other-app/server.js",
       "node /home/u/mymitm/server.js",
       "node /home/u/mitm/server.js.bak",
@@ -176,6 +195,9 @@ describe("MITM and tunnel command-line matchers", () => {
     for (const cmd of [
       "vim /home/u/.tokenhop/tunnel/cloudflared.pid",
       "/usr/bin/vim /home/u/.tokenhop/bin/cloudflared",
+      "/usr/bin/vim bin/cloudflared",
+      "/Users/Jane Doe/vim bin/cloudflared",
+      "C:\\tools\\vim.exe bin\\cloudflared.exe",
       "/usr/bin/cat ./bin/cloudflared",
       "bash -lc 'pkill cloudflared'",
       "node /home/u/tokenhop/node_modules/vitest/vitest.mjs run tests/unit/tunnel-pid-ownership.test.js",
@@ -205,6 +227,8 @@ describe("MITM and tunnel command-line matchers", () => {
     for (const cmd of [
       "vim /home/u/.tokenhop/tunnel/tailscale.pid",
       "/usr/bin/vim /usr/local/bin/tailscaled",
+      "/usr/bin/vim bin/tailscaled",
+      "/usr/bin/vim bin/sudo tailscaled",
       "sudo cat /home/u/.tokenhop/tunnel/tailscale.pid",
       "bash -lc 'tailscale status'",
       "node /home/u/tailscale/index.js",
@@ -244,7 +268,7 @@ describe("killPidFileIfMatches", () => {
 
     expect(killed).toBe(true);
     expect(kill).toHaveBeenCalledTimes(1);
-    expect(kill).toHaveBeenCalledWith(424242);
+    expect(kill).toHaveBeenCalledWith(424242, expect.any(Object));
     expect(fs.existsSync(pidFile)).toBe(false);
   });
 
@@ -284,7 +308,7 @@ describe("killPidFileIfMatches", () => {
     expect(fs.existsSync(pidFile)).toBe(false);
   });
 
-  it("does not kill and deletes the stale PID file when command line cannot be read", () => {
+  it("does not kill and retains the PID file when command line cannot be read for a live process", () => {
     const pidFile = path.join(tmpDir, ".mitm.pid");
     fs.writeFileSync(pidFile, "424242");
     const kill = vi.fn();
@@ -298,7 +322,42 @@ describe("killPidFileIfMatches", () => {
 
     expect(killed).toBe(false);
     expect(kill).not.toHaveBeenCalled();
+    expect(fs.existsSync(pidFile)).toBe(true);
+  });
+
+  it("deletes the PID file if the process dies before command line lookup returns", () => {
+    const pidFile = path.join(tmpDir, ".mitm.pid");
+    fs.writeFileSync(pidFile, "424242");
+    let checks = 0;
+    const kill = vi.fn();
+
+    const killed = pc.killPidFileIfMatches(pidFile, pc.isMitmCommandLine, {
+      isAlive: () => ++checks === 1,
+      getCommandLine: () => null,
+      kill,
+      selfPid: 999999,
+    });
+
+    expect(killed).toBe(false);
+    expect(kill).not.toHaveBeenCalled();
     expect(fs.existsSync(pidFile)).toBe(false);
+  });
+
+  it("retains the PID file when a verified kill returns false (process still alive)", () => {
+    const pidFile = path.join(tmpDir, ".mitm.pid");
+    fs.writeFileSync(pidFile, "424242");
+    const kill = vi.fn(() => false);
+
+    const killed = pc.killPidFileIfMatches(pidFile, pc.isMitmCommandLine, {
+      isAlive: () => true,
+      getCommandLine: () => "node /home/u/.tokenhop/runtime/mitm/server.js",
+      kill,
+      selfPid: 999999,
+    });
+
+    expect(killed).toBe(false);
+    expect(kill).toHaveBeenCalledTimes(1);
+    expect(fs.existsSync(pidFile)).toBe(true);
   });
 
   it("never kills selfPid and removes the stale PID file", () => {
@@ -349,7 +408,7 @@ describe("killPidFileIfMatches", () => {
     expect(kill).not.toHaveBeenCalled();
   });
 
-  it("still deletes the PID file if the kill callback throws", () => {
+  it("retains the PID file if the kill callback throws while the process is still alive", () => {
     const pidFile = path.join(tmpDir, "cloudflared.pid");
     fs.writeFileSync(pidFile, "424242");
 
@@ -363,7 +422,7 @@ describe("killPidFileIfMatches", () => {
     });
 
     expect(killed).toBe(false);
-    expect(fs.existsSync(pidFile)).toBe(false);
+    expect(fs.existsSync(pidFile)).toBe(true);
   });
 
   it("does not remove the PID file if a successor process replaced it during kill", () => {
@@ -415,7 +474,7 @@ describe("killPrivilegedPid", () => {
     const processKill = vi.fn();
     const waitForExit = vi.fn(() => true);
 
-    pc.killPrivilegedPid(424242, {
+    const exited = pc.killPrivilegedPid(424242, {
       platform: "linux",
       execFileSync,
       processKill,
@@ -423,6 +482,7 @@ describe("killPrivilegedPid", () => {
       selfPid: 999999,
     });
 
+    expect(exited).toBe(true);
     expect(execFileSync).toHaveBeenCalledTimes(1);
     expect(execFileSync).toHaveBeenCalledWith(
       "sudo",
@@ -437,16 +497,19 @@ describe("killPrivilegedPid", () => {
       throw new Error("sudo password required");
     });
     const processKill = vi.fn();
-    const waitForExit = vi.fn(() => false);
+    const waitForExit = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
 
-    pc.killPrivilegedPid(424242, {
+    const exited = pc.killPrivilegedPid(424242, {
       platform: "darwin",
       execFileSync,
       processKill,
       waitForExit,
+      matchCommandLine: pc.isMitmCommandLine,
+      getCommandLine: () => "node /home/u/.tokenhop/runtime/mitm/server.js",
       selfPid: 999999,
     });
 
+    expect(exited).toBe(true);
     expect(execFileSync).toHaveBeenNthCalledWith(
       1,
       "sudo",
@@ -463,18 +526,73 @@ describe("killPrivilegedPid", () => {
     expect(processKill).toHaveBeenNthCalledWith(2, 424242, "SIGKILL");
   });
 
-  it("escalates taskkill -> force taskkill -> PowerShell Stop-Process on Windows", () => {
+  it("skips SIGKILL escalation when the PID is reused by another process during the grace wait", () => {
     const execFileSync = vi.fn();
+    const processKill = vi.fn();
     const waitForExit = vi.fn(() => false);
 
-    pc.killPrivilegedPid(424242, {
+    const exited = pc.killPrivilegedPid(424242, {
+      platform: "linux",
+      execFileSync,
+      processKill,
+      waitForExit,
+      matchCommandLine: pc.isMitmCommandLine,
+      getCommandLine: () => "/usr/sbin/sshd -D",
+      selfPid: 999999,
+    });
+
+    expect(exited).toBe(true);
+    expect(execFileSync).toHaveBeenCalledTimes(1);
+    expect(execFileSync).toHaveBeenCalledWith(
+      "sudo",
+      ["-n", "kill", "-TERM", "424242"],
+      expect.any(Object),
+    );
+    expect(processKill).not.toHaveBeenCalled();
+  });
+
+  it("returns false when the process stays alive after all escalation attempts", () => {
+    const execFileSync = vi.fn(() => {
+      throw new Error("sudo password required");
+    });
+    const processKill = vi.fn(() => {
+      throw new Error("EPERM");
+    });
+    const waitForExit = vi.fn(() => false);
+
+    const exited = pc.killPrivilegedPid(424242, {
+      platform: "linux",
+      execFileSync,
+      processKill,
+      waitForExit,
+      matchCommandLine: pc.isMitmCommandLine,
+      getCommandLine: () => "sudo -S -E /usr/bin/node /home/u/.tokenhop/runtime/mitm/server.js",
+      selfPid: 999999,
+    });
+
+    expect(exited).toBe(false);
+  });
+
+  it("escalates taskkill -> force taskkill -> PowerShell Stop-Process on Windows", () => {
+    const execFileSync = vi.fn();
+    const waitForExit = vi
+      .fn()
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+
+    const exited = pc.killPrivilegedPid(424242, {
       platform: "win32",
       execFileSync,
       processKill: vi.fn(),
       waitForExit,
+      matchCommandLine: pc.isMitmCommandLine,
+      getCommandLine: () =>
+        '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js"',
       selfPid: 999999,
     });
 
+    expect(exited).toBe(true);
     expect(execFileSync).toHaveBeenNthCalledWith(
       1,
       "taskkill",
@@ -500,13 +618,15 @@ describe("killPrivilegedPid", () => {
     const processKill = vi.fn();
 
     for (const bad of [0, -1, Number.NaN, 55555]) {
-      pc.killPrivilegedPid(bad, {
-        platform: "linux",
-        execFileSync,
-        processKill,
-        waitForExit: () => true,
-        selfPid: 55555,
-      });
+      expect(
+        pc.killPrivilegedPid(bad, {
+          platform: "linux",
+          execFileSync,
+          processKill,
+          waitForExit: () => true,
+          selfPid: 55555,
+        }),
+      ).toBe(false);
     }
 
     expect(execFileSync).not.toHaveBeenCalled();
