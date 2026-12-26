@@ -211,6 +211,12 @@ describe("parseAccountsInput", () => {
     expect(parseAccountsInput(text)).toEqual(expected);
   });
 
+  it("leaves brace sequences inside strings alone when splitting objects", () => {
+    const tricky = { accessToken: "a", displayName: 'a}{b } , { \\"}{' };
+    const text = `${JSON.stringify(tricky)}\n${JSON.stringify(b)}`;
+    expect(parseAccountsInput(text)).toEqual([tricky, b]);
+  });
+
   it("rejects malformed and non-object input", () => {
     expect(() => parseAccountsInput("{oops")).toThrow(SyntaxError);
     expect(() => parseAccountsInput("42")).toThrow("Input must be a JSON object");

@@ -15,7 +15,10 @@ export function parseAccountsInput(rawText) {
     try {
       let fixed = trimmed;
       if (!fixed.startsWith("[")) {
-        fixed = fixed.replace(/\}\s*,\s*\{/g, "},{").replace(/\}\s*\{/g, "},{");
+        // Match whole strings first so a "}{" inside a value is left alone.
+        fixed = fixed.replace(/"(?:\\.|[^"\\])*"|\}\s*,?\s*\{/g, (match) =>
+          match.startsWith('"') ? match : "},{",
+        );
         if (fixed.endsWith(",")) fixed = fixed.slice(0, -1);
         fixed = `[${fixed}]`;
       }
