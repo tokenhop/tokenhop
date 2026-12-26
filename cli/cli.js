@@ -36,9 +36,14 @@ const {
   getCommandLine,
   getParentPid,
   isLauncherCommandLine,
+  isMitmCommandLine,
+  isCloudflaredCommandLine,
+  isTailscaleCommandLine,
   findListeningPids,
   isAlive,
   killPid,
+  killPrivilegedPid,
+  killPidFileIfMatches,
 } = require("./src/cli/utils/processControl");
 const { ensureTrayRuntime } = require("./hooks/trayRuntime");
 const { requireShared } = require("./src/cli/utils/requireShared");
@@ -180,28 +185,16 @@ function getAppDataDir() {
   return getDataDir();
 }
 
-// Kill PID from file (best-effort, removes file after)
-function killByPidFile(pidFile) {
-  try {
-    if (!fs.existsSync(pidFile)) return;
-    const pid = parseInt(fs.readFileSync(pidFile, "utf8").trim(), 10);
-    if (!pid) return;
-    try {
-      if (process.platform === "win32") {
-        execSync(`taskkill /F /T /PID ${pid}`, { stdio: "ignore", windowsHide: true, timeout: 3000 });
-      } else {
-        process.kill(pid, "SIGKILL");
-      }
-    } catch { }
-    try { fs.unlinkSync(pidFile); } catch { }
-  } catch { }
+// Kill PID from file only if it still belongs to the expected process (removes stale file otherwise)
+function killByPidFile(pidFile, matchCommandLine) {
+  killPidFileIfMatches(pidFile, matchCommandLine);
 }
 
 // Kill tunnel processes (cloudflared/tailscale) by their PID files
 function killTunnelByPidFile() {
   const tunnelDir = path.join(getAppDataDir(), "tunnel");
-  killByPidFile(path.join(tunnelDir, "cloudflared.pid"));
-  killByPidFile(path.join(tunnelDir, "tailscale.pid"));
+  killByPidFile(path.join(tunnelDir, "cloudflared.pid"), isCloudflaredCommandLine);
+  killByPidFile(path.join(tunnelDir, "tailscale.pid"), isTailscaleCommandLine);
 }
 
 // Kill cloudflared whose --url targets this app's port (covers stale PID file case)
@@ -269,51 +262,12 @@ function killAllAppProcesses(appPort) {
   return new Promise((resolve) => setTimeout(resolve, killed ? 500 : 0));
 }
 
-// Sleep helper using SharedArrayBuffer wait (sync, no busy-loop)
-function sleepSync(ms) {
-  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* ignore */ }
-}
-
-// Wait until process dies or timeout reached
-function waitForExit(pid, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try { process.kill(pid, 0); } catch { return true; }
-    sleepSync(100);
-  }
-  return false;
-}
-
-// Kill MIT server by PID file (runs privileged, needs special handling)
-// Sends SIGTERM first so MIT can clean up host entries before dying.
+// Kill MITM server by PID file (runs privileged, needs special handling)
+// Verifies the PID still belongs to tokenhop's MITM server before signalling; deletes stale file otherwise.
 function killProxyByPidFile() {
-  try {
-    const pidFile = path.join(getAppDataDir(), "mitm", ".mitm.pid");
-    if (!fs.existsSync(pidFile)) return;
-    const pid = parseInt(fs.readFileSync(pidFile, "utf8").trim(), 10);
-    if (!pid) return;
-
-    if (process.platform === "win32") {
-      // Graceful first (lets server cleanup hosts), then force
-      try { execSync(`taskkill /T /PID ${pid}`, { stdio: "ignore", windowsHide: true, timeout: 2000 }); } catch { }
-      if (!waitForExit(pid, 1500)) {
-        try { execSync(`taskkill /F /T /PID ${pid}`, { stdio: "ignore", windowsHide: true, timeout: 3000 }); } catch { }
-      }
-      // Last-resort: PowerShell Stop-Process (sometimes succeeds where taskkill fails on admin processes)
-      if (!waitForExit(pid, 500)) {
-        try { execSync(`powershell -NonInteractive -WindowStyle Hidden -Command "Stop-Process -Id ${pid} -Force"`, { stdio: "ignore", windowsHide: true, timeout: 3000 }); } catch { }
-      }
-    } else {
-      // SIGTERM via cached sudo token first
-      try { execSync(`sudo -n kill -TERM ${pid} 2>/dev/null`, { stdio: "ignore", timeout: 2000 }); }
-      catch { try { process.kill(pid, "SIGTERM"); } catch { } }
-      if (!waitForExit(pid, 1500)) {
-        try { execSync(`sudo -n kill -9 ${pid} 2>/dev/null`, { stdio: "ignore", timeout: 2000 }); }
-        catch { try { process.kill(pid, "SIGKILL"); } catch { } }
-      }
-    }
-    try { fs.unlinkSync(pidFile); } catch { }
-  } catch { }
+  killPidFileIfMatches(path.join(getAppDataDir(), "mitm", ".mitm.pid"), isMitmCommandLine, {
+    kill: killPrivilegedPid,
+  });
 }
 
 // Kill whatever LISTENS on exactly this port (never clients connected to it).

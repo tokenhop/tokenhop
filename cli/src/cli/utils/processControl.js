@@ -119,6 +119,57 @@ function isLauncherCommandLine(cmd) {
   return runsNode && LAUNCHER_SCRIPT.test(cmd);
 }
 
+const NODE_OR_BUN_BIN = "(?:node|bun)(?:\\.exe)?";
+const CLOUDFLARED_BIN = "cloudflared(?:\\.exe)?";
+const TAILSCALE_BIN = "tailscaled?(?:\\.exe)?";
+const MITM_SCRIPT = /(?:^|[\s"'\\/])mitm[\\/]server\.js["']*(?:\s|$)/i;
+const NODE_OR_BUN_TOKEN = /(?:^|[\s"'\\/])(?:node|bun)(?:\.exe)?["']*(?:\s|$)/i;
+
+// Matches an executable at the start of a command line (bare name or full path,
+// unquoted or double-quoted). Spaces inside an unquoted absolute path are only
+// allowed when not followed by another flag or path argument.
+function hasLeadingBinary(cmd, binPattern) {
+  if (!cmd) return false;
+  const trimmed = String(cmd).trim();
+  if (!trimmed) return false;
+  const re = new RegExp(
+    `^(?:"(?:[^"]*[\\\\/])?${binPattern}"|(?:(?:[A-Za-z]:[\\\\/]|\\/)(?:[^"\\s]|\\s(?![\\\\/-]|\\.\\.?[\\\\/]))*[\\\\/]|(?:[^\\s"]*[\\\\/]))?${binPattern})(?:\\s|$)`,
+    "i",
+  );
+  return re.test(trimmed);
+}
+
+// Strips a leading `sudo` and its flag arguments (e.g. `-S -E`) so callers can
+// inspect the wrapped executable.
+function stripLeadingSudo(cmd) {
+  if (!cmd) return "";
+  const trimmed = String(cmd).trim();
+  const m = trimmed.match(/^(?:"(?:[^"]*[\\/])?sudo"|(?:[^\s"]*[\\/])?sudo)\s+(.*)$/i);
+  if (!m) return trimmed;
+  return m[1].replace(/^(?:-[A-Za-z-]+\s+)+/, "");
+}
+
+function isMitmCommandLine(cmd) {
+  if (!cmd || !MITM_SCRIPT.test(cmd)) return false;
+  const trimmed = String(cmd).trim();
+  const unwrapped = stripLeadingSudo(trimmed);
+  if (hasLeadingBinary(unwrapped, NODE_OR_BUN_BIN)) return true;
+  // Legacy sudo spawn runs `sudo -S -E sh -c "... '/path/to/node' '/path/to/mitm/server.js'"`.
+  return (
+    unwrapped !== trimmed &&
+    hasLeadingBinary(unwrapped, "(?:sh|bash)") &&
+    NODE_OR_BUN_TOKEN.test(unwrapped)
+  );
+}
+
+function isCloudflaredCommandLine(cmd) {
+  return hasLeadingBinary(cmd, CLOUDFLARED_BIN);
+}
+
+function isTailscaleCommandLine(cmd) {
+  return hasLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN);
+}
+
 function getParentPid(pid) {
   if (!isPid(pid)) return null;
   try {
@@ -199,6 +250,26 @@ function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+function waitForExit(pid, timeoutMs, { checkAlive = isAlive, sleep = sleepSync } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!checkAlive(pid)) return true;
+    sleep(100);
+  }
+  return !checkAlive(pid);
+}
+
+function readPlainPidFile(pidFile) {
+  try {
+    const raw = fs.readFileSync(pidFile, "utf8").trim();
+    if (!/^\d+$/.test(raw)) return null;
+    const pid = Number(raw);
+    return isPid(pid) ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
 // SIGTERM first (graceful) so the target can run its own cleanup, then SIGKILL.
 function killPid(pid, { graceful = true } = {}) {
   if (!isPid(pid) || pid === process.pid) return;
@@ -223,6 +294,117 @@ function killPid(pid, { graceful = true } = {}) {
   }
 }
 
+// Kill a privileged process (MITM server): graceful SIGTERM first so it can
+// clean up host entries before dying, then escalate to SIGKILL.
+function killPrivilegedPid(pid, deps = {}) {
+  if (!isPid(pid) || pid === (deps.selfPid ?? process.pid)) return;
+  const platform = deps.platform ?? process.platform;
+  const execFile = deps.execFileSync ?? execFileSync;
+  const killProcess = deps.processKill ?? ((p, sig) => process.kill(p, sig));
+  const wait = deps.waitForExit ?? waitForExit;
+
+  if (platform === "win32") {
+    try {
+      execFile("taskkill", ["/T", "/PID", String(pid)], {
+        stdio: "ignore",
+        windowsHide: true,
+        timeout: 2000,
+      });
+    } catch {
+      /* best effort */
+    }
+    if (!wait(pid, 1500)) {
+      try {
+        execFile("taskkill", ["/F", "/T", "/PID", String(pid)], {
+          stdio: "ignore",
+          windowsHide: true,
+          timeout: 3000,
+        });
+      } catch {
+        /* best effort */
+      }
+    }
+    if (!wait(pid, 500)) {
+      try {
+        execFile(
+          "powershell",
+          [
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            `Stop-Process -Id ${pid} -Force`,
+          ],
+          { stdio: "ignore", windowsHide: true, timeout: 3000 },
+        );
+      } catch {
+        /* best effort */
+      }
+    }
+    return;
+  }
+
+  try {
+    execFile("sudo", ["-n", "kill", "-TERM", String(pid)], { stdio: "ignore", timeout: 2000 });
+  } catch {
+    try {
+      killProcess(pid, "SIGTERM");
+    } catch {
+      /* already dead or not ours */
+    }
+  }
+  if (!wait(pid, 1500)) {
+    try {
+      execFile("sudo", ["-n", "kill", "-9", String(pid)], { stdio: "ignore", timeout: 2000 });
+    } catch {
+      try {
+        killProcess(pid, "SIGKILL");
+      } catch {
+        /* already dead or not ours */
+      }
+    }
+  }
+}
+
+// Kill the PID recorded in a plain-text PID file only when it is still alive
+// and its command line matches the expected process; always remove the file
+// afterward so stale or reused PIDs are never left behind or signalled.
+function killPidFileIfMatches(pidFile, matchCommandLine, opts = {}) {
+  if (!pidFile || typeof matchCommandLine !== "function") return false;
+  const checkAlive = opts.isAlive ?? isAlive;
+  const readCmd = opts.getCommandLine ?? getCommandLine;
+  const kill = opts.kill ?? ((p) => killPid(p, { graceful: false }));
+  const selfPid = opts.selfPid ?? process.pid;
+
+  try {
+    if (!fs.existsSync(pidFile)) return false;
+    const pid = readPlainPidFile(pidFile);
+    let killed = false;
+    if (isPid(pid) && pid !== selfPid && checkAlive(pid)) {
+      const cmd = readCmd(pid);
+      if (cmd && matchCommandLine(cmd)) {
+        try {
+          kill(pid);
+          killed = true;
+        } catch {
+          /* best effort */
+        }
+      }
+    }
+    try {
+      const current = readPlainPidFile(pidFile);
+      if (current === null || current === pid) {
+        fs.unlinkSync(pidFile);
+      }
+    } catch {
+      /* best effort */
+    }
+    return killed;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = {
   getPidFilePath,
   readPidFile,
@@ -232,8 +414,14 @@ module.exports = {
   getCommandLine,
   getParentPid,
   isLauncherCommandLine,
+  isMitmCommandLine,
+  isCloudflaredCommandLine,
+  isTailscaleCommandLine,
   parseListeningPidsWindows,
   findListeningPids,
   isAlive,
+  waitForExit,
   killPid,
+  killPrivilegedPid,
+  killPidFileIfMatches,
 };
