@@ -43,16 +43,22 @@ describe("CLI tool status fetch stability", () => {
     ]);
   });
 
-  it("ClaudeToolCard fetchStatus ignores callback identity", () => {
-    const claude = read("components/ClaudeToolCard.js");
-    expect(depsAfter(claude, "const fetchStatus = useCallback(")).toEqual([]);
+  it("the shared status fetcher reads the latest callback from a ref", () => {
+    const source = read("components/setupCard.js");
+    expect(source).toMatch(/const onStatusUpdateRef = useRef\(onStatusUpdate\)/);
+    expect(source).not.toMatch(/[^.]onStatusUpdate\?\.\(/);
   });
 
-  it("every status fetcher reads the latest callback from a ref", () => {
-    for (const file of ["components/setupCard.js", "components/ClaudeToolCard.js"]) {
-      const source = read(file);
-      expect(source).toMatch(/const onStatusUpdateRef = useRef\(onStatusUpdate\)/);
-      expect(source).not.toMatch(/[^.]onStatusUpdate\?\.\(/);
+  it("no card fetches status or reports it to the page on its own", () => {
+    const cards = readdirSync(resolve(root, "components")).filter(
+      (f) => f.endsWith("ToolCard.js") && !f.startsWith("Mitm"),
+    );
+    expect(cards.length).toBeGreaterThan(13);
+    for (const file of cards) {
+      const source = read(`components/${file}`);
+      expect(source, file).not.toContain("onStatusUpdate");
+      // A fetch with no init is a GET; cards may only send writes.
+      expect(source, file).not.toMatch(/fetch\((ENDPOINT|"\/api\/cli-tools\/[^"]*")\)/);
     }
   });
 });

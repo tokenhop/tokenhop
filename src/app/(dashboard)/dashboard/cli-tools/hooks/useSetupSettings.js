@@ -8,19 +8,23 @@ import {
   subscribeKeyPresets,
 } from "../components/cliEndpointPresets";
 import { resolveSavedEndpoint } from "../lib/toolStatus";
+import { manualApiKey, resolveApiKey, withV1 } from "@/lib/cliToolConfigs/shared";
 import { useToolSettings } from "./useToolSettings";
 
 // The API accepts nested objects and arrays; these cards only read strings.
 const str = (v) => (typeof v === "string" ? v : "");
 // Stable snapshot for useSyncExternalStore's SSR fallback.
 const EMPTY = [];
+const DEFAULT_BASE_URL = "http://localhost:20128/v1";
 
 /**
- * Saved endpoint resolved against the live options (also used by the Claude card).
- * Callers pass presets from their own useSyncExternalStore subscription so a
- * preset saved after mount re-renders them.
+ * `normalizeBaseUrl` for tools that need an IPv4 loopback address: same as the
+ * default, with `localhost` written as `127.0.0.1`.
  */
-export const savedEndpointUrl = (values, endpointContext, savedPresets = EMPTY) =>
+export const loopbackBaseUrl = (url) => withV1(url.replace("://localhost", "://127.0.0.1"));
+
+/** Saved endpoint resolved against the live options. */
+const savedEndpointUrl = (values, endpointContext, savedPresets) =>
   resolveSavedEndpoint(
     { endpoint: str(values.endpoint), endpointId: str(values.endpointId) },
     {
@@ -47,8 +51,7 @@ export const asObjectList = (v) =>
     : [];
 
 /**
- * API-key selection shared with the Claude card, which passes the on-disk token
- * as its fallback. Saved key id, else saved key preset, else the caller's
+ * API-key selection. Saved key id, else saved key preset, else the caller's
  * fallback (host: the key in the file), else the first key. A deleted key's id
  * matches nothing and falls through the same way.
  */
@@ -85,18 +88,48 @@ export const apiKeyPatch = (key, apiKeys = [], keyPresets = []) => {
  * option follows its current URL (`resolveSavedEndpoint`). The endpoint the
  * picker picks at mount isn't a user edit, so it isn't saved.
  *
- * @param {{ toolId: string, apiKeys?: object[], defaults: object, disk?: ?object, endpointContext?: object }} opts
- *   `defaults`, `disk` and `endpointContext` must be memoized. `endpointContext`
- *   carries the picker's tunnel/tailscale/… options and is spread into
- *   `pickerProps`.
+ * Cards spread their own props in (`useSetupSettings({ ...props, … })`): the
+ * endpoint options, base URL, keys and `hashedContext` are read from there.
+ *
+ * Hashed key storage (YAN-363) is handled here for every card. The tool route
+ * reports `storage`; the shared key context covers a status that hasn't loaded
+ * or a card without a route. Hashed: `applyKey` is a pasted key or undefined,
+ * which drops it from the JSON body so the server keeps the credential on disk
+ * for an unchanged destination. `manualKey` is the pasted key or a placeholder.
+ *
+ * @param {object} opts Card props plus:
+ * @param {string} opts.toolId
+ * @param {object} opts.defaults Memoized card defaults.
+ * @param {?object} [opts.disk] Memoized on-disk values.
+ * @param {?object} [opts.status] The card's status payload (`useSetupCard`).
+ * @param {string} [opts.fallbackApiKey] Raw key used before the first dashboard key.
+ * @param {(url: string) => string} [opts.normalizeBaseUrl] Shapes the base URL
+ *   the tool's config gets.
  */
 export function useSetupSettings({
   toolId,
+  tool,
+  baseUrl,
   apiKeys = [],
+  hashedContext = false,
+  tunnelEnabled = false,
+  tunnelPublicUrl = "",
+  tailscaleEnabled = false,
+  tailscaleUrl = "",
   defaults,
   disk = null,
-  endpointContext = {},
+  status = null,
+  fallbackApiKey = "",
+  normalizeBaseUrl = withV1,
 }) {
+  const endpointContext = {
+    tunnelEnabled,
+    tunnelPublicUrl,
+    tailscaleEnabled,
+    tailscaleUrl,
+    requiresExternalUrl: tool?.requiresExternalUrl,
+  };
+  const hashed = status?.storage === "hashed" || hashedContext;
   const [values, setField, settings] = useToolSettings(toolId, defaults, disk);
   const [initUrl, setInitUrl] = useState("");
   // ponytail: only typed, unsaved keys stay in memory; saved picks persist by
@@ -106,7 +139,13 @@ export function useSetupSettings({
   const keyPresets = useSyncExternalStore(subscribeKeyPresets, readKeyPresets, () => EMPTY);
   const endpointPresets = useSyncExternalStore(subscribePresets, readPresets, () => EMPTY);
 
-  const selectedApiKey = resolveSelectedApiKey({ customKey, apiKeys, keyPresets, values });
+  const selectedApiKey = resolveSelectedApiKey({
+    customKey,
+    apiKeys,
+    keyPresets,
+    values,
+    fallback: fallbackApiKey,
+  });
 
   const onApiKeyChange = (key) => {
     const patch = apiKeyPatch(key, apiKeys, keyPresets);
@@ -134,11 +173,12 @@ export function useSetupSettings({
   const loadFromFile = () => {
     settings.loadFromDisk();
     // The saved endpoint id would keep winning over the file URL, so clear it.
-    if (settings.differs.includes("endpoint")) settings.setFields({ endpointId: undefined });
+    if (values.endpointId && disk?.endpoint) settings.setFields({ endpointId: undefined });
     remountPicker();
   };
 
   const savedEndpoint = savedEndpointUrl(values, endpointContext, endpointPresets);
+  const endpoint = savedEndpoint || initUrl;
 
   return {
     values,
@@ -147,9 +187,13 @@ export function useSetupSettings({
     model: str(values.model),
     setModel: (v) => setField("model", v),
     loaded: settings.loaded,
+    hashed,
     selectedApiKey,
     onApiKeyChange,
-    endpoint: savedEndpoint || initUrl,
+    applyKey: resolveApiKey(selectedApiKey, apiKeys, { hashed }),
+    manualKey: manualApiKey(selectedApiKey, apiKeys, { hashed }),
+    endpoint,
+    effectiveBaseUrl: normalizeBaseUrl(endpoint || baseUrl || DEFAULT_BASE_URL),
     pickerKey,
     pickerProps: { ...endpointContext, savedUrl: savedEndpoint, onChange: onEndpointChange },
     scaffoldProps: (fileHint) => ({

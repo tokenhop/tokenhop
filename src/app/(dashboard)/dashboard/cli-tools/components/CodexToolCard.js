@@ -4,8 +4,6 @@ import { useMemo, useState } from "react";
 import {
   useSetupCard,
   useSetupSettings,
-  resolveApiKey,
-  manualApiKey,
   toManualConfigs,
   ApiKeySelect,
   EndpointSegmentedPicker,
@@ -15,7 +13,6 @@ import {
   SingleModelRow,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
 } from "./setupCard";
 import { buildCodexConfig } from "@/lib/cliToolConfigs/codex";
@@ -24,21 +21,11 @@ import { buildCodexConfig } from "@/lib/cliToolConfigs/codex";
  * Codex CLI setup panel. Single model + subagent model override.
  * Writes ~/.codex/config.toml via /api/cli-tools/codex-settings.
  */
-export default function CodexToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function CodexToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: "/api/cli-tools/codex-settings",
-    onStatusUpdate,
     toolId: "codex",
   });
   const { status } = card;
@@ -60,95 +47,25 @@ export default function CodexToolCard({
         : null,
     [status],
   );
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "codex", apiKeys, defaults, disk, endpointContext });
+  const setup = useSetupSettings({ ...props, toolId: "codex", status, defaults, disk });
   const subagentModel =
     typeof setup.values.subagentModel === "string" ? setup.values.subagentModel : "";
-  // YAN-363 hashed storage: the GET is sanitized (no Authorization header),
-  // so reuse means omitting apiKey; only a pasted key is ever written.
-  const hashed = card.status?.storage === "hashed" || hashedContext;
 
   const currentBaseUrl = status?.config?.match(/base_url\s*=\s*"([^"]+)"/)?.[1] || "";
 
-  const getEffectiveBaseUrl = () => {
-    const u = setup.endpoint || `${baseUrl}/v1`;
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
-
-  const handleApply = async () => {
-    card.setApplying(true);
-    card.setMessage(null);
-    try {
-      const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
-      const body =
-        hashed && keyToUse === undefined
-          ? {
-              baseUrl: getEffectiveBaseUrl(),
-              model: setup.model,
-              subagentModel: subagentModel || setup.model,
-            }
-          : {
-              baseUrl: getEffectiveBaseUrl(),
-              apiKey: keyToUse,
-              model: setup.model,
-              subagentModel: subagentModel || setup.model,
-            };
-      const res = await fetch("/api/cli-tools/codex-settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({ type: "success", text: "Settings applied successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch("/api/cli-tools/codex-settings", { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        card.fetchStatus();
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
-  };
+  const handleApply = () =>
+    card.apply({
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
+      model: setup.model,
+      subagentModel: subagentModel || setup.model,
+    });
 
   const getManualConfigs = () =>
     toManualConfigs(
       buildCodexConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         model: setup.model,
         subagentModel: subagentModel || setup.model,
       }),
@@ -158,7 +75,7 @@ export default function CodexToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking Codex CLI..."
         notInstalled={
@@ -177,7 +94,7 @@ export default function CodexToolCard({
         onApply={handleApply}
         applyDisabled={!setup.model}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}
         manualConfigs={getManualConfigs()}
@@ -200,10 +117,10 @@ export default function CodexToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
-            existingConfigured={Boolean(card.status?.credentialConfigured)}
+            hashed={setup.hashed}
+            existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

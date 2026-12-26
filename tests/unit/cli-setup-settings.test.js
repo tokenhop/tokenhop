@@ -14,6 +14,7 @@ vi.mock("react", () => ({
 
 const setField = vi.fn();
 const setFields = vi.fn();
+const loadFromDisk = vi.fn();
 let saved;
 vi.mock("../../src/app/(dashboard)/dashboard/cli-tools/hooks/useToolSettings.js", () => ({
   useToolSettings: () => [
@@ -26,7 +27,7 @@ vi.mock("../../src/app/(dashboard)/dashboard/cli-tools/hooks/useToolSettings.js"
       differs: [],
       setFields,
       reset: vi.fn(),
-      loadFromDisk: vi.fn(),
+      loadFromDisk,
     },
   ],
 }));
@@ -41,15 +42,17 @@ vi.mock("../../src/app/(dashboard)/dashboard/cli-tools/components/cliEndpointPre
 import {
   useSetupSettings,
   asObjectList,
+  loopbackBaseUrl,
 } from "../../src/app/(dashboard)/dashboard/cli-tools/hooks/useSetupSettings.js";
+import { API_KEY_PLACEHOLDER } from "../../src/lib/cliToolConfigs/shared.js";
 
 const apiKeys = [
   { id: "a", key: "sk-a" },
   { id: "b", key: "sk-b" },
 ];
-const render = (endpointContext) => {
+const render = (cardProps) => {
   index = 0;
-  return useSetupSettings({ toolId: "cline", apiKeys, defaults: {}, endpointContext });
+  return useSetupSettings({ toolId: "cline", apiKeys, defaults: {}, ...cardProps });
 };
 
 beforeEach(() => {
@@ -58,6 +61,7 @@ beforeEach(() => {
   keyPresets = [];
   setField.mockClear();
   setFields.mockClear();
+  loadFromDisk.mockClear();
 });
 
 describe("useSetupSettings", () => {
@@ -107,6 +111,54 @@ describe("useSetupSettings", () => {
     expect(hook.pickerProps).toMatchObject({ ...ctx, savedUrl: "https://new/v1" });
   });
 
+  it("builds the picker options from the card props", () => {
+    const props = {
+      tunnelEnabled: true,
+      tunnelPublicUrl: "https://tunnel",
+      tailscaleEnabled: true,
+      tailscaleUrl: "https://mesh",
+    };
+    expect(render({ ...props, tool: { requiresExternalUrl: true } }).pickerProps).toMatchObject({
+      ...props,
+      requiresExternalUrl: true,
+    });
+  });
+
+  it("effectiveBaseUrl: saved endpoint, then the picker's, then baseUrl, then the default", () => {
+    expect(render().effectiveBaseUrl).toBe("http://localhost:20128/v1");
+    const props = { baseUrl: "http://localhost:20127" };
+    expect(render(props).effectiveBaseUrl).toBe("http://localhost:20127/v1");
+    render(props).pickerProps.onChange("http://picked", { init: true });
+    expect(render(props).effectiveBaseUrl).toBe("http://picked/v1");
+    saved = { endpoint: "https://saved/v1" };
+    expect(render(props).effectiveBaseUrl).toBe("https://saved/v1");
+  });
+
+  it("effectiveBaseUrl uses the card's normalizer", () => {
+    const props = { baseUrl: "http://localhost:20127", normalizeBaseUrl: loopbackBaseUrl };
+    expect(render(props).effectiveBaseUrl).toBe("http://127.0.0.1:20127/v1");
+    expect(loopbackBaseUrl("https://host/v1")).toBe("https://host/v1");
+  });
+
+  it("uses the fallback key only when no saved key resolves", () => {
+    expect(render({ fallbackApiKey: "sk-disk" }).selectedApiKey).toBe("sk-disk");
+    saved = { apiKeyId: "b" };
+    expect(render({ fallbackApiKey: "sk-disk" }).selectedApiKey).toBe("sk-b");
+  });
+
+  it("load from file drops a saved endpoint id only when the file has an endpoint", () => {
+    saved = { endpoint: "https://old/v1", endpointId: "tunnel" };
+    render({ disk: { model: "m" } })
+      .scaffoldProps("f")
+      .onLoadFromFile();
+    expect(loadFromDisk).toHaveBeenCalledTimes(1);
+    expect(setFields).not.toHaveBeenCalled();
+    render({ disk: { endpoint: "https://file/v1" } })
+      .scaffoldProps("f")
+      .onLoadFromFile();
+    expect(setFields).toHaveBeenCalledWith({ endpointId: undefined });
+  });
+
   it("asObjectList keeps whole plain objects that have a string name and url", () => {
     expect(
       asObjectList([
@@ -117,6 +169,32 @@ describe("useSetupSettings", () => {
       ]),
     ).toEqual([{ name: "a", url: "http://x", oauth: true, toolPolicy: { default: "allow" } }]);
     expect(asObjectList("nope")).toEqual([]);
+  });
+});
+
+describe("useSetupSettings key handling (YAN-363)", () => {
+  const hashedKeys = [{ id: "a", name: "alpha", prefix: "th_a" }];
+
+  it("legacy storage sends the selected key, falling back to the first one", () => {
+    expect(render()).toMatchObject({ hashed: false, applyKey: "sk-a", manualKey: "sk-a" });
+  });
+
+  it.each([
+    ["the route's storage flag", { status: { storage: "hashed" } }],
+    ["the shared key context without a status", { hashedContext: true }],
+    ["the shared key context with a flagless status", { hashedContext: true, status: {} }],
+  ])("hashed via %s: omits the key and shows the placeholder", (_name, props) => {
+    const hook = render({ ...props, apiKeys: hashedKeys });
+    expect(hook).toMatchObject({ hashed: true, manualKey: API_KEY_PLACEHOLDER });
+    expect(hook.applyKey).toBeUndefined();
+    expect(JSON.stringify({ apiKey: hook.applyKey })).toBe("{}");
+  });
+
+  it("hashed: a pasted key is the only key sent or shown", () => {
+    const props = { hashedContext: true, apiKeys: hashedKeys };
+    render(props).onApiKeyChange("sk-pasted");
+    expect(setFields).not.toHaveBeenCalled();
+    expect(render(props)).toMatchObject({ applyKey: "sk-pasted", manualKey: "sk-pasted" });
   });
 });
 

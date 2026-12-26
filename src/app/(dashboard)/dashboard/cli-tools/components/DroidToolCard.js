@@ -7,8 +7,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  resolveApiKey,
-  manualApiKey,
   toManualConfigs,
   ApiKeySelect,
   EndpointSegmentedPicker,
@@ -30,32 +28,16 @@ const ENDPOINT = "/api/cli-tools/droid-settings";
  * Writes ~/.factory/settings.json via /api/cli-tools/droid-settings.
  * Fields persist via `useSetupSettings` (saved wins, then on-disk, then defaults).
  */
-export default function DroidToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function DroidToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: ENDPOINT,
-    onStatusUpdate,
     toolId: "droid",
-    tunnelPublicUrl,
-    tailscaleUrl,
   });
   const platform = useManualPlatform();
   const { status } = card;
   const [modelInput, setModelInput] = useState("");
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
 
   const defaults = useMemo(() => ({ models: [], endpoint: "", apiKeyId: "" }), []);
   // On the host, the installed config fills values the user hasn't saved yet.
@@ -76,27 +58,12 @@ export default function DroidToolCard({
         ?.id,
     };
   }, [status, apiKeys]);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "droid", apiKeys, defaults, disk, endpointContext });
+  const setup = useSetupSettings({ ...props, toolId: "droid", status, defaults, disk });
 
   const models = asList(setup.values.models);
 
   const currentBaseUrl =
     status?.settings?.customModels?.find((m) => isCustomModelId(m.id))?.baseUrl || "";
-
-  const getEffectiveBaseUrl = () => {
-    const u = setup.endpoint || baseUrl || "http://localhost:20128/v1";
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
 
   const addModel = () => {
     const val = modelInput.trim();
@@ -113,8 +80,8 @@ export default function DroidToolCard({
 
   const handleApply = () => {
     return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
       models,
       activeModel: models[0] || "",
     });
@@ -123,8 +90,8 @@ export default function DroidToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildDroidConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         models,
         activeModel: models[0] || "",
         platform,
@@ -135,7 +102,7 @@ export default function DroidToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking Factory Droid CLI..."
         notInstalled={
@@ -178,10 +145,10 @@ export default function DroidToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
+            hashed={setup.hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

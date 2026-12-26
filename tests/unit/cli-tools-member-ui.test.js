@@ -533,6 +533,12 @@ describe("useSetupCard requests (behavior)", () => {
       "/api/models/alias",
     ]);
   });
+  it("aliasesUrl null: fetches the status only", async () => {
+    scope = { ready: true, canHostOps: true };
+    render({ aliasesUrl: null });
+    await flush();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/api/cli-tools/demo"]);
+  });
   it("revoke while a host load is in-flight hides and discards its result", async () => {
     let release;
     fetchMock.mockImplementation(
@@ -584,6 +590,14 @@ describe("useSetupCard requests (behavior)", () => {
       applying: false,
       message: { type: "success", text: "Reload the tool" },
     });
+  });
+
+  it("remembers an explicit endpoint for a body without baseUrl", async () => {
+    scope = { ready: true, canHostOps: true };
+    const view = render();
+    await flush();
+    await view.apply({ env: {} }, "https://gateway.example/v1");
+    expect(rememberEndpoint.mock.calls[0][0]).toBe("https://gateway.example/v1");
   });
 
   it("reports reset success and failure to the card", async () => {

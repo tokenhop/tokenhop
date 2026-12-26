@@ -13,8 +13,6 @@ import {
   useSetupSettings,
   asList,
   asObjectList,
-  resolveApiKey,
-  manualApiKey,
   ApiKeySelect,
   EndpointSegmentedPicker,
   SetupScaffold,
@@ -52,35 +50,18 @@ const ensureV1 = (url) => {
  * Fields persist via `useSetupSettings` (saved wins, then on-disk, then
  * defaults); the file POST only ever sends the merged values.
  */
-export default function CoworkToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  hasActiveProviders = false,
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function CoworkToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [], hasActiveProviders = false } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: ENDPOINT,
-    onStatusUpdate,
     toolId: "cowork",
-    tunnelPublicUrl,
-    tailscaleUrl,
     getApplySuccessMessage: () => "Settings applied. Quit & reopen Claude Desktop to load.",
   });
   const noHost = useCliAccessStore((s) => s.noHost);
   const { scope } = useSettingsScope();
   const platform = useManualPlatform();
   const { status } = card;
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
   const [comboModalOpen, setComboModalOpen] = useState(false);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
   const [addMcpOpen, setAddMcpOpen] = useState(false);
@@ -122,17 +103,14 @@ export default function CoworkToolCard({
       endpoint: status.cowork?.baseUrl || undefined,
     };
   }, [status, apiKeys]);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "cowork", apiKeys, defaults, disk, endpointContext });
+  const setup = useSetupSettings({
+    ...props,
+    toolId: "cowork",
+    status,
+    defaults,
+    disk,
+    normalizeBaseUrl: ensureV1,
+  });
 
   // Saved values are read back untrusted; plugin lists keep plain objects with a name and url.
   const selectedModels = asList(setup.values.models);
@@ -141,16 +119,14 @@ export default function CoworkToolCard({
   const customPlugins = asObjectList(setup.values.customPlugins);
 
   const currentBaseUrl = status?.cowork?.baseUrl || "";
-  const getEffectiveBaseUrl = () => ensureV1(setup.endpoint || baseUrl);
-
   const handleApply = () => {
     if (selectedModels.length === 0) {
       card.setMessage({ type: "error", text: "Please select at least one model." });
       return;
     }
     return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
       models: selectedModels,
       plugins,
       localPlugins,
@@ -188,8 +164,8 @@ export default function CoworkToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildCoworkConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         models: selectedModels,
         managedMcpServers: buildCoworkMcpServers({ plugins, customPlugins }),
         appliedId: status?.cowork?.appliedId || draftAppliedId,
@@ -201,7 +177,7 @@ export default function CoworkToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking Claude Cowork..."
         notInstalled={
@@ -243,10 +219,10 @@ export default function CoworkToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
+            hashed={setup.hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>
