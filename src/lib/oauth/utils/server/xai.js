@@ -6,7 +6,7 @@ import {
   anyLiveBoundSession,
   clearPendingFor,
   listenerStillNeeded,
-  renderCodexResultPage,
+  renderOAuthResultPage,
   stateConflict,
   sweepExpiredSessions,
   unknownLoginPage,
@@ -50,10 +50,6 @@ export function getXaiSessionStatus(state) {
 
 export function clearXaiSession(state) {
   xaiPendingExchanges.delete(state);
-}
-
-function renderXaiResultPage(success, message) {
-  return renderCodexResultPage(success, message);
 }
 
 /** Drop this user's still-pending sessions (stop-proxy by that user). */
@@ -118,11 +114,11 @@ export async function handleXaiCallback(url, appPort) {
       session.status = "done";
       session.connectionId = connection.id;
       session.email = connection.email;
-      body = renderXaiResultPage(true, "You can close this window.");
+      body = renderOAuthResultPage(true, "You can close this window.");
     } catch (err) {
       session.status = "error";
       session.error = err.message;
-      body = renderXaiResultPage(false, err.message);
+      body = renderOAuthResultPage(false, err.message);
     }
     const released = releaseXaiListener(state);
     return { status: 200, headers: html, body, released };

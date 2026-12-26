@@ -7,7 +7,7 @@ import {
   anyLiveBoundSession,
   clearPendingFor,
   listenerStillNeeded,
-  renderCodexResultPage,
+  renderOAuthResultPage,
   stateConflict,
   sweepExpiredSessions,
   unknownLoginPage,
@@ -132,11 +132,11 @@ export async function handleCodexCallback(url, appPort) {
       session.status = "done";
       session.connectionId = connection.id;
       session.email = connection.email;
-      body = renderCodexResultPage(true, "You can close this window.");
+      body = renderOAuthResultPage(true, "You can close this window.");
     } catch (err) {
       session.status = "error";
       session.error = err.message;
-      body = renderCodexResultPage(false, err.message);
+      body = renderOAuthResultPage(false, err.message);
     }
     const released = releaseCodexListener(state);
     return { status: 200, headers: html, body, released };
