@@ -235,7 +235,13 @@ function extractNodeScriptArg(rest) {
         offset = tok.nextIndex;
         continue;
       }
-      if (NODE_EVAL_FLAGS.has(tok.value)) return null;
+      if (
+        tok.value === "-" ||
+        NODE_EVAL_FLAGS.has(tok.value) ||
+        /^(?:--eval|--print|-e|-p)=/.test(tok.value)
+      ) {
+        return null;
+      }
       if (NODE_VALUE_FLAGS.has(tok.value)) {
         const flagVal = nextToken(s, tok.nextIndex);
         if (!flagVal) return null;
