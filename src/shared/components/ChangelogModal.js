@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { marked } from "marked";
 import { GITHUB_CONFIG } from "@/shared/constants/appConfig";
+import { renderChangelogMarkdown } from "@/shared/utils/changelog";
 import Modal from "./Modal";
 import { LoadingState } from "./StateViews";
 
-marked.setOptions({ gfm: true, breaks: true });
-
 /**
  * Project change log rendered from the configured markdown URL. Fetched on
- * first open, then cached for the component lifetime.
+ * first open, sanitized with DOMPurify, and cached for the component lifetime.
  *
  * @param {object} props
  * @param {boolean} props.isOpen
@@ -23,16 +21,25 @@ export default function ChangelogModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen || html) return;
+    const controller = new AbortController();
     setLoading(true);
     setError("");
-    fetch(GITHUB_CONFIG.changelogUrl)
+    fetch(GITHUB_CONFIG.changelogUrl, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.text();
       })
-      .then((md) => setHtml(marked.parse(md)))
-      .catch((err) => setError(err.message || "Failed to load"))
-      .finally(() => setLoading(false));
+      .then((md) => {
+        if (controller.signal.aborted) return;
+        setHtml(renderChangelogMarkdown(md));
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.name === "AbortError") return;
+        setError(err?.message || "Failed to load");
+        setLoading(false);
+      });
+    return () => controller.abort();
   }, [isOpen, html]);
 
   return (
@@ -48,7 +55,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
       {!loading && !error && html && (
         <div
           className="changelog-body text-text"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: markdown from the project's own changelog URL
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by DOMPurify with strict tag/attribute/URI allowlist in renderChangelogMarkdown
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}
