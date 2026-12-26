@@ -5,8 +5,6 @@ import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import {
   useSetupCard,
   useSetupSettings,
-  resolveApiKey,
-  manualApiKey,
   toManualConfigs,
   asMap,
   ApiKeySelect,
@@ -17,12 +15,13 @@ import {
   SingleModelRow,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   deriveToolStatus,
 } from "./setupCard";
 import { buildGrokBuildConfig } from "@/lib/cliToolConfigs/grokBuild";
 
 const ENDPOINT = "/api/cli-tools/grok-build-settings";
+// `text` key: extracted by scripts/i18n-literals.mjs.
+const APPLIED = { text: "Main and subagent models applied successfully." };
 const SUBAGENT_TYPES = [
   {
     id: "general-purpose",
@@ -44,26 +43,17 @@ const subagentsFromStatus = (status) =>
  * Grok Build setup panel: main model + three subagent model overrides with
  * per-model context windows. Writes ~/.grok/config.toml.
  */
-export default function GrokBuildToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function GrokBuildToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const { getCaps } = useModelCaps();
   const getContextWindow = (model) => getCaps(model)?.contextWindow || null;
-  const card = useSetupCard({ statusUrl: ENDPOINT, onStatusUpdate, toolId: "grok-build" });
+  const card = useSetupCard({
+    ...props,
+    statusUrl: ENDPOINT,
+    toolId: "grok-build",
+    getApplySuccessMessage: () => APPLIED.text,
+  });
   const { status } = card;
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
   const [modelTarget, setModelTarget] = useState(null);
 
   const defaults = useMemo(
@@ -83,36 +73,10 @@ export default function GrokBuildToolCard({
         : null,
     [status, apiKeys],
   );
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({
-    toolId: "grok-build",
-    apiKeys,
-    defaults,
-    disk,
-    endpointContext,
-  });
+  const setup = useSetupSettings({ ...props, toolId: "grok-build", status, defaults, disk });
   const subagentModels = asMap(setup.values.subagentModels);
 
   const currentBaseUrl = status?.settings?.model?.base_url || "";
-
-  const getEffectiveBaseUrl = () => {
-    const u =
-      setup.endpoint ||
-      baseUrl ||
-      (typeof window !== "undefined"
-        ? window.location.origin.replace("://localhost", "://127.0.0.1")
-        : "http://127.0.0.1:20128");
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
 
   const mapSubagents = () => {
     const mapped = {};
@@ -123,68 +87,20 @@ export default function GrokBuildToolCard({
     return mapped;
   };
 
-  const handleApply = async () => {
-    card.setApplying(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-          model: setup.model,
-          contextWindow: getContextWindow(setup.model),
-          subagentModels: mapSubagents(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        card.setMessage({
-          type: "success",
-          text: "Main and subagent models applied successfully.",
-        });
-        const fresh = await (await fetch(ENDPOINT)).json();
-        card.setStatus(fresh);
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-    } finally {
-      card.setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    card.setRestoring(true);
-    card.setMessage(null);
-    try {
-      const res = await fetch(ENDPOINT, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        card.setMessage({ type: "success", text: "Settings reset successfully." });
-        const fresh = await (await fetch(ENDPOINT)).json();
-        card.setStatus(fresh);
-      } else {
-        card.setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      card.setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      card.setRestoring(false);
-    }
-  };
+  const handleApply = () =>
+    card.apply({
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
+      model: setup.model,
+      contextWindow: getContextWindow(setup.model),
+      subagentModels: mapSubagents(),
+    });
 
   const getManualConfigs = () =>
     toManualConfigs(
       buildGrokBuildConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         model: setup.model,
         contextWindow: getContextWindow(setup.model),
         subagentModels: mapSubagents(),
@@ -195,7 +111,7 @@ export default function GrokBuildToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking Grok Build..."
         notInstalled={
@@ -213,7 +129,7 @@ export default function GrokBuildToolCard({
         onApply={handleApply}
         applyDisabled={!setup.model}
         applying={card.applying}
-        onReset={handleReset}
+        onReset={card.reset}
         resetDisabled={!status?.hasTokenhop}
         resetting={card.restoring}
         onManualConfig={() => card.setShowManualModal(true)}
@@ -235,10 +151,10 @@ export default function GrokBuildToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
+            hashed={setup.hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

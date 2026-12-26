@@ -11,7 +11,6 @@ import CopyStatus from "@/shared/components/CopyStatus";
 import ApiKeySelect from "./ApiKeySelect";
 import EndpointSegmentedPicker from "./EndpointSegmentedPicker";
 import SetupScaffold, { SingleModelRow } from "./SetupScaffold";
-import { manualApiKey } from "./setupCard";
 import { useSetupSettings } from "../hooks/useSetupSettings";
 import { getToolBrand } from "../lib/toolStatus";
 
@@ -24,42 +23,28 @@ const NOTE_VARIANT = { warning: "warn", externalUrlCheck: "err", error: "err", i
  * ({{baseUrl}}, {{apiKey}}, {{model}}) resolve exactly as before. Model,
  * endpoint and API key persist via useSetupSettings (no disk).
  */
-export default function DefaultToolCard({
-  toolId,
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  modelAliases = {},
-  hashedContext = false,
-}) {
+export default function DefaultToolCard(props) {
+  const {
+    toolId,
+    tool,
+    baseUrl,
+    apiKeys = [],
+    activeProviders = [],
+    tunnelEnabled = false,
+    tunnelPublicUrl = "",
+    tailscaleEnabled = false,
+    tailscaleUrl = "",
+    modelAliases = {},
+  } = props;
   const noHost = useCliAccessStore((s) => s.noHost);
   const [showModelModal, setShowModelModal] = useState(false);
   const { copied, error, copy } = useCopyToClipboard();
-  // YAN-363: guide cards have no per-route status, so the shared key context
-  // is the hashed signal. Hashed: only a pasted key is templated — never the
-  // brand default pretending to be one.
-  const hashed = hashedContext;
 
   const defaults = useMemo(
     () => ({ model: tool.defaultModels?.[0]?.defaultValue || "", endpoint: "", apiKeyId: "" }),
     [tool.defaultModels],
   );
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId, apiKeys, defaults, endpointContext });
+  const setup = useSetupSettings({ ...props, defaults });
 
   // The endpoint is only editable when the guide text actually uses {{baseUrl}}.
   const usesBaseUrl =
@@ -67,12 +52,9 @@ export default function DefaultToolCard({
     (tool.guideSteps || []).some((s) => s.value?.includes("{{baseUrl}}"));
 
   const replaceVars = (text) => {
-    const keyToUse = manualApiKey(setup.selectedApiKey, apiKeys, { hashed });
-    const normalized = setup.endpoint || baseUrl || "http://localhost:20128";
-    const withV1 = normalized.endsWith("/v1") ? normalized : `${normalized}/v1`;
     return String(text)
-      .replace(/\{\{baseUrl\}\}/g, withV1)
-      .replace(/\{\{apiKey\}\}/g, keyToUse)
+      .replace(/\{\{baseUrl\}\}/g, setup.effectiveBaseUrl)
+      .replace(/\{\{apiKey\}\}/g, setup.manualKey)
       .replace(/\{\{model\}\}/g, setup.model || "provider/model-id");
   };
 
@@ -144,9 +126,9 @@ export default function DefaultToolCard({
                         value={setup.selectedApiKey}
                         onChange={setup.onApiKeyChange}
                         apiKeys={apiKeys}
-                        hashed={hashed}
+                        hashed={setup.hashed}
                       />
-                      {hashed && !setup.selectedApiKey?.trim() && (
+                      {setup.hashed && !setup.selectedApiKey?.trim() && (
                         <span className="text-[11px] text-subtle">
                           Guide snippets need a pasted key — a stored one can't be shown.
                         </span>

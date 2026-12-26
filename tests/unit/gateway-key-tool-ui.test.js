@@ -46,70 +46,63 @@ const EXTERNAL_MARKER = {
   externalRef: "0".repeat(64),
 };
 
-// ponytail: source-level guards until a component renderer lands; all cards
-// funnel through the meaningful helper tests below for output behavior.
+// ponytail: source-level guards until a component renderer lands. Hashed-key
+// handling lives in useSetupSettings (behavior: cli-setup-settings.test.js);
+// these pin that every card goes through it and none resolves a key itself.
 const cardRoot = resolve(
   import.meta.dirname,
   "../../src/app/(dashboard)/dashboard/cli-tools/components",
 );
 const readCard = (name) => readFileSync(resolve(cardRoot, `${name}ToolCard.js`), "utf8");
-const REMAINING = [
+const SINGLE_MODEL = ["Cline", "Kilo", "Hermes", "DeepSeekTui", "Jcode"];
+// Cards that call the shared hook, with the status route's storage flag.
+const HOOK_CARDS = [
+  "SingleModel",
+  "Claude",
+  "Codex",
+  "OpenCode",
   "Copilot",
   "Cowork",
-  "Cline",
-  "Kilo",
   "Droid",
-  "Hermes",
   "OpenClaw",
-  "DeepSeekTui",
-  "Jcode",
   "GrokBuild",
-  "Default",
 ];
 
-describe("remaining card hashed-key callsites", () => {
-  it.each(REMAINING)("%s passes hashed behavior to every helper call", (name) => {
+describe("card hashed-key callsites", () => {
+  it.each([...HOOK_CARDS, "Default"])("%s takes its keys from useSetupSettings", (name) => {
     const source = readCard(name);
-    const calls = [
-      ...source.matchAll(
-        /(?:resolveApiKey|manualApiKey)\(setup\.selectedApiKey, apiKeys([^)]*)\)/g,
-      ),
-    ];
-    expect(calls.length, `${name}: expected key helper callsites`).toBeGreaterThan(0);
-    for (const call of calls) expect(call[1]).toMatch(/, \{ hashed \}/);
-    expect(source).not.toContain("ACTIVE.defaultApiKey");
-    expect(source).toContain("hashedContext = false");
-    expect(source).toContain("hashed={hashed}");
+    const [, call] = source.match(/useSetupSettings\(\{([\s\S]*?)\}\);/);
+    expect(call).toContain("...props");
+    // Overriding these would detach the card from the shared key context.
+    expect(call).not.toMatch(/hashedContext|apiKeys/);
+    expect(source).toContain("setup.manualKey");
+    expect(source).toMatch(/hashed=\{(setup\.)?hashed\}/);
     expect(source).toContain("onChange={setup.onApiKeyChange}");
+  });
+
+  it.each(HOOK_CARDS)("%s passes its route status and applies the resolved key", (name) => {
+    const source = readCard(name);
+    const [, call] = source.match(/useSetupSettings\(\{([\s\S]*?)\}\);/);
+    expect(call).toMatch(/\bstatus,/);
+    expect(source).toContain("setup.applyKey");
+    expect(source).toContain("status?.credentialConfigured");
+  });
+
+  it.each([...HOOK_CARDS, ...SINGLE_MODEL, "Default"])("%s never resolves a key itself", (name) => {
+    const source = readCard(name);
+    expect(source).not.toMatch(/\b(resolveApiKey|manualApiKey|resolveSelectedApiKey)\b/);
+    expect(source).not.toContain("ACTIVE.defaultApiKey");
     expect(source).not.toMatch(/setField\("apiKey"/);
+  });
+
+  it.each(SINGLE_MODEL)("%s forwards every card prop to SingleModelToolCard", (name) => {
+    expect(readCard(name)).toContain("<SingleModelToolCard {...props} config={CONFIG} />");
   });
 
   it("setup panel threads shared authoritative key context into every card", () => {
     const source = readFileSync(resolve(cardRoot, "ToolSetupPanel.js"), "utf8");
     expect(source).toContain('data.keyContext?.storage === "hashed"');
     expect(source).toContain("hashedContext={hashedContext}");
-  });
-
-  it.each(["Cline", "Kilo", "Default"])(
-    "%s uses shared context rather than guessing legacy",
-    (name) => {
-      expect(readCard(name)).toContain("const hashed = hashedContext");
-    },
-  );
-
-  it.each([
-    "Copilot",
-    "Cowork",
-    "Droid",
-    "Hermes",
-    "OpenClaw",
-    "DeepSeekTui",
-    "Jcode",
-    "GrokBuild",
-  ])("%s uses route storage plus authoritative context fallback", (name) => {
-    const source = readCard(name);
-    expect(source).toContain('status?.storage === "hashed" || hashedContext');
-    expect(source).toContain("status?.credentialConfigured");
   });
 
   it("undefined key is absent from JSON, so same-destination server preserve is reachable", () => {

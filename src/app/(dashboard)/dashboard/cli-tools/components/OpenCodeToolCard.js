@@ -7,8 +7,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  resolveApiKey,
-  manualApiKey,
   toManualConfigs,
   ApiKeySelect,
   EndpointSegmentedPicker,
@@ -35,24 +33,12 @@ const FILE_HINT = "~/.config/opencode/opencode.json";
  * (saved wins, then on-disk, then defaults); the DB write goes out before the
  * immediate file POST.
  */
-export default function OpenCodeToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function OpenCodeToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: ENDPOINT,
-    onStatusUpdate,
     toolId: "opencode",
-    tunnelPublicUrl,
-    tailscaleUrl,
   });
   const noHost = useCliAccessStore((s) => s.noHost);
   const { status } = card;
@@ -74,20 +60,7 @@ export default function OpenCodeToolCard({
       apiKeyId: apiKeys.find((k) => k.key === rawKey)?.id,
     };
   }, [status, apiKeys]);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "opencode", apiKeys, defaults, disk, endpointContext });
-  // YAN-363 hashed storage: the GET is sanitized (no provider apiKey), so
-  // reuse means omitting apiKey; only a pasted key is ever written.
-  const hashed = card.status?.storage === "hashed" || hashedContext;
+  const setup = useSetupSettings({ ...props, toolId: "opencode", status, defaults, disk });
 
   const models = asList(setup.values.models);
   const activeModel = typeof setup.values.activeModel === "string" ? setup.values.activeModel : "";
@@ -100,21 +73,15 @@ export default function OpenCodeToolCard({
 
   const currentBaseUrl = findClientEntry(status?.config?.provider)?.options?.baseURL || "";
 
-  const getEffectiveBaseUrl = () => {
-    const u = setup.endpoint || baseUrl || "http://localhost:20128/v1";
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
-
   const postModels = async (nextModels, explicitActive) => {
     const validActive =
       explicitActive ?? (nextModels.includes(activeModel) ? activeModel : nextModels[0] || "");
-    const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
     await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        baseUrl: getEffectiveBaseUrl(),
-        ...(hashed && keyToUse === undefined ? {} : { apiKey: keyToUse }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.applyKey,
         models: nextModels,
         activeModel: validActive,
         subagentModel,
@@ -170,10 +137,9 @@ export default function OpenCodeToolCard({
   };
 
   const handleApply = () => {
-    const keyToUse = resolveApiKey(setup.selectedApiKey, apiKeys, { hashed });
     return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      ...(hashed && keyToUse === undefined ? {} : { apiKey: keyToUse }),
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
       models,
       activeModel: activeModel === "" ? "" : activeModel || models[0],
       subagentModel,
@@ -183,8 +149,8 @@ export default function OpenCodeToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildOpenCodeConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         models,
         activeModel: activeModel === "" ? "" : activeModel || models[0],
         subagentModel,
@@ -195,7 +161,7 @@ export default function OpenCodeToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking OpenCode CLI..."
         notInstalled={
@@ -238,10 +204,10 @@ export default function OpenCodeToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
-            existingConfigured={Boolean(card.status?.credentialConfigured)}
+            hashed={setup.hashed}
+            existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

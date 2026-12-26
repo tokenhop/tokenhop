@@ -1,185 +1,31 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  useSetupCard,
-  useSetupSettings,
-  resolveApiKey,
-  manualApiKey,
-  toManualConfigs,
-  ApiKeySelect,
-  EndpointSegmentedPicker,
-  SetupScaffold,
-  NotInstalledBlock,
-  SetupRow,
-  SingleModelRow,
-  ModelSelectModal,
-  ManualConfigModal,
-  deriveToolStatus,
-} from "./setupCard";
 import { buildHermesConfig } from "@/lib/cliToolConfigs/hermes";
+import { loopbackBaseUrl } from "./setupCard";
+import SingleModelToolCard from "./SingleModelToolCard";
 
-const ENDPOINT = "/api/cli-tools/hermes-settings";
+const CONFIG = {
+  toolId: "hermes",
+  statusUrl: "/api/cli-tools/hermes-settings",
+  fileHint: "~/.hermes/config.yaml",
+  checking: { label: "Checking Hermes Agent..." },
+  install: {
+    name: "Hermes Agent",
+    command:
+      "curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash",
+  },
+  model: { label: "Default model", title: "Select model for Hermes Agent" },
+  manual: { title: "Hermes Agent — Manual configuration" },
+  buildConfig: buildHermesConfig,
+  getDisk: (status) => ({ model: status.settings?.model?.default || undefined }),
+  getCurrentUrl: (status) => status?.settings?.model?.base_url,
+  normalizeBaseUrl: loopbackBaseUrl,
+};
 
 /**
- * Hermes Agent setup panel. Single default model; localhost is normalized
- * to 127.0.0.1. Writes ~/.hermes/config.yaml + ~/.hermes/.env.
+ * Hermes Agent setup panel; localhost is normalized to 127.0.0.1.
+ * Writes ~/.hermes/config.yaml + ~/.hermes/.env.
  */
-export default function HermesToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
-  const card = useSetupCard({
-    statusUrl: ENDPOINT,
-    onStatusUpdate,
-    toolId: "hermes",
-    tunnelPublicUrl,
-    tailscaleUrl,
-  });
-  const { status } = card;
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
-  const defaults = useMemo(() => ({ model: "", endpoint: "", apiKeyId: "" }), []);
-  // On the host, the installed config fills a model the user hasn't saved yet.
-  const disk = useMemo(
-    () => (status?.installed ? { model: status.settings?.model?.default || undefined } : null),
-    [status],
-  );
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "hermes", apiKeys, defaults, disk, endpointContext });
-
-  const currentBaseUrl = status?.settings?.model?.base_url || "";
-
-  const getEffectiveBaseUrl = () => {
-    const u = (setup.endpoint || baseUrl || "http://127.0.0.1:20128/v1").replace(
-      "://localhost",
-      "://127.0.0.1",
-    );
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
-
-  const handleApply = () => {
-    return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-      model: setup.model,
-    });
-  };
-
-  const getManualConfigs = () =>
-    toManualConfigs(
-      buildHermesConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        // No key: the .env gets the placeholder, so the dialog asks for one.
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
-        model: setup.model,
-      }),
-    );
-
-  return (
-    <>
-      <SetupScaffold
-        tool={tool}
-        status={deriveToolStatus(tool, card.status)}
-        checking={card.checking || !setup.loaded}
-        checkingLabel="Checking Hermes Agent..."
-        notInstalled={
-          !card.checking && status && !status.installed && !status.error ? (
-            <NotInstalledBlock
-              toolName="Hermes Agent"
-              onManualConfig={() => card.setShowManualModal(true)}
-              installCommand="curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash"
-              guideOpen={card.showInstallGuide}
-              onToggleGuide={() => card.setShowInstallGuide((v) => !v)}
-            />
-          ) : null
-        }
-        message={card.message}
-        onApply={handleApply}
-        applyDisabled={!setup.model}
-        applying={card.applying}
-        onReset={card.reset}
-        resetDisabled={!status?.hasTokenhop}
-        resetting={card.restoring}
-        onManualConfig={() => card.setShowManualModal(true)}
-        manualConfigs={getManualConfigs()}
-        fileHint="~/.hermes/config.yaml"
-        {...setup.scaffoldProps("~/.hermes/config.yaml")}
-      >
-        <EndpointSegmentedPicker
-          key={setup.pickerKey}
-          value={setup.endpoint || baseUrl}
-          {...setup.pickerProps}
-          currentUrl={currentBaseUrl}
-        />
-        {currentBaseUrl && (
-          <SetupRow label="Current" hint={currentBaseUrl}>
-            <span className="truncate font-mono text-xs text-muted">{currentBaseUrl}</span>
-          </SetupRow>
-        )}
-        <SetupRow label="API key">
-          <ApiKeySelect
-            value={setup.selectedApiKey}
-            onChange={setup.onApiKeyChange}
-            apiKeys={apiKeys}
-            hashed={hashed}
-            existingConfigured={Boolean(status?.credentialConfigured)}
-          />
-          {hashed && !setup.selectedApiKey?.trim() && (
-            <span className="text-[11px] text-subtle">
-              Manual configuration needs a pasted key — a stored one can't be shown.
-            </span>
-          )}
-        </SetupRow>
-        <SetupRow label="Default model">
-          <SingleModelRow
-            value={setup.model}
-            onChange={setup.setModel}
-            onPick={() => card.setModalOpen(true)}
-            pickDisabled={!activeProviders?.length}
-          />
-        </SetupRow>
-      </SetupScaffold>
-
-      {card.modalOpen && (
-        <ModelSelectModal
-          isOpen={card.modalOpen}
-          onClose={() => card.setModalOpen(false)}
-          onSelect={(m) => {
-            setup.setModel(m.value);
-            card.setModalOpen(false);
-          }}
-          selectedModel={setup.model}
-          activeProviders={activeProviders}
-          modelAliases={card.modelAliases}
-          title="Select model for Hermes Agent"
-        />
-      )}
-      <ManualConfigModal
-        isOpen={card.showManualModal}
-        onClose={() => card.setShowManualModal(false)}
-        title="Hermes Agent — Manual configuration"
-        configs={getManualConfigs()}
-      />
-    </>
-  );
+export default function HermesToolCard(props) {
+  return <SingleModelToolCard {...props} config={CONFIG} />;
 }

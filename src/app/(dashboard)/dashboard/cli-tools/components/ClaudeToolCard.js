@@ -1,35 +1,24 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Badge from "@/shared/components/Badge";
 import Checkbox from "@/shared/components/Checkbox";
 import SegmentedControl from "@/shared/components/SegmentedControl";
-import ModelSelectModal from "@/shared/components/ModelSelectModal";
-import ManualConfigModal from "@/shared/components/ManualConfigModal";
 import Tooltip from "@/shared/components/Tooltip";
-import ApiKeySelect from "./ApiKeySelect";
-import EndpointSegmentedPicker from "./EndpointSegmentedPicker";
-import SetupScaffold, { NotInstalledBlock, ModelRow } from "./SetupScaffold";
+import { ModelRow } from "./SetupScaffold";
 import { buildClaudeConfig } from "@/lib/cliToolConfigs/claude";
 import {
-  resolveApiKey,
-  manualApiKey,
+  useSetupCard,
+  useSetupSettings,
   toManualConfigs,
-  apiKeyPatch,
-  resolveSelectedApiKey,
-  savedEndpointUrl,
+  ApiKeySelect,
+  EndpointSegmentedPicker,
+  SetupScaffold,
+  NotInstalledBlock,
+  ModelSelectModal,
+  ManualConfigModal,
+  deriveToolStatus,
 } from "./setupCard";
-import {
-  rememberEndpoint,
-  readKeyPresets,
-  subscribeKeyPresets,
-  readPresets,
-  subscribePresets,
-} from "./cliEndpointPresets";
-import { deriveToolStatus } from "../lib/toolStatus";
-import { useToolSettings } from "../hooks/useToolSettings";
-import { markLocalOnly, useCliAccessStore } from "@/store/cliAccessStore";
-import { isLocalOnlyResponse } from "@/shared/utils/localOnly";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { useCliScope } from "../hooks/useCliScope";
 import { patchSettings } from "@/shared/utils/settingsApi";
@@ -45,81 +34,26 @@ const AUTO_COMPACT_OPTIONS = [
   { label: "700K", value: "698000" },
 ];
 
-// Stable snapshot for useSyncExternalStore's SSR fallback.
-const EMPTY = [];
-
-export default function ClaudeToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  activeProviders = [],
-  hasActiveProviders = false,
-  modelAliases = {},
-  ccFilterNaming: ccFilterNamingProp = false,
-  onStatusUpdate,
-  hashedContext = false,
-}) {
-  const { ready: settingsReady, scope: settingsScope, canHostOps } = useCliScope();
-  const allowedRef = useRef(settingsReady && canHostOps);
-  allowedRef.current = settingsReady && canHostOps;
-  const [hostStatus, setClaudeStatus] = useState(null);
-  const claudeStatus = settingsReady && canHostOps ? hostStatus : null;
-  const [checking, setChecking] = useState(() => !useCliAccessStore.getState().localOnly);
-  const [applying, setApplying] = useState(false);
-  const [restoring, setRestoring] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+export default function ClaudeToolCard(props) {
+  const {
+    tool,
+    baseUrl,
+    apiKeys = [],
+    activeProviders = [],
+    hasActiveProviders = false,
+    modelAliases = {},
+    ccFilterNaming: ccFilterNamingProp = false,
+  } = props;
+  const { ready: settingsReady, scope: settingsScope } = useCliScope();
+  const card = useSetupCard({
+    ...props,
+    statusUrl: "/api/cli-tools/claude-settings",
+    aliasesUrl: null,
+    toolId: "claude",
+  });
+  const { status } = card;
   const [currentEditingAlias, setCurrentEditingAlias] = useState(null);
-  const [showManualModal, setShowManualModal] = useState(false);
   const [ccFilterNaming, setCcFilterNaming] = useState(ccFilterNamingProp);
-  // Endpoint the picker chose at mount; not a user edit, so it isn't saved.
-  const [initUrl, setInitUrl] = useState("");
-  // ponytail: only typed, unsaved keys stay in memory; saved picks persist by
-  // apiKeyId (dashboard key) or apiKeyPreset (raw key preset, YAN-642).
-  const [customKey, setCustomKey] = useState(null);
-  const [pickerKey, setPickerKey] = useState(0);
-  const keyPresets = useSyncExternalStore(subscribeKeyPresets, readKeyPresets, () => EMPTY);
-  const savedPresets = useSyncExternalStore(subscribePresets, readPresets, () => EMPTY);
-
-  // Stable callback identity across renders — see setupCard.js. The latest
-  // callback lives in a ref so the effect below runs once per mount.
-  const onStatusUpdateRef = useRef(onStatusUpdate);
-  useEffect(() => {
-    onStatusUpdateRef.current = onStatusUpdate;
-  }, [onStatusUpdate]);
-
-  const fetchStatus = useCallback(async () => {
-    if (!allowedRef.current || useCliAccessStore.getState().localOnly) {
-      setChecking(false);
-      return;
-    }
-    const generation = useCliAccessStore.getState().generation;
-    setChecking(true);
-    try {
-      const res = await fetch("/api/cli-tools/claude-settings");
-      if (await isLocalOnlyResponse(res)) return markLocalOnly();
-      const data = await res.json();
-      if (!allowedRef.current || generation !== useCliAccessStore.getState().generation) return;
-      setClaudeStatus(data);
-      onStatusUpdateRef.current?.("claude", data);
-    } catch (err) {
-      if (!allowedRef.current || generation !== useCliAccessStore.getState().generation) return;
-      setClaudeStatus({ installed: false, error: err.message });
-    } finally {
-      setChecking(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!settingsReady) return;
-    if (!canHostOps) setClaudeStatus(null);
-    fetchStatus();
-  }, [fetchStatus, settingsReady, canHostOps]);
 
   // Shared (useToolSetupData) already loads /api/settings once; sync here.
   useEffect(() => {
@@ -142,8 +76,8 @@ export default function ClaudeToolCard({
 
   // On the host, the installed config fills fields the user hasn't saved yet.
   const disk = useMemo(() => {
-    if (!claudeStatus?.installed) return null;
-    const env = claudeStatus.settings?.env || {};
+    if (!status?.installed) return null;
+    const env = status.settings?.env || {};
     return {
       models: Object.fromEntries(
         (tool.defaultModels || []).map((m) => [m.alias, env[m.envKey] || m.defaultValue || ""]),
@@ -152,64 +86,19 @@ export default function ClaudeToolCard({
       apiKeyId: apiKeys.find((k) => k.key === env.ANTHROPIC_AUTH_TOKEN)?.id,
       autoCompactWindow: env.CLAUDE_CODE_AUTO_COMPACT_WINDOW || undefined,
       oneMContext: Boolean(tool.defaultModels?.some((m) => env[m.envKey]?.endsWith("[1m]"))),
-      exaMcpEnabled: Boolean(claudeStatus.exaMcpEnabled),
+      exaMcpEnabled: Boolean(status.exaMcpEnabled),
     };
-  }, [claudeStatus, tool.defaultModels, apiKeys]);
+  }, [status, tool.defaultModels, apiKeys]);
 
-  const [values, setField, settings] = useToolSettings("claude", defaults, disk);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  // A saved endpoint follows its option's current URL (YAN-647).
-  const savedEndpoint = savedEndpointUrl(values, endpointContext, savedPresets);
-  const { models: modelMappings, autoCompactWindow, oneMContext, exaMcpEnabled } = values;
-  // YAN-363 hashed storage: the GET is sanitized (no ANTHROPIC_AUTH_TOKEN),
-  // so reuse means omitting the key; only a pasted key is ever written.
-  const hashed = claudeStatus?.storage === "hashed" || hashedContext;
-  const diskToken = claudeStatus?.installed
-    ? claudeStatus.settings?.env?.ANTHROPIC_AUTH_TOKEN || ""
-    : "";
-  const selectedApiKey = resolveSelectedApiKey({
-    customKey,
-    apiKeys,
-    keyPresets,
-    values,
-    fallback: diskToken,
+  const setup = useSetupSettings({
+    ...props,
+    toolId: "claude",
+    status,
+    defaults,
+    disk,
+    fallbackApiKey: status?.installed ? status.settings?.env?.ANTHROPIC_AUTH_TOKEN : "",
   });
-
-  const handleApiKeyChange = (key) => {
-    const patch = apiKeyPatch(key, apiKeys, keyPresets);
-    if (!patch) return setCustomKey(key);
-    setCustomKey(null);
-    settings.setFields(patch);
-  };
-
-  const handleEndpointChange = (url, meta) => {
-    if (meta?.init) setInitUrl(url);
-    else settings.setFields({ endpoint: url, endpointId: meta?.id });
-  };
-
-  const handleResetDefaults = async () => {
-    if (!(await settings.reset())) return;
-    setCustomKey(null);
-    setInitUrl("");
-    setPickerKey((k) => k + 1);
-  };
-
-  const handleLoadFromFile = () => {
-    settings.loadFromDisk();
-    // The saved endpoint id would keep winning over the file URL, so clear it.
-    if (values.endpointId) settings.setFields({ endpointId: undefined });
-    setCustomKey(null);
-    setPickerKey((k) => k + 1);
-  };
+  const { models: modelMappings, autoCompactWindow, oneMContext, exaMcpEnabled } = setup.values;
 
   const withContextMarker = (value, enabled) => {
     const { model } = stripModelContextMarker(value);
@@ -221,11 +110,11 @@ export default function ClaudeToolCard({
     tool.defaultModels?.forEach((m) => {
       if (next[m.alias]) next[m.alias] = withContextMarker(next[m.alias], enabled);
     });
-    settings.setFields({ oneMContext: enabled, models: next });
+    setup.setFields({ oneMContext: enabled, models: next });
   };
 
   const handleModelChange = (alias, val) => {
-    setField("models", { ...modelMappings, [alias]: val });
+    setup.setField("models", { ...modelMappings, [alias]: val });
   };
 
   // Picked models follow the [1m] toggle; typed values stay as typed.
@@ -245,13 +134,8 @@ export default function ClaudeToolCard({
     }
   };
 
-  const getEffectiveBaseUrl = () => {
-    const u = savedEndpoint || initUrl || baseUrl || "http://localhost:20128/v1";
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
-
   const buildEnv = (apiKey) => {
-    const env = { ANTHROPIC_BASE_URL: getEffectiveBaseUrl() };
+    const env = { ANTHROPIC_BASE_URL: setup.effectiveBaseUrl };
     if (apiKey) env.ANTHROPIC_AUTH_TOKEN = apiKey;
     tool.defaultModels?.forEach((m) => {
       const target = modelMappings[m.alias];
@@ -260,72 +144,22 @@ export default function ClaudeToolCard({
     return env;
   };
 
-  const handleApply = async () => {
-    setApplying(true);
-    setMessage(null);
-    try {
-      const env = buildEnv(resolveApiKey(selectedApiKey, apiKeys, { hashed }));
-      if (hashed && env.ANTHROPIC_AUTH_TOKEN === undefined) {
-        // Omitted slot: the server reuses the stored disk credential for the
-        // same destination, and 400s when it can't — no invented fallback.
-        delete env.ANTHROPIC_AUTH_TOKEN;
-      }
-      const res = await fetch("/api/cli-tools/claude-settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ env, exaMcpEnabled, autoCompactWindow }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
-        setMessage({ type: "success", text: "Settings applied successfully." });
-        await fetchStatus();
-      } else {
-        setMessage({ type: "error", text: data.error || "Failed to apply settings." });
-      }
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    } finally {
-      setApplying(false);
-    }
-  };
-
-  const handleReset = async () => {
-    setRestoring(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/cli-tools/claude-settings", { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        // Saved card preferences stay; "Reset to defaults" clears those.
-        setMessage({ type: "success", text: "Settings reset successfully." });
-        await fetchStatus();
-      } else {
-        setMessage({ type: "error", text: data.error || "Failed to reset settings." });
-      }
-      return res.ok;
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-      return false;
-    } finally {
-      setRestoring(false);
-    }
-  };
+  // Hashed storage with no pasted key leaves the token out: the server reuses
+  // the credential on disk for the same destination, and 400s when it can't.
+  const handleApply = () =>
+    card.apply(
+      { env: buildEnv(setup.applyKey), exaMcpEnabled, autoCompactWindow },
+      setup.effectiveBaseUrl,
+    );
 
   const getManualConfigs = () =>
     toManualConfigs(
       buildClaudeConfig({
-        env: buildEnv(manualApiKey(selectedApiKey, apiKeys, { hashed })),
+        env: buildEnv(setup.manualKey),
         exaMcpEnabled,
         autoCompactWindow,
       }),
     );
-  // On hashed storage Apply may reuse the stored key the browser cannot read,
-  // but the manual dialog can only print an explicitly pasted key — never a
-  // prefix or default pretending to be one.
-  const manualKeyReady = !hashed || Boolean(selectedApiKey?.trim());
-
-  const derived = deriveToolStatus(tool, claudeStatus);
   const isCombo = (val) => {
     const { model } = stripModelContextMarker(val || "");
     return Boolean(model && (modelAliases[model] || model.startsWith("claude-")));
@@ -335,59 +169,50 @@ export default function ClaudeToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={derived}
-        version={claudeStatus?.installed ? "detected" : undefined}
-        checking={!settingsReady || (canHostOps && checking) || !settings.loaded}
+        status={deriveToolStatus(tool, status)}
+        version={status?.installed ? "detected" : undefined}
+        checking={card.checking || !setup.loaded}
         checkingLabel="Checking Claude CLI..."
         notInstalled={
-          !checking && claudeStatus && !claudeStatus.installed && !claudeStatus.error ? (
+          !card.checking && status && !status.installed && !status.error ? (
             <NotInstalledBlock
               toolName="Claude Code"
-              onManualConfig={() => setShowManualModal(true)}
+              onManualConfig={() => card.setShowManualModal(true)}
               installCommand="npm install -g @anthropic-ai/claude-code"
               installHint="After installation, run claude in a terminal to verify."
-              guideOpen={showInstallGuide}
-              onToggleGuide={() => setShowInstallGuide((v) => !v)}
+              guideOpen={card.showInstallGuide}
+              onToggleGuide={() => card.setShowInstallGuide((v) => !v)}
             />
           ) : null
         }
-        message={message}
+        message={card.message}
         onApply={handleApply}
         applyDisabled={!hasActiveProviders}
-        applying={applying}
-        onReset={handleReset}
-        resetDisabled={!claudeStatus?.hasTokenhop}
-        resetting={restoring}
-        onManualConfig={() => setShowManualModal(true)}
+        applying={card.applying}
+        onReset={card.reset}
+        resetDisabled={!status?.hasTokenhop}
+        resetting={card.restoring}
+        onManualConfig={() => card.setShowManualModal(true)}
         manualConfigs={getManualConfigs()}
         fileHint="~/.claude/settings.json"
-        saveStatus={settings.status}
-        onResetDefaults={settings.hasSaved ? handleResetDefaults : undefined}
-        differsHint={settings.differs.length ? "~/.claude/settings.json" : undefined}
-        onLoadFromFile={handleLoadFromFile}
+        {...setup.scaffoldProps("~/.claude/settings.json")}
       >
         <EndpointSegmentedPicker
-          key={pickerKey}
-          value={savedEndpoint || initUrl || baseUrl}
-          savedUrl={savedEndpoint}
-          onChange={handleEndpointChange}
-          requiresExternalUrl={tool.requiresExternalUrl}
-          tunnelEnabled={tunnelEnabled}
-          tunnelPublicUrl={tunnelPublicUrl}
-          tailscaleEnabled={tailscaleEnabled}
-          tailscaleUrl={tailscaleUrl}
+          key={setup.pickerKey}
+          value={setup.endpoint || baseUrl}
+          {...setup.pickerProps}
         />
 
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted">API key</span>
           <ApiKeySelect
-            value={selectedApiKey}
-            onChange={handleApiKeyChange}
+            value={setup.selectedApiKey}
+            onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
-            existingConfigured={Boolean(claudeStatus?.credentialConfigured)}
+            hashed={setup.hashed}
+            existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !manualKeyReady && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>
@@ -404,7 +229,7 @@ export default function ClaudeToolCard({
               onChange={(val) => handleModelChange(m.alias, val)}
               onPick={() => {
                 setCurrentEditingAlias(m.alias);
-                setModalOpen(true);
+                card.setModalOpen(true);
               }}
               pickDisabled={!hasActiveProviders}
               pickLabel={`Pick ${m.name}`}
@@ -420,7 +245,7 @@ export default function ClaudeToolCard({
           <SegmentedControl
             options={AUTO_COMPACT_OPTIONS}
             value={autoCompactWindow}
-            onChange={(v) => setField("autoCompactWindow", v)}
+            onChange={(v) => setup.setField("autoCompactWindow", v)}
             aria-label="Auto-compact window"
             size="sm"
           />
@@ -466,7 +291,7 @@ export default function ClaudeToolCard({
           />
           <Checkbox
             checked={exaMcpEnabled}
-            onChange={(v) => setField("exaMcpEnabled", v)}
+            onChange={(v) => setup.setField("exaMcpEnabled", v)}
             label={
               <span className="inline-flex items-center gap-1.5">
                 <span>Add Exa MCP for web search</span>
@@ -484,10 +309,10 @@ export default function ClaudeToolCard({
         </div>
       </SetupScaffold>
 
-      {modalOpen && (
+      {card.modalOpen && (
         <ModelSelectModal
-          isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
+          isOpen={card.modalOpen}
+          onClose={() => card.setModalOpen(false)}
           onSelect={(m) => {
             if (currentEditingAlias) handleModelPick(currentEditingAlias, m.value);
           }}
@@ -499,8 +324,8 @@ export default function ClaudeToolCard({
       )}
 
       <ManualConfigModal
-        isOpen={showManualModal}
-        onClose={() => setShowManualModal(false)}
+        isOpen={card.showManualModal}
+        onClose={() => card.setShowManualModal(false)}
         title="Claude Code — Manual configuration"
         configs={getManualConfigs()}
       />

@@ -5,8 +5,7 @@ import {
   useSetupCard,
   useSetupSettings,
   asMap,
-  resolveApiKey,
-  manualApiKey,
+  loopbackBaseUrl,
   ApiKeySelect,
   EndpointSegmentedPicker,
   SetupScaffold,
@@ -33,30 +32,14 @@ const ENDPOINT = "/api/cli-tools/openclaw-settings";
  * Open Claw setup panel: primary model + optional per-agent overrides.
  * Writes ~/.openclaw/openclaw.json via /api/cli-tools/openclaw-settings.
  */
-export default function OpenClawToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function OpenClawToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: ENDPOINT,
-    onStatusUpdate,
     toolId: "openclaw",
-    tunnelPublicUrl,
-    tailscaleUrl,
   });
   const { status } = card;
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
   const [agentModalFor, setAgentModalFor] = useState(null);
   // Remotely there is no on-disk agent list; the user adds rows for the snippet.
   const localOnly = useCliAccessStore((s) => s.localOnly);
@@ -80,35 +63,24 @@ export default function OpenClawToolCard({
       agentModels: Object.keys(fromAgents).length ? fromAgents : undefined,
     };
   }, [status, apiKeys]);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "openclaw", apiKeys, defaults, disk, endpointContext });
+  const setup = useSetupSettings({
+    ...props,
+    toolId: "openclaw",
+    status,
+    defaults,
+    disk,
+    normalizeBaseUrl: loopbackBaseUrl,
+  });
   const selectedModel = setup.model;
   const agentModels = asMap(setup.values.agentModels);
   const remoteAgents = asMap(setup.values.remoteAgents);
 
   const currentBaseUrl = findClientEntry(status?.settings?.models?.providers)?.baseUrl || "";
 
-  const getEffectiveBaseUrl = () => {
-    const u = (setup.endpoint || baseUrl || "http://127.0.0.1:20128/v1").replace(
-      "://localhost",
-      "://127.0.0.1",
-    );
-    return u.endsWith("/v1") ? u : `${u}/v1`;
-  };
-
   const handleApply = () => {
     return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
       model: selectedModel,
       agentModels,
     });
@@ -135,8 +107,8 @@ export default function OpenClawToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildOpenClawConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         model: selectedModel,
         agents,
         agentModels,
@@ -147,7 +119,7 @@ export default function OpenClawToolCard({
     <>
       <SetupScaffold
         tool={tool}
-        status={deriveToolStatus(tool, card.status)}
+        status={deriveToolStatus(tool, status)}
         checking={card.checking || !setup.loaded}
         checkingLabel="Checking Open Claw CLI..."
         notInstalled={
@@ -189,10 +161,10 @@ export default function OpenClawToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
+            hashed={setup.hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

@@ -49,6 +49,9 @@ describe("rendered cards: member vs legacy host (YAN-374)", () => {
     ["KiloToolCard.js", "kilo"],
     ["DefaultToolCard.js", "roo"],
     ["DroidToolCard.js", "droid"],
+    ["HermesToolCard.js", "hermes"],
+    ["DeepSeekTuiToolCard.js", "deepseek-tui"],
+    ["JcodeToolCard.js", "jcode"],
   ];
   beforeAll(async () => {
     ssr = await createSsr();
@@ -151,14 +154,11 @@ describe("no host status fetch before auth ready or for members (YAN-374)", () =
     expect(firstFetch).toBeGreaterThan(src.indexOf("if (!canHostOps)"));
   });
 
-  it("ClaudeToolCard uses the same gate; status is null for members", () => {
+  it("ClaudeToolCard goes through the same gate: no status fetch of its own", () => {
     const src = readSrc("components/ClaudeToolCard.js");
-    expect(src).toContain("useCliScope()");
-    expect(src).toContain("const claudeStatus = settingsReady && canHostOps ? hostStatus : null;");
-    expect(src).toMatch(
-      /if \(!settingsReady\) return;\n\s+if \(!canHostOps\) setClaudeStatus\(null\);/,
-    );
-    expect(src).toContain("!allowedRef.current ||");
+    expect(src).toContain("useSetupCard({");
+    expect(src).toContain("const { status } = card;");
+    expect(src).not.toMatch(/\bfetch\(/);
   });
 });
 

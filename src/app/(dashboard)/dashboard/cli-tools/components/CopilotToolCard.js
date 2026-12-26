@@ -8,8 +8,6 @@ import {
   useSetupCard,
   useSetupSettings,
   asList,
-  resolveApiKey,
-  manualApiKey,
   toManualConfigs,
   ApiKeySelect,
   EndpointSegmentedPicker,
@@ -32,34 +30,18 @@ const ENDPOINT = "/api/cli-tools/copilot-settings";
  * editor, not on this machine. Fields persist via `useSetupSettings`;
  * the DB write goes out before the immediate file POST.
  */
-export default function CopilotToolCard({
-  tool,
-  baseUrl,
-  apiKeys = [],
-  activeProviders = [],
-  tunnelEnabled = false,
-  tunnelPublicUrl = "",
-  tailscaleEnabled = false,
-  tailscaleUrl = "",
-  onStatusUpdate,
-  hashedContext = false,
-}) {
+export default function CopilotToolCard(props) {
+  const { tool, baseUrl, apiKeys = [], activeProviders = [] } = props;
   const card = useSetupCard({
+    ...props,
     statusUrl: ENDPOINT,
-    onStatusUpdate,
     toolId: "copilot",
-    tunnelPublicUrl,
-    tailscaleUrl,
     getApplySuccessMessage: (data) => data.message || "Settings applied. Reload VS Code.",
   });
   const noHost = useCliAccessStore((s) => s.noHost);
   const platform = useManualPlatform();
   const { status } = card;
   const selectedModelsRef = useRef([]);
-  // YAN-363: this route reports storage/credentialConfigured directly; the
-  // shared context only breaks ties. Hashed: pasted key or omission — the
-  // server preserves the disk credential for an unchanged destination.
-  const hashed = status?.storage === "hashed" || hashedContext;
 
   const defaults = useMemo(() => ({ models: [], endpoint: "", apiKeyId: "" }), []);
   // The host's chatLanguageModels.json fills values the user hasn't saved yet.
@@ -73,17 +55,7 @@ export default function CopilotToolCard({
       apiKeyId: apiKeys.find((k) => k.key === entry?.apiKey)?.id,
     };
   }, [status, apiKeys]);
-  const endpointContext = useMemo(
-    () => ({
-      tunnelEnabled,
-      tunnelPublicUrl,
-      tailscaleEnabled,
-      tailscaleUrl,
-      requiresExternalUrl: tool.requiresExternalUrl,
-    }),
-    [tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl, tool.requiresExternalUrl],
-  );
-  const setup = useSetupSettings({ toolId: "copilot", apiKeys, defaults, disk, endpointContext });
+  const setup = useSetupSettings({ ...props, toolId: "copilot", status, defaults, disk });
 
   const models = asList(setup.values.models);
 
@@ -91,18 +63,13 @@ export default function CopilotToolCard({
     selectedModelsRef.current = models;
   }, [models]);
 
-  const getEffectiveBaseUrl = () => {
-    const fallback = setup.endpoint || baseUrl || "http://localhost:20128/v1";
-    return fallback.endsWith("/v1") ? fallback : `${fallback}/v1`;
-  };
-
   const postModels = async (nextModels) => {
     await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.applyKey,
         models: nextModels,
       }),
     }).catch(() => {});
@@ -110,8 +77,8 @@ export default function CopilotToolCard({
 
   const handleApply = () => {
     return card.apply({
-      baseUrl: getEffectiveBaseUrl(),
-      apiKey: resolveApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+      baseUrl: setup.effectiveBaseUrl,
+      apiKey: setup.applyKey,
       models,
     });
   };
@@ -119,8 +86,8 @@ export default function CopilotToolCard({
   const getManualConfigs = () =>
     toManualConfigs(
       buildCopilotConfig({
-        baseUrl: getEffectiveBaseUrl(),
-        apiKey: manualApiKey(setup.selectedApiKey, apiKeys, { hashed }),
+        baseUrl: setup.effectiveBaseUrl,
+        apiKey: setup.manualKey,
         models,
         platform,
       }),
@@ -161,10 +128,10 @@ export default function CopilotToolCard({
             value={setup.selectedApiKey}
             onChange={setup.onApiKeyChange}
             apiKeys={apiKeys}
-            hashed={hashed}
+            hashed={setup.hashed}
             existingConfigured={Boolean(status?.credentialConfigured)}
           />
-          {hashed && !setup.selectedApiKey?.trim() && (
+          {setup.hashed && !setup.selectedApiKey?.trim() && (
             <span className="text-[11px] text-subtle">
               Manual configuration needs a pasted key — a stored one can't be shown.
             </span>

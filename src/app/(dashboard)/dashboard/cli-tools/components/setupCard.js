@@ -18,22 +18,24 @@ import {
   asList,
   asMap,
   asObjectList,
-  apiKeyPatch,
-  resolveSelectedApiKey,
-  savedEndpointUrl,
+  loopbackBaseUrl,
   useSetupSettings,
 } from "../hooks/useSetupSettings";
 import { markLocalOnly, useCliAccessStore } from "@/store/cliAccessStore";
 import { isLocalOnlyResponse } from "@/shared/utils/localOnly";
 import { withWorkspace } from "@/shared/utils/workspaceUrl";
 
-const LOCAL_ONLY = Symbol("localOnly");
 import { useCliScope } from "../hooks/useCliScope";
+
+const LOCAL_ONLY = Symbol("localOnly");
+// `text` key: scripts/i18n-literals.mjs extracts it, a returned string it does not.
+const APPLIED = { text: "Settings applied successfully." };
 
 /**
  * Shared hook for the panel-style setup cards. Owns status fetching,
  * apply/reset requests, feedback and model aliases. Per-tool cards own their
- * model state, persisted fields (`useSetupSettings`) and POST bodies.
+ * model state, persisted fields (`useSetupSettings`) and POST bodies. Pass
+ * `aliasesUrl: null` when the card already gets its model aliases as a prop.
  */
 export function useSetupCard({
   statusUrl,
@@ -42,7 +44,7 @@ export function useSetupCard({
   toolId,
   tunnelPublicUrl,
   tailscaleUrl,
-  getApplySuccessMessage = () => "Settings applied successfully.",
+  getApplySuccessMessage = () => APPLIED.text,
 }) {
   const { ready, canHostOps, scope } = useCliScope();
   const workspaceId = scope?.workspaceId ?? null;
@@ -90,7 +92,8 @@ export function useSetupCard({
     }
   };
 
-  const apply = async (body) => {
+  /** `endpointUrl`: the applied base URL, for a body that has no `baseUrl` field. */
+  const apply = async (body, endpointUrl = body.baseUrl) => {
     setApplying(true);
     setMessage(null);
     try {
@@ -101,7 +104,7 @@ export function useSetupCard({
       });
       const data = await res.json();
       if (res.ok) {
-        rememberEndpoint(body.baseUrl, { tunnelPublicUrl, tailscaleUrl });
+        rememberEndpoint(endpointUrl, { tunnelPublicUrl, tailscaleUrl });
         setMessage({ type: "success", text: getApplySuccessMessage(data) });
         fetchStatus();
       } else {
@@ -163,7 +166,7 @@ export function useSetupCard({
         });
     }
     // Members lack the connections metadata read behind aliases (YAN-374).
-    (useCliAccessStore.getState().noHost
+    (!aliasesUrl || useCliAccessStore.getState().noHost
       ? Promise.resolve(null)
       : fetch(withWorkspace(aliasesUrl, workspaceId))
     )
@@ -179,15 +182,12 @@ export function useSetupCard({
 
   return {
     status: allowed ? status : null,
-    setStatus,
     fetchStatus,
     apply,
     reset,
     checking: !ready || (canHostOps && checking),
     applying,
-    setApplying,
     restoring,
-    setRestoring,
     message,
     setMessage,
     showInstallGuide,
@@ -200,21 +200,14 @@ export function useSetupCard({
   };
 }
 
-export {
-  API_KEY_PLACEHOLDER,
-  resolveApiKey,
-  manualApiKey,
-  toManualConfigs,
-} from "@/lib/cliToolConfigs/shared";
+export { toManualConfigs } from "@/lib/cliToolConfigs/shared";
 
 export {
   useSetupSettings,
   asList,
   asMap,
   asObjectList,
-  resolveSelectedApiKey,
-  apiKeyPatch,
-  savedEndpointUrl,
+  loopbackBaseUrl,
   ApiKeySelect,
   EndpointSegmentedPicker,
   SetupScaffold,
@@ -224,7 +217,6 @@ export {
   SingleModelRow,
   ModelSelectModal,
   ManualConfigModal,
-  rememberEndpoint,
   matchKnownEndpoint,
   deriveToolStatus,
 };
