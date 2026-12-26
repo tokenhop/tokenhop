@@ -5,11 +5,15 @@
  */
 
 import { mintMetaCodeKey } from "../metaCode.js";
+import { boundedMap, hashCacheKey } from "../../utils/boundedMap.js";
 import { parseResetTime, toFiniteNumber } from "./shared.js";
 
 // Dashboard polls every 60s; cache so each poll doesn't hit Meta. `force` bypasses.
 const CACHE_TTL_MS = 60000;
-const cache = new Map(); // dcaToken → { at, value }
+const CACHE_MAX_SIZE = 256;
+const cache = boundedMap(CACHE_MAX_SIZE, {
+  isExpired: (entry, now) => now - entry.at >= CACHE_TTL_MS,
+}); // sha256(dcaToken) → { at, value }
 
 function percentQuota(win) {
   const used = Math.min(100, Math.max(0, toFiniteNumber(win?.used_percent, 0)));
@@ -54,9 +58,14 @@ export async function getMetaCodeUsage(dcaToken, proxyOptions = null, { force = 
   if (!dcaToken) {
     return { message: "Quota is only available for Meta Code accounts connected via sign-in." };
   }
-  const hit = cache.get(dcaToken);
-  if (!force && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  const key = hashCacheKey(dcaToken);
+  if (!force) {
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  }
   const value = await fetchMetaCodeUsage(dcaToken, proxyOptions);
-  cache.set(dcaToken, { at: Date.now(), value });
+  cache.set(key, { at: Date.now(), value });
   return value;
 }
+
+export const __test__ = { cache, CACHE_TTL_MS, CACHE_MAX_SIZE };
