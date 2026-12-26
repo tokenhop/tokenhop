@@ -170,7 +170,7 @@ function buildActions() {
       hint: "Providers",
       keywords: "add new provider oauth api key connect account",
       icon: "add_circle",
-      run: { type: "navigate", href: "/dashboard/providers/new" },
+      run: { type: "navigate", href: "/dashboard/providers" },
     },
     {
       id: "action:new-combo",
