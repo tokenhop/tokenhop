@@ -604,7 +604,7 @@ button:disabled,
   font-size: 0.875em;
   font-family: var(--signal-font-mono);
 }
-.changelog-body a {
+.changelog-body a[href] {
   color: var(--signal-coral-ink);
   text-decoration: underline;
 }
