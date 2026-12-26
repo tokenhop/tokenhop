@@ -3,9 +3,27 @@
 
 const ICON_ALIASES = {
   "perplexity-agent": "perplexity",
+  "perplexity-web": "perplexity",
   "gitlab-duo": "gitlab",
   "vercel-ai-gateway": "vercel",
   "ollama-search": "ollama",
+  "ollama-local": "ollama",
+  "glm-cn": "glm",
+  "minimax-cn": "minimax",
+  "vertex-partner": "vertex",
+  clinepass: "cline",
+  "codebuddy-intl": "codebuddy-cn",
+  "opencode-go": "opencode",
+  "kimi-coding": "kimi",
+  "alicode-intl": "alicode",
+  "alims-intl": "alicode",
+  "alitp-intl": "alicode",
+  "grok-cli": "xai",
+  "grok-web": "xai",
+  "selfhosted-embedding": "local-device",
+  "selfhosted-stt": "local-device",
+  "selfhosted-tts": "local-device",
+  "xiaomi-tokenplan": "xiaomi-mimo",
 };
 
 // User-created compatible nodes (`openai-compatible-<uuid>`) share their family's logo.
