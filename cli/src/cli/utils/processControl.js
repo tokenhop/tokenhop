@@ -160,12 +160,49 @@ function matchesBinaryName(exePath, binPattern) {
   return new RegExp(`^${binPattern}$`, "i").test(base);
 }
 
+function matchDirPrefixPath(str, dir) {
+  if (!dir || !/\s/.test(dir)) return null;
+  const cleanDir = dir.replace(/[\\/]+$/, "");
+  if (!cleanDir) return null;
+  const isWinPath = /^[A-Za-z]:[\\/]/.test(cleanDir);
+  const head = str.slice(0, cleanDir.length);
+  const matchesDir = isWinPath ? head.toLowerCase() === cleanDir.toLowerCase() : head === cleanDir;
+  if (!matchesDir) return null;
+  const sep = str[cleanDir.length];
+  if (sep !== "/" && sep !== "\\") return null;
+  const tail = str.slice(cleanDir.length + 1);
+  const tailSpace = tail.search(/\s/);
+  const relPath = tailSpace === -1 ? tail : tail.slice(0, tailSpace);
+  if (!relPath) return null;
+  return {
+    matched: `${str.slice(0, cleanDir.length + 1)}${relPath}`,
+    rest: tailSpace === -1 ? "" : tail.slice(tailSpace).trim(),
+  };
+}
+
+function matchExactPrefixPath(str, targetPath) {
+  const cleanTarget = String(targetPath || "").trim();
+  if (!cleanTarget || !/\s/.test(cleanTarget)) return null;
+  const isWinPath = /^[A-Za-z]:[\\/]/.test(cleanTarget);
+  const head = str.slice(0, cleanTarget.length);
+  const matches = isWinPath
+    ? head.toLowerCase() === cleanTarget.toLowerCase()
+    : head === cleanTarget;
+  if (!matches) return null;
+  const next = str[cleanTarget.length];
+  if (next && !/\s/.test(next)) return null;
+  return {
+    matched: head,
+    rest: str.slice(cleanTarget.length).trim(),
+  };
+}
+
 // Extract the leading executable and remaining argument string from a command line.
 // Identifies argv[0] separately from arguments so relative args like
-// `/usr/bin/vim bin/cloudflared` are never consumed as part of the executable path,
-// while still supporting quoted paths and unquoted paths with spaces in standard
-// user/Windows locations or DATA_DIR.
-function matchLeadingBinary(cmd, binPattern) {
+// `/usr/bin/vim bin/cloudflared` or `/home/editor bin/tools/cloudflared` are never
+// consumed as part of the executable path, while preserving quoted paths, known
+// DATA_DIR paths with spaces, and Windows Program Files `.exe` paths.
+function matchLeadingBinary(cmd, binPattern, opts = {}) {
   if (!cmd) return null;
   const trimmed = String(cmd).trim();
   if (!trimmed) return null;
@@ -186,38 +223,21 @@ function matchLeadingBinary(cmd, binPattern) {
     return { exe: firstToken, rest: firstSpace === -1 ? "" : trimmed.slice(firstSpace).trim() };
   }
 
-  const dataDir = getDataDir();
-  if (dataDir && /\s/.test(dataDir)) {
-    const prefix = dataDir.endsWith(path.sep) ? dataDir : `${dataDir}${path.sep}`;
-    if (trimmed.startsWith(prefix)) {
-      const tail = trimmed.slice(prefix.length);
-      const tailSpace = tail.search(/\s/);
-      const relExe = tailSpace === -1 ? tail : tail.slice(0, tailSpace);
-      const fullExe = `${prefix}${relExe}`;
-      if (matchesBinaryName(fullExe, binPattern)) {
-        return { exe: fullExe, rest: tailSpace === -1 ? "" : tail.slice(tailSpace).trim() };
-      }
-    }
+  const dataDir = opts.dataDir ?? getDataDir();
+  const dataDirMatch = matchDirPrefixPath(trimmed, dataDir);
+  if (dataDirMatch && matchesBinaryName(dataDirMatch.matched, binPattern)) {
+    return { exe: dataDirMatch.matched, rest: dataDirMatch.rest };
   }
 
-  const winMatch = trimmed.match(
+  // Unquoted Windows Program Files `.exe` path (e.g. `C:\Program Files\nodejs\node.exe`).
+  const winProgramFilesMatch = trimmed.match(
     new RegExp(
-      `^([A-Za-z]:[\\\\/](?:(?!\\.exe(?:\\s|$))[^\\r\\n"])*?[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
+      `^([A-Za-z]:[\\\\/]Program Files(?: \\(x86\\))?[\\\\/](?:(?!\\.exe(?:\\s|$))[^\\r\\n"])*?[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
       "i",
     ),
   );
-  if (winMatch && /\.exe$/i.test(winMatch[1])) {
-    return { exe: winMatch[1], rest: (winMatch[2] || "").trim() };
-  }
-
-  const unixHomeMatch = trimmed.match(
-    new RegExp(
-      `^(\\/(?:Users|home)\\/[^/\\r\\n"]+\\/[^\\s"]*[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
-      "i",
-    ),
-  );
-  if (unixHomeMatch) {
-    return { exe: unixHomeMatch[1], rest: (unixHomeMatch[2] || "").trim() };
+  if (winProgramFilesMatch && /\.exe$/i.test(winProgramFilesMatch[1])) {
+    return { exe: winProgramFilesMatch[1], rest: (winProgramFilesMatch[2] || "").trim() };
   }
 
   return null;
@@ -233,57 +253,76 @@ function stripLeadingSudo(cmd) {
   return sudoMatch.rest.replace(/^(?:-[A-Za-z-]+\s+)+/, "");
 }
 
+function nextToken(str, offset) {
+  let i = offset;
+  while (i < str.length && /\s/.test(str[i])) i++;
+  if (i >= str.length) return null;
+  const start = i;
+  const quote = str[i];
+  if (quote === '"' || quote === "'") {
+    const end = str.indexOf(quote, i + 1);
+    if (end === -1) return { value: str.slice(i + 1), start, nextIndex: str.length, quoted: true };
+    return { value: str.slice(i + 1, end), start, nextIndex: end + 1, quoted: true };
+  }
+  while (i < str.length && !/\s/.test(str[i])) i++;
+  return { value: str.slice(start, i), start, nextIndex: i, quoted: false };
+}
+
 function tokenizeArgs(str) {
   const tokens = [];
-  let i = 0;
   const s = String(str || "");
-  while (i < s.length) {
-    while (i < s.length && /\s/.test(s[i])) i++;
-    if (i >= s.length) break;
-    const quote = s[i];
-    if (quote === '"' || quote === "'") {
-      const end = s.indexOf(quote, i + 1);
-      if (end === -1) {
-        tokens.push(s.slice(i + 1));
-        break;
-      }
-      tokens.push(s.slice(i + 1, end));
-      i = end + 1;
-    } else {
-      let end = i;
-      while (end < s.length && !/\s/.test(s[end])) end++;
-      tokens.push(s.slice(i, end));
-      i = end;
-    }
+  let offset = 0;
+  let tok = nextToken(s, offset);
+  while (tok) {
+    tokens.push(tok.value);
+    offset = tok.nextIndex;
+    tok = nextToken(s, offset);
   }
   return tokens;
 }
 
 // Extract the script path that Node/Bun executes from its argument string,
 // ignoring flags like `--max-old-space-size=4096` or `-r preload.js`.
-function extractNodeScriptArg(rest) {
-  const tokens = tokenizeArgs(rest);
-  for (let i = 0; i < tokens.length; i++) {
-    const tok = tokens[i];
-    if (tok === "--") return tokens[i + 1] || null;
-    if (NODE_EVAL_FLAGS.has(tok)) return null;
-    if (NODE_VALUE_FLAGS.has(tok)) {
-      i++;
-      continue;
-    }
-    if (tok.startsWith("-")) continue;
-    if (
-      !/\.[cm]?js$/i.test(tok) &&
-      (/^[A-Za-z]:[\\/]/.test(tok) || /^\/(?:Users|home)\//.test(tok))
-    ) {
-      let combined = tok;
-      for (let j = i + 1; j < tokens.length; j++) {
-        if (tokens[j].startsWith("-")) break;
-        combined = `${combined} ${tokens[j]}`;
-        if (/\.[cm]?js$/i.test(tokens[j])) return combined;
+// Never merges separate arguments (so `node /home/u/worker /app/src/mitm/server.js`
+// resolves to `/home/u/worker`), while supporting quoted paths and unquoted paths
+// matching DATA_DIR or configuredPath.
+function extractNodeScriptArg(rest, opts = {}) {
+  const s = String(rest || "");
+  const dataDir = opts.dataDir ?? getDataDir();
+  const configuredPath = opts.configuredPath;
+  let offset = 0;
+  let afterDoubleDash = false;
+
+  while (offset < s.length) {
+    const tok = nextToken(s, offset);
+    if (!tok) return null;
+    if (!afterDoubleDash && !tok.quoted) {
+      if (tok.value === "--") {
+        afterDoubleDash = true;
+        offset = tok.nextIndex;
+        continue;
+      }
+      if (NODE_EVAL_FLAGS.has(tok.value)) return null;
+      if (NODE_VALUE_FLAGS.has(tok.value)) {
+        const flagVal = nextToken(s, tok.nextIndex);
+        if (!flagVal) return null;
+        offset = flagVal.nextIndex;
+        continue;
+      }
+      if (tok.value.startsWith("-")) {
+        offset = tok.nextIndex;
+        continue;
       }
     }
-    return tok;
+    if (tok.quoted) return tok.value;
+
+    const remaining = s.slice(tok.start);
+    const configuredMatch = matchExactPrefixPath(remaining, configuredPath);
+    if (configuredMatch) return configuredMatch.matched;
+    const dataDirMatch = matchDirPrefixPath(remaining, dataDir);
+    if (dataDirMatch) return dataDirMatch.matched;
+
+    return tok.value;
   }
   return null;
 }
@@ -313,7 +352,7 @@ function isMitmScriptPath(scriptPath, configuredPath = process.env.MITM_SERVER_P
   return false;
 }
 
-function extractSudoShellNodeScript(shellRest) {
+function extractSudoShellNodeScript(shellRest, opts = {}) {
   const tokens = tokenizeArgs(shellRest);
   if (tokens[0] !== "-c" || tokens.length < 2) return null;
   const inlineStr = tokens.length === 2 ? tokens[1] : shellRest.replace(/^\s*-c\s+/, "");
@@ -334,39 +373,44 @@ function extractSudoShellNodeScript(shellRest) {
     }
     rest = rest.slice(i).trim();
   }
-  const nodeMatch = matchLeadingBinary(rest, NODE_OR_BUN_BIN);
+  const nodeMatch = matchLeadingBinary(rest, NODE_OR_BUN_BIN, opts);
   if (!nodeMatch) return null;
-  return extractNodeScriptArg(nodeMatch.rest);
+  return extractNodeScriptArg(nodeMatch.rest, opts);
 }
 
 function isMitmCommandLine(cmd, opts = {}) {
   if (!cmd) return false;
   const configuredPath = opts.configuredPath ?? process.env.MITM_SERVER_PATH;
+  const dataDir = opts.dataDir ?? getDataDir();
+  const parseOpts = { configuredPath, dataDir };
   const trimmed = String(cmd).trim();
   const unwrapped = stripLeadingSudo(trimmed);
 
-  const directNode = matchLeadingBinary(unwrapped, NODE_OR_BUN_BIN);
+  const directNode = matchLeadingBinary(unwrapped, NODE_OR_BUN_BIN, parseOpts);
   if (directNode) {
-    return isMitmScriptPath(extractNodeScriptArg(directNode.rest), configuredPath);
+    return isMitmScriptPath(extractNodeScriptArg(directNode.rest, parseOpts), configuredPath);
   }
 
   // Legacy sudo spawn runs `sudo -S -E sh -c "HOME='...' ... '/path/to/node' '/path/to/mitm/server.js'"`.
   if (unwrapped !== trimmed) {
-    const shellMatch = matchLeadingBinary(unwrapped, "(?:sh|bash)");
+    const shellMatch = matchLeadingBinary(unwrapped, "(?:sh|bash)", parseOpts);
     if (shellMatch) {
-      return isMitmScriptPath(extractSudoShellNodeScript(shellMatch.rest), configuredPath);
+      return isMitmScriptPath(
+        extractSudoShellNodeScript(shellMatch.rest, parseOpts),
+        configuredPath,
+      );
     }
   }
 
   return false;
 }
 
-function isCloudflaredCommandLine(cmd) {
-  return Boolean(matchLeadingBinary(cmd, CLOUDFLARED_BIN));
+function isCloudflaredCommandLine(cmd, opts = {}) {
+  return Boolean(matchLeadingBinary(cmd, CLOUDFLARED_BIN, opts));
 }
 
-function isTailscaleCommandLine(cmd) {
-  return Boolean(matchLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN));
+function isTailscaleCommandLine(cmd, opts = {}) {
+  return Boolean(matchLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN, opts));
 }
 
 function getParentPid(pid) {

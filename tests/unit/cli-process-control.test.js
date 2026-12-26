@@ -134,7 +134,7 @@ describe("MITM and tunnel command-line matchers", () => {
       "/opt/homebrew/bin/bun /Users/u/.tokenhop/runtime/mitm/server.js",
       '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js"',
       "C:\\Program Files\\nodejs\\node.exe C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js",
-      "C:\\Program Files\\nodejs\\node.exe C:\\Users\\Jane Doe\\.tokenhop\\runtime\\mitm\\server.js",
+      'node "/Users/Jane Doe/.tokenhop/runtime/mitm/server.js"',
       "sudo -S -E /usr/bin/node /home/u/.tokenhop/runtime/mitm/server.js",
       "/usr/bin/sudo -S -E /opt/homebrew/bin/node /Users/u/.tokenhop/runtime/mitm/server.js",
       "sudo -S -E sh -c HOME='/Users/u' ROUTER_API_KEY='k' MITM_ROUTER_BASE='http://localhost:20128' NODE_ENV=production '/usr/local/bin/node' '/Users/u/.tokenhop/runtime/mitm/server.js'",
@@ -144,8 +144,19 @@ describe("MITM and tunnel command-line matchers", () => {
     }
 
     expect(
+      pc.isMitmCommandLine(
+        "C:\\Program Files\\nodejs\\node.exe C:\\Users\\Jane Doe\\.tokenhop\\runtime\\mitm\\server.js",
+        { dataDir: "C:\\Users\\Jane Doe\\.tokenhop" },
+      ),
+    ).toBe(true);
+    expect(
       pc.isMitmCommandLine("/usr/bin/node /opt/proxy/server.js", {
         configuredPath: "/opt/proxy/server.js",
+      }),
+    ).toBe(true);
+    expect(
+      pc.isMitmCommandLine("/usr/bin/node /opt/my proxy/server.js", {
+        configuredPath: "/opt/my proxy/server.js",
       }),
     ).toBe(true);
     expect(
@@ -159,12 +170,15 @@ describe("MITM and tunnel command-line matchers", () => {
       "/usr/bin/vim /home/u/.tokenhop/runtime/mitm/server.js",
       "/usr/bin/vim src/mitm/server.js",
       "/usr/bin/vim bin/node src/mitm/server.js",
+      "/home/editor bin/node src/mitm/server.js",
       "bash -lc 'cat /home/u/.tokenhop/runtime/mitm/server.js'",
       "sh -c 'node /home/u/.tokenhop/runtime/mitm/server.js'",
       "sudo cat /home/u/.tokenhop/runtime/mitm/server.js",
       "sudo -S -E sh -c 'cat /home/u/.tokenhop/runtime/mitm/server.js'",
       "sudo -S -E sh -c \"HOME='/Users/u' '/usr/local/bin/node' '/opt/worker.js' '/Users/u/.tokenhop/runtime/mitm/server.js'\"",
+      "sudo -S -E sh -c \"HOME='/Users/u' /usr/local/bin/node /home/u/worker /app/src/mitm/server.js\"",
       "node /opt/worker.js /app/src/mitm/server.js",
+      "node /home/u/worker /app/src/mitm/server.js",
       "node -e \"console.log('/app/src/mitm/server.js')\"",
       "node -r /app/src/mitm/server.js /opt/worker.js",
       "node /home/u/other-app/server.js",
@@ -185,19 +199,33 @@ describe("MITM and tunnel command-line matchers", () => {
     for (const cmd of [
       "cloudflared tunnel --url http://127.0.0.1:20128",
       "/home/u/.tokenhop/bin/cloudflared tunnel --url http://127.0.0.1:20128 --config /tmp/c/config.yml",
-      "/Users/Jane Doe/.tokenhop/bin/cloudflared tunnel --url http://127.0.0.1:20128",
+      '"/Users/Jane Doe/.tokenhop/bin/cloudflared" tunnel --url http://127.0.0.1:20128',
       '"C:\\Users\\u\\.tokenhop\\bin\\cloudflared.exe" tunnel --url http://127.0.0.1:20128',
-      "C:\\Users\\Jane Doe\\.tokenhop\\bin\\cloudflared.exe tunnel --url http://127.0.0.1:20128",
     ]) {
       expect(pc.isCloudflaredCommandLine(cmd), cmd).toBe(true);
     }
+
+    expect(
+      pc.isCloudflaredCommandLine(
+        "/Users/Jane Doe/.tokenhop/bin/cloudflared tunnel --url http://127.0.0.1:20128",
+        { dataDir: "/Users/Jane Doe/.tokenhop" },
+      ),
+    ).toBe(true);
+    expect(
+      pc.isCloudflaredCommandLine(
+        "C:\\Users\\Jane Doe\\.tokenhop\\bin\\cloudflared.exe tunnel --url http://127.0.0.1:20128",
+        { dataDir: "C:\\Users\\Jane Doe\\.tokenhop" },
+      ),
+    ).toBe(true);
 
     for (const cmd of [
       "vim /home/u/.tokenhop/tunnel/cloudflared.pid",
       "/usr/bin/vim /home/u/.tokenhop/bin/cloudflared",
       "/usr/bin/vim bin/cloudflared",
+      "/home/editor bin/tools/cloudflared",
       "/Users/Jane Doe/vim bin/cloudflared",
       "C:\\tools\\vim.exe bin\\cloudflared.exe",
+      "C:\\tools\\vim bin\\cloudflared.exe",
       "/usr/bin/cat ./bin/cloudflared",
       "bash -lc 'pkill cloudflared'",
       "node /home/u/tokenhop/node_modules/vitest/vitest.mjs run tests/unit/tunnel-pid-ownership.test.js",
@@ -228,6 +256,7 @@ describe("MITM and tunnel command-line matchers", () => {
       "vim /home/u/.tokenhop/tunnel/tailscale.pid",
       "/usr/bin/vim /usr/local/bin/tailscaled",
       "/usr/bin/vim bin/tailscaled",
+      "/home/editor bin/tools/tailscaled",
       "/usr/bin/vim bin/sudo tailscaled",
       "sudo cat /home/u/.tokenhop/tunnel/tailscale.pid",
       "bash -lc 'tailscale status'",
