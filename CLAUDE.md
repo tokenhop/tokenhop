@@ -25,12 +25,12 @@ Dashboard/gateway (run from repo root):
 cp .env.example .env
 npm install
 npm run dev                        # dev (Turbopack, http://localhost:20127)
-npm run build && npm run start     # production, port 20127; `npm run start -- --port 20128` to change it
+npm run build && npm run start     # production from source, port 20127; `npm run start -- --port 20128` to change it
 ```
 
 - `next dev` refuses to start without `TOKENHOP_DEV_ALLOWED_ORIGINS` (`localhost` for local-only; add the hostname you open the dashboard from, e.g. a Tailscale `*.ts.net` host, or its HMR websocket is blocked). `.env.example` sets `localhost`.
 - Bun variants: `npm run dev:bun` / `build:bun` / `start:bun`.
-- Default runtime port is **20128** (dashboard at `/dashboard`, API at `/v1`).
+- Ports: the repo's `dev`/`start` scripts use **20127**; the Docker image and CLI launcher default to **20128**. Dashboard at `/dashboard`, API at `/v1`.
 - Lint/format: `npm run lint` (Biome for JS/JSON/CSS, markdownlint + Prettier for Markdown/YAML, ShellCheck), `npm run lint:fix`, `npm run format`. Config: `biome.json`, `.markdownlint.json`, `.prettierrc`. Many legacy a11y/React rules are warnings, not errors — don't add new ones. Import sorting is off on purpose: translators self-register via import side effects, so import order matters.
 - Git hooks (lefthook, auto-installed by `npm install`): pre-commit formats + lints staged files, commit-msg runs commitlint (Conventional Commits), pre-push runs full lint. Bypass once with `--no-verify`.
 - CI: `.github/workflows/ci.yml` (Vitest, provider/alias/OAuth baselines, `next build`), `lint.yml`, `pr-title.yml`, `i18n-translate.yml` (translation bot PR; see Dashboard i18n below). Node version pinned in `.nvmrc`.
@@ -111,11 +111,11 @@ State is **no longer `db.json`**. It's a SQLite layer under `src/lib/db/` with a
 
 - Persistence lives in `src/lib/db/index.js`; per-entity logic lives in `src/lib/db/repos/*`. Schema/migrations in `src/lib/db/migrations/`.
 - DB file location resolves via `src/lib/db/paths.js` (`DATA_DIR`, else `~/.tokenhop/`, or a legacy data dir that already exists; see `src/lib/dataDir.js`).
-- Import persistence APIs, including usage and request logs, from `@/lib/db/index.js`. They use the same SQLite DB under `DATA_DIR`. `usage.json` is a one-time migration source for legacy installs.
+- Import persistence APIs, including usage and request logs, from `@/lib/db/index.js` when it re-exports them. It doesn't re-export everything (e.g. budgets, hub keys), and much users & teams code imports `repos/*` and `helpers/*` directly. All of them use the same SQLite DB under `DATA_DIR`. `usage.json` is a one-time migration source for legacy installs.
 
 ### RTK token saver (`open-sse/rtk/`)
 
-Pre-translate hooks that compress `tool_result` content in-place to cut tokens. **Fail-open**: any error returns null and leaves the body untouched — never throw out of them. Skips `is_error`/`status:"error"` results to preserve traces.
+Post-translate savers, run on the final request body just before dispatch (order in `open-sse/AGENTS.md`). RTK compresses `tool_result` content in-place to cut tokens. **Fail-open**: any error returns null and leaves the body untouched — never throw out of them. Skips `is_error`/`status:"error"` results to preserve traces.
 
 ### Dashboard i18n (`public/i18n/literals/`)
 
