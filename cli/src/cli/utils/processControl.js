@@ -160,99 +160,6 @@ function matchesBinaryName(exePath, binPattern) {
   return new RegExp(`^${binPattern}$`, "i").test(base);
 }
 
-function matchDirPrefixPath(str, dir) {
-  if (!dir || !/\s/.test(dir)) return null;
-  const cleanDir = dir.replace(/[\\/]+$/, "");
-  if (!cleanDir) return null;
-  const isWinPath = /^[A-Za-z]:[\\/]/.test(cleanDir);
-  const head = str.slice(0, cleanDir.length);
-  const matchesDir = isWinPath ? head.toLowerCase() === cleanDir.toLowerCase() : head === cleanDir;
-  if (!matchesDir) return null;
-  const sep = str[cleanDir.length];
-  if (sep !== "/" && sep !== "\\") return null;
-  const tail = str.slice(cleanDir.length + 1);
-  const tailSpace = tail.search(/\s/);
-  const relPath = tailSpace === -1 ? tail : tail.slice(0, tailSpace);
-  if (!relPath) return null;
-  return {
-    matched: `${str.slice(0, cleanDir.length + 1)}${relPath}`,
-    rest: tailSpace === -1 ? "" : tail.slice(tailSpace).trim(),
-  };
-}
-
-function matchExactPrefixPath(str, targetPath) {
-  const cleanTarget = String(targetPath || "").trim();
-  if (!cleanTarget || !/\s/.test(cleanTarget)) return null;
-  const isWinPath = /^[A-Za-z]:[\\/]/.test(cleanTarget);
-  const head = str.slice(0, cleanTarget.length);
-  const matches = isWinPath
-    ? head.toLowerCase() === cleanTarget.toLowerCase()
-    : head === cleanTarget;
-  if (!matches) return null;
-  const next = str[cleanTarget.length];
-  if (next && !/\s/.test(next)) return null;
-  return {
-    matched: head,
-    rest: str.slice(cleanTarget.length).trim(),
-  };
-}
-
-// Extract the leading executable and remaining argument string from a command line.
-// Identifies argv[0] separately from arguments so relative args like
-// `/usr/bin/vim bin/cloudflared` or `/home/editor bin/tools/cloudflared` are never
-// consumed as part of the executable path, while preserving quoted paths, known
-// DATA_DIR paths with spaces, and Windows Program Files `.exe` paths.
-function matchLeadingBinary(cmd, binPattern, opts = {}) {
-  if (!cmd) return null;
-  const trimmed = String(cmd).trim();
-  if (!trimmed) return null;
-
-  const quote = trimmed[0];
-  if (quote === '"' || quote === "'") {
-    const end = trimmed.indexOf(quote, 1);
-    if (end === -1) return null;
-    const exe = trimmed.slice(1, end);
-    const after = trimmed.slice(end + 1);
-    if (after && !/^\s/.test(after)) return null;
-    return matchesBinaryName(exe, binPattern) ? { exe, rest: after.trim() } : null;
-  }
-
-  const firstSpace = trimmed.search(/\s/);
-  const firstToken = firstSpace === -1 ? trimmed : trimmed.slice(0, firstSpace);
-  if (matchesBinaryName(firstToken, binPattern)) {
-    return { exe: firstToken, rest: firstSpace === -1 ? "" : trimmed.slice(firstSpace).trim() };
-  }
-
-  const dataDir = opts.dataDir ?? getDataDir();
-  const dataDirMatch = matchDirPrefixPath(trimmed, dataDir);
-  if (dataDirMatch && matchesBinaryName(dataDirMatch.matched, binPattern)) {
-    return { exe: dataDirMatch.matched, rest: dataDirMatch.rest };
-  }
-
-  // Unquoted Windows Program Files `.exe` path (e.g. `C:\Program Files\nodejs\node.exe`).
-  const winProgramFilesMatch = trimmed.match(
-    new RegExp(
-      `^([A-Za-z]:[\\\\/]Program Files(?: \\(x86\\))?[\\\\/](?:(?!\\.exe(?:\\s|$))[^\\r\\n"])*?[\\\\/]${binPattern})(?:\\s+([\\s\\S]*))?$`,
-      "i",
-    ),
-  );
-  if (winProgramFilesMatch && /\.exe$/i.test(winProgramFilesMatch[1])) {
-    return { exe: winProgramFilesMatch[1], rest: (winProgramFilesMatch[2] || "").trim() };
-  }
-
-  return null;
-}
-
-// Strips a leading `sudo` and its flag arguments (e.g. `-S -E`) so callers can
-// inspect the wrapped executable.
-function stripLeadingSudo(cmd) {
-  if (!cmd) return "";
-  const trimmed = String(cmd).trim();
-  const sudoMatch = matchLeadingBinary(trimmed, "sudo");
-  if (!sudoMatch?.rest) return trimmed;
-  return sudoMatch.rest.replace(/^(?:-[A-Za-z-]+\s+)+/, "");
-}
-
 function nextToken(str, offset) {
   let i = offset;
   while (i < str.length && /\s/.test(str[i])) i++;
@@ -261,7 +168,7 @@ function nextToken(str, offset) {
   const quote = str[i];
   if (quote === '"' || quote === "'") {
     const end = str.indexOf(quote, i + 1);
-    if (end === -1) return { value: str.slice(i + 1), start, nextIndex: str.length, quoted: true };
+    if (end === -1) return null;
     return { value: str.slice(i + 1, end), start, nextIndex: end + 1, quoted: true };
   }
   while (i < str.length && !/\s/.test(str[i])) i++;
@@ -281,21 +188,47 @@ function tokenizeArgs(str) {
   return tokens;
 }
 
+// Extract the leading executable (argv[0]) and remaining argument string from a
+// command line. Only quoted tokens or single whitespace-delimited tokens are
+// accepted so relative arguments can never be merged into the executable path.
+function matchLeadingBinary(cmd, binPattern) {
+  if (!cmd) return null;
+  const trimmed = String(cmd).trim();
+  if (!trimmed) return null;
+
+  const tok = nextToken(trimmed, 0);
+  if (!tok) return null;
+  if (tok.quoted && tok.nextIndex < trimmed.length && !/\s/.test(trimmed[tok.nextIndex])) {
+    return null;
+  }
+  if (!matchesBinaryName(tok.value, binPattern)) return null;
+  return { exe: tok.value, rest: trimmed.slice(tok.nextIndex).trim() };
+}
+
+// Strips a leading `sudo` and its flag arguments (e.g. `-S -E`) so callers can
+// inspect the wrapped executable.
+function stripLeadingSudo(cmd) {
+  if (!cmd) return "";
+  const trimmed = String(cmd).trim();
+  const sudoMatch = matchLeadingBinary(trimmed, "sudo");
+  if (!sudoMatch?.rest) return trimmed;
+  return sudoMatch.rest.replace(/^(?:-[A-Za-z-]+\s+)+/, "");
+}
+
 // Extract the script path that Node/Bun executes from its argument string,
 // ignoring flags like `--max-old-space-size=4096` or `-r preload.js`.
-// Never merges separate arguments (so `node /home/u/worker /app/src/mitm/server.js`
-// resolves to `/home/u/worker`), while supporting quoted paths and unquoted paths
-// matching DATA_DIR or configuredPath.
-function extractNodeScriptArg(rest, opts = {}) {
+// Preserves strict argument boundaries: separate tokens are never merged.
+function extractNodeScriptArg(rest) {
   const s = String(rest || "");
-  const dataDir = opts.dataDir ?? getDataDir();
-  const configuredPath = opts.configuredPath;
   let offset = 0;
   let afterDoubleDash = false;
 
   while (offset < s.length) {
     const tok = nextToken(s, offset);
     if (!tok) return null;
+    if (tok.quoted && tok.nextIndex < s.length && !/\s/.test(s[tok.nextIndex])) {
+      return null;
+    }
     if (!afterDoubleDash && !tok.quoted) {
       if (tok.value === "--") {
         afterDoubleDash = true;
@@ -314,14 +247,6 @@ function extractNodeScriptArg(rest, opts = {}) {
         continue;
       }
     }
-    if (tok.quoted) return tok.value;
-
-    const remaining = s.slice(tok.start);
-    const configuredMatch = matchExactPrefixPath(remaining, configuredPath);
-    if (configuredMatch) return configuredMatch.matched;
-    const dataDirMatch = matchDirPrefixPath(remaining, dataDir);
-    if (dataDirMatch) return dataDirMatch.matched;
-
     return tok.value;
   }
   return null;
@@ -352,7 +277,7 @@ function isMitmScriptPath(scriptPath, configuredPath = process.env.MITM_SERVER_P
   return false;
 }
 
-function extractSudoShellNodeScript(shellRest, opts = {}) {
+function extractSudoShellNodeScript(shellRest) {
   const tokens = tokenizeArgs(shellRest);
   if (tokens[0] !== "-c" || tokens.length < 2) return null;
   const inlineStr = tokens.length === 2 ? tokens[1] : shellRest.replace(/^\s*-c\s+/, "");
@@ -373,44 +298,39 @@ function extractSudoShellNodeScript(shellRest, opts = {}) {
     }
     rest = rest.slice(i).trim();
   }
-  const nodeMatch = matchLeadingBinary(rest, NODE_OR_BUN_BIN, opts);
+  const nodeMatch = matchLeadingBinary(rest, NODE_OR_BUN_BIN);
   if (!nodeMatch) return null;
-  return extractNodeScriptArg(nodeMatch.rest, opts);
+  return extractNodeScriptArg(nodeMatch.rest);
 }
 
 function isMitmCommandLine(cmd, opts = {}) {
   if (!cmd) return false;
   const configuredPath = opts.configuredPath ?? process.env.MITM_SERVER_PATH;
-  const dataDir = opts.dataDir ?? getDataDir();
-  const parseOpts = { configuredPath, dataDir };
   const trimmed = String(cmd).trim();
   const unwrapped = stripLeadingSudo(trimmed);
 
-  const directNode = matchLeadingBinary(unwrapped, NODE_OR_BUN_BIN, parseOpts);
+  const directNode = matchLeadingBinary(unwrapped, NODE_OR_BUN_BIN);
   if (directNode) {
-    return isMitmScriptPath(extractNodeScriptArg(directNode.rest, parseOpts), configuredPath);
+    return isMitmScriptPath(extractNodeScriptArg(directNode.rest), configuredPath);
   }
 
   // Legacy sudo spawn runs `sudo -S -E sh -c "HOME='...' ... '/path/to/node' '/path/to/mitm/server.js'"`.
   if (unwrapped !== trimmed) {
-    const shellMatch = matchLeadingBinary(unwrapped, "(?:sh|bash)", parseOpts);
+    const shellMatch = matchLeadingBinary(unwrapped, "(?:sh|bash)");
     if (shellMatch) {
-      return isMitmScriptPath(
-        extractSudoShellNodeScript(shellMatch.rest, parseOpts),
-        configuredPath,
-      );
+      return isMitmScriptPath(extractSudoShellNodeScript(shellMatch.rest), configuredPath);
     }
   }
 
   return false;
 }
 
-function isCloudflaredCommandLine(cmd, opts = {}) {
-  return Boolean(matchLeadingBinary(cmd, CLOUDFLARED_BIN, opts));
+function isCloudflaredCommandLine(cmd) {
+  return Boolean(matchLeadingBinary(cmd, CLOUDFLARED_BIN));
 }
 
-function isTailscaleCommandLine(cmd, opts = {}) {
-  return Boolean(matchLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN, opts));
+function isTailscaleCommandLine(cmd) {
+  return Boolean(matchLeadingBinary(stripLeadingSudo(cmd), TAILSCALE_BIN));
 }
 
 function getParentPid(pid) {
@@ -687,6 +607,7 @@ module.exports = {
   writePidFile,
   removePidFileIfOwner,
   getCommandLine,
+  formatLinuxCmdline,
   getParentPid,
   isLauncherCommandLine,
   isMitmCommandLine,

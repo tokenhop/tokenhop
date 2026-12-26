@@ -133,7 +133,7 @@ describe("MITM and tunnel command-line matchers", () => {
       "/usr/bin/node /app/src/mitm/server.js",
       "/opt/homebrew/bin/bun /Users/u/.tokenhop/runtime/mitm/server.js",
       '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js"',
-      "C:\\Program Files\\nodejs\\node.exe C:\\Users\\u\\.tokenhop\\runtime\\mitm\\server.js",
+      '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\Jane Doe\\.tokenhop\\runtime\\mitm\\server.js"',
       'node "/Users/Jane Doe/.tokenhop/runtime/mitm/server.js"',
       "sudo -S -E /usr/bin/node /home/u/.tokenhop/runtime/mitm/server.js",
       "/usr/bin/sudo -S -E /opt/homebrew/bin/node /Users/u/.tokenhop/runtime/mitm/server.js",
@@ -143,27 +143,53 @@ describe("MITM and tunnel command-line matchers", () => {
       expect(pc.isMitmCommandLine(cmd), cmd).toBe(true);
     }
 
+    // Linux /proc/<pid>/cmdline preserves NUL argv boundaries for paths containing spaces.
     expect(
       pc.isMitmCommandLine(
-        "C:\\Program Files\\nodejs\\node.exe C:\\Users\\Jane Doe\\.tokenhop\\runtime\\mitm\\server.js",
-        { dataDir: "C:\\Users\\Jane Doe\\.tokenhop" },
+        pc.formatLinuxCmdline("/usr/bin/node\0/home/My Documents/mitm/server.js\0"),
       ),
     ).toBe(true);
+    expect(
+      pc.isMitmCommandLine(
+        pc.formatLinuxCmdline("/usr/bin/node\0/home/My\0Documents/mitm/server.js\0"),
+      ),
+    ).toBe(false);
+
     expect(
       pc.isMitmCommandLine("/usr/bin/node /opt/proxy/server.js", {
         configuredPath: "/opt/proxy/server.js",
       }),
     ).toBe(true);
     expect(
-      pc.isMitmCommandLine("/usr/bin/node /opt/my proxy/server.js", {
+      pc.isMitmCommandLine('/usr/bin/node "/opt/my proxy/server.js"', {
         configuredPath: "/opt/my proxy/server.js",
       }),
     ).toBe(true);
+    expect(
+      pc.isMitmCommandLine("/usr/bin/node /opt/my proxy/server.js", {
+        configuredPath: "/opt/my proxy/server.js",
+      }),
+    ).toBe(false);
     expect(
       pc.isMitmCommandLine("/usr/bin/node /opt/worker.js /opt/proxy/server.js", {
         configuredPath: "/opt/proxy/server.js",
       }),
     ).toBe(false);
+
+    // Ambiguous unquoted paths with spaces fail closed even if DATA_DIR contains spaces.
+    const savedDataDir = process.env.DATA_DIR;
+    try {
+      process.env.DATA_DIR = "/home/My Documents";
+      expect(pc.isMitmCommandLine("node /home/My Documents/mitm/server.js")).toBe(false);
+      expect(
+        pc.isMitmCommandLine(
+          "sudo -S -E sh -c \"HOME='/u' /usr/bin/node /home/My Documents/mitm/server.js\"",
+        ),
+      ).toBe(false);
+    } finally {
+      if (savedDataDir === undefined) delete process.env.DATA_DIR;
+      else process.env.DATA_DIR = savedDataDir;
+    }
 
     for (const cmd of [
       "vim /home/u/.tokenhop/runtime/mitm/server.js",
@@ -179,6 +205,7 @@ describe("MITM and tunnel command-line matchers", () => {
       "sudo -S -E sh -c \"HOME='/Users/u' /usr/local/bin/node /home/u/worker /app/src/mitm/server.js\"",
       "node /opt/worker.js /app/src/mitm/server.js",
       "node /home/u/worker /app/src/mitm/server.js",
+      "node /home/My Documents/mitm/server.js",
       "node -e \"console.log('/app/src/mitm/server.js')\"",
       "node -r /app/src/mitm/server.js /opt/worker.js",
       "node /home/u/other-app/server.js",
@@ -201,22 +228,32 @@ describe("MITM and tunnel command-line matchers", () => {
       "/home/u/.tokenhop/bin/cloudflared tunnel --url http://127.0.0.1:20128 --config /tmp/c/config.yml",
       '"/Users/Jane Doe/.tokenhop/bin/cloudflared" tunnel --url http://127.0.0.1:20128',
       '"C:\\Users\\u\\.tokenhop\\bin\\cloudflared.exe" tunnel --url http://127.0.0.1:20128',
+      '"C:\\Users\\Jane Doe\\.tokenhop\\bin\\cloudflared.exe" tunnel --url http://127.0.0.1:20128',
     ]) {
       expect(pc.isCloudflaredCommandLine(cmd), cmd).toBe(true);
     }
 
+    // Linux /proc/<pid>/cmdline NUL boundaries distinguish space-containing paths from args.
     expect(
       pc.isCloudflaredCommandLine(
-        "/Users/Jane Doe/.tokenhop/bin/cloudflared tunnel --url http://127.0.0.1:20128",
-        { dataDir: "/Users/Jane Doe/.tokenhop" },
+        pc.formatLinuxCmdline(
+          "/home/Jane Doe/.tokenhop/bin/cloudflared\0tunnel\0--url\0http://127.0.0.1:20128\0",
+        ),
       ),
     ).toBe(true);
     expect(
-      pc.isCloudflaredCommandLine(
-        "C:\\Users\\Jane Doe\\.tokenhop\\bin\\cloudflared.exe tunnel --url http://127.0.0.1:20128",
-        { dataDir: "C:\\Users\\Jane Doe\\.tokenhop" },
-      ),
-    ).toBe(true);
+      pc.isCloudflaredCommandLine(pc.formatLinuxCmdline("/home/editor\0bin/tools/cloudflared\0")),
+    ).toBe(false);
+
+    // Ambiguous unquoted paths with spaces fail closed even when DATA_DIR contains spaces.
+    const savedDataDir = process.env.DATA_DIR;
+    try {
+      process.env.DATA_DIR = "/home/editor bin";
+      expect(pc.isCloudflaredCommandLine("/home/editor bin/tools/cloudflared")).toBe(false);
+    } finally {
+      if (savedDataDir === undefined) delete process.env.DATA_DIR;
+      else process.env.DATA_DIR = savedDataDir;
+    }
 
     for (const cmd of [
       "vim /home/u/.tokenhop/tunnel/cloudflared.pid",
@@ -247,7 +284,6 @@ describe("MITM and tunnel command-line matchers", () => {
       "sudo -S /usr/local/bin/tailscaled --socket=/Users/u/.tokenhop/tailscale/tailscaled.sock",
       "/usr/bin/sudo -S tailscaled --socket=/home/u/.tokenhop/tailscale/tailscaled.sock",
       '"C:\\Program Files\\Tailscale\\tailscale.exe" funnel 20128',
-      "C:\\Program Files\\Tailscale\\tailscale.exe status",
     ]) {
       expect(pc.isTailscaleCommandLine(cmd), cmd).toBe(true);
     }
