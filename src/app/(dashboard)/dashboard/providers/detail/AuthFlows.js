@@ -17,8 +17,7 @@ import useConnectTarget from "../useConnectTarget";
 import WorkspaceTargetField from "../components/WorkspaceTargetField";
 import EditCompatibleNodeModal from "../[id]/EditCompatibleNodeModal";
 import AddCustomModelModal from "../[id]/AddCustomModelModal";
-import BulkImportCodexModal from "../[id]/BulkImportCodexModal";
-import BulkImportGrokCliModal from "../[id]/BulkImportGrokCliModal";
+import BulkImportModal from "../[id]/BulkImportModal";
 import { plainNotice } from "./ProviderDetailHeader";
 
 /**
@@ -256,7 +255,8 @@ export default function AuthFlows({
         />
       ) : null}
       {providerId === "codex" ? (
-        <BulkImportCodexModal
+        <BulkImportModal
+          provider="codex"
           workspaceId={workspaceId}
           isOpen={authOpen(show.bulkCodex)}
           onClose={handlers.closeBulkCodex}
@@ -264,7 +264,8 @@ export default function AuthFlows({
         />
       ) : null}
       {providerId === "grok-cli" ? (
-        <BulkImportGrokCliModal
+        <BulkImportModal
+          provider="grok-cli"
           workspaceId={workspaceId}
           isOpen={authOpen(show.bulkGrokCli)}
           onClose={handlers.closeBulkGrokCli}

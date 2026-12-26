@@ -1,11 +1,32 @@
 "use client";
-import { withOAuthWorkspace } from "@/shared/utils/oauthWorkspace";
 
 import { useState, useRef } from "react";
+import { withOAuthWorkspace } from "@/shared/utils/oauthWorkspace";
 import { Modal, Button, Callout, StatusPill } from "@/shared/components";
+import { parseAccountsInput } from "./parseAccountsInput";
 import { translate } from "@/i18n/runtime";
 
-const PLACEHOLDER = `[
+// Copy per provider. Text is a function so translate() runs at render time.
+const PROVIDERS = {
+  codex: {
+    title: () => translate("Bulk add Codex accounts"),
+    hint: () =>
+      translate(
+        "Paste an array of codex account JSON objects. Each must include accessToken (and ideally refreshToken, idToken).",
+      ),
+    placeholder: `[
+  {
+    "accessToken": "eyJhbGc...",
+    "refreshToken": "rt_...",
+    "idToken": "eyJhbGc...",
+    "email": "user@example.com"
+  }
+]`,
+  },
+  "grok-cli": {
+    title: () => translate("Bulk add Grok CLI accounts"),
+    hint: () => translate("Upload multiple .json files or paste JSON array / object."),
+    placeholder: `[
   {
     "access_token": "eyJ0eXAiOiJhdCtqd3Qi...",
     "refresh_token": "LZhriF9bf88pPykpXCuZ9...",
@@ -18,42 +39,19 @@ const PLACEHOLDER = `[
     "id_token": "eyJ0eXAiOiJKV1QiLCJhbGci...",
     "email": "account2@example.com"
   }
-]`;
+]`,
+  },
+};
 
-function parseAccountsInput(rawText) {
-  const trimmed = rawText.trim();
-  if (!trimmed) return [];
-
-  let parsed;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch (initialErr) {
-    // If direct parse failed, try handling concatenated or comma-separated JSON objects
-    try {
-      let fixed = trimmed;
-      if (!fixed.startsWith("[")) {
-        fixed = fixed.replace(/\}\s*,\s*\{/g, "},{").replace(/\}\s*\{/g, "},{");
-        if (fixed.endsWith(",")) fixed = fixed.slice(0, -1);
-        fixed = `[${fixed}]`;
-      }
-      parsed = JSON.parse(fixed);
-    } catch {
-      throw initialErr;
-    }
-  }
-
-  if (Array.isArray(parsed)) {
-    return parsed;
-  }
-  if (parsed && typeof parsed === "object") {
-    if (Array.isArray(parsed.accounts)) return parsed.accounts;
-    return [parsed];
-  }
-
-  throw new Error("Input must be a JSON object or array of objects");
-}
-
-export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, workspaceId = null }) {
+/** Paste, upload or drop account JSON for `provider` ("codex" or "grok-cli"). */
+export default function BulkImportModal({
+  provider,
+  isOpen,
+  onClose,
+  onSuccess,
+  workspaceId = null,
+}) {
+  const copy = PROVIDERS[provider];
   const [jsonText, setJsonText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [parseError, setParseError] = useState("");
@@ -73,7 +71,7 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
   };
 
   const processFiles = async (files) => {
-    if (!files || files.length === 0) return;
+    if (submitting || !files || files.length === 0) return;
     setParseError("");
     const jsonFiles = Array.from(files).filter(
       (file) => file.name.endsWith(".json") || file.type === "application/json" || file.type === "",
@@ -88,12 +86,7 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
       const allAccounts = [];
       for (const file of jsonFiles) {
         const text = await file.text();
-        const accountsFromFile = parseAccountsInput(text);
-        if (Array.isArray(accountsFromFile)) {
-          allAccounts.push(...accountsFromFile);
-        } else if (accountsFromFile) {
-          allAccounts.push(accountsFromFile);
-        }
+        allAccounts.push(...parseAccountsInput(text));
       }
 
       if (allAccounts.length === 0) {
@@ -153,11 +146,14 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
 
     setSubmitting(true);
     try {
-      const res = await fetch(withOAuthWorkspace("/api/oauth/grok-cli/bulk-import", workspaceId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accounts }),
-      });
+      const res = await fetch(
+        withOAuthWorkspace(`/api/oauth/${provider}/bulk-import`, workspaceId),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accounts }),
+        },
+      );
       const data = await res.json();
 
       if (!res.ok) {
@@ -179,12 +175,10 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
   const failedItems = result?.results?.filter((r) => !r.ok) || [];
 
   return (
-    <Modal isOpen={isOpen} title={translate("Bulk add Grok CLI accounts")} onClose={handleClose}>
+    <Modal isOpen={isOpen} title={copy.title()} onClose={handleClose}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted">
-            {translate("Upload multiple .json files or paste JSON array / object.")}
-          </p>
+          <p className="text-xs text-muted">{copy.hint()}</p>
           <input
             ref={fileInputRef}
             type="file"
@@ -217,7 +211,7 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
         >
           <textarea
             className="w-full rounded bg-transparent p-2.5 text-sm font-mono resize-y min-h-[240px] focus:outline-none focus:ring-1 focus:ring-coral"
-            placeholder={PLACEHOLDER}
+            placeholder={copy.placeholder}
             value={jsonText}
             onChange={(e) => {
               setJsonText(e.target.value);
@@ -251,11 +245,20 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess, wor
           </Callout>
         )}
 
-        {result && result.failed > 0 && (
+        {result && (
           <div className="flex flex-col gap-2">
-            <StatusPill variant="warn" className="self-start">
-              {result.failed} {translate("failed")}
-            </StatusPill>
+            <div className="flex flex-wrap gap-2">
+              {result.success > 0 && (
+                <StatusPill variant="ok">
+                  {result.success} {translate("added")}
+                </StatusPill>
+              )}
+              {result.failed > 0 && (
+                <StatusPill variant="warn">
+                  {result.failed} {translate("failed")}
+                </StatusPill>
+              )}
+            </div>
             {failedItems.length > 0 && (
               <ul className="rounded border border-coral/20 bg-raised p-2 text-xs font-mono max-h-40 overflow-y-auto">
                 {failedItems.map((item) => (
