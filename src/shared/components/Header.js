@@ -40,14 +40,6 @@ export const getPageInfo = (pathname) => {
   const providerMatch = pathname.match(/\/providers\/([^/]+)$/);
   if (providerMatch) {
     const providerId = providerMatch[1];
-    // /dashboard/providers/new renders its own in-page h1 (YAN-314).
-    if (providerId === "new") {
-      return {
-        title: "Add provider",
-        description: "Configure a new AI provider to use with your applications.",
-        breadcrumbs: [{ label: "Providers", href: "/dashboard/providers" }, { label: "New" }],
-      };
-    }
     const providerInfo = PROVIDER_DISPLAY[providerId];
     return {
       title: "",
