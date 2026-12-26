@@ -49,10 +49,9 @@ it("gates API-key and bulk modals until target ready and confirmed", () => {
   expect(flows).toContain("isOpen={Boolean(show.addApiKey) && target.ready}");
   expect(flows).toContain("isOpen={authOpen(show.bulkCodex)}");
   expect(flows).toContain("isOpen={authOpen(show.bulkGrokCli)}");
-  expect(source(`${base}[id]/BulkImportCodexModal.js`)).toContain(
-    'withOAuthWorkspace("/api/oauth/codex/bulk-import", workspaceId)',
-  );
-  expect(source(`${base}[id]/BulkImportGrokCliModal.js`)).toContain(
-    'withOAuthWorkspace("/api/oauth/grok-cli/bulk-import", workspaceId)',
+  expect(flows).toMatch(/<BulkImportModal\s+provider="codex"\s+workspaceId=\{workspaceId\}/);
+  expect(flows).toMatch(/<BulkImportModal\s+provider="grok-cli"\s+workspaceId=\{workspaceId\}/);
+  expect(source(`${base}[id]/BulkImportModal.js`)).toMatch(
+    /withOAuthWorkspace\(`\/api\/oauth\/\$\{provider\}\/bulk-import`, workspaceId\)/,
   );
 });
