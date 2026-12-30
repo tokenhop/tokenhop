@@ -104,7 +104,7 @@ function normalizeGrokCliIncludes(include) {
 const REQUEST_STATE = Symbol("grok-cli-request-state");
 
 const GROK_CLI_426_HINT =
-  "Upstream requires a newer Grok CLI protocol version. Set GROK_CLI_VERSION to a supported official version and restart tokenhop (including the compose pin when applicable).";
+  "Upstream requires a newer Grok CLI protocol version. Set GROK_CLI_VERSION to a supported official version and restart tokenhop.";
 
 function sanitizeGrokCliErrorDetail(value, maxLen = 300) {
   if (typeof value !== "string") return "";
