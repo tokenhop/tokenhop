@@ -123,6 +123,14 @@ export default function BudgetsTab({
   const retry = useCallback(() => setReload((value) => value + 1), []);
   const [dialog, setDialog] = useState(null); // null | { budget: object|null }
   const [removing, setRemoving] = useState(null); // null | budget
+  // A removed row takes its opener button with it: focus the list region then.
+  // Null on Cancel, so focus returns to the Remove button.
+  const regionRef = useRef(null);
+  const returnFocusRef = useRef(null);
+  const askRemove = (budget) => {
+    returnFocusRef.current = null;
+    setRemoving(budget);
+  };
   // Admin/owner only (server enforces): "User" target picks one account via
   // GET /api/users ({users:[{id,displayName,username,email}]}); budgets then
   // read from GET /api/users/:id/budgets. Hidden when OFF (404 → error state).
@@ -154,6 +162,7 @@ export default function BudgetsTab({
 
   const confirmRemove = async () => {
     await removeBudget(listUrl, removing.id);
+    returnFocusRef.current = regionRef.current;
     setRemoving(null);
     retry();
   };
@@ -251,40 +260,42 @@ export default function BudgetsTab({
           )}
         </div>
       )}
-      {state.loading ? (
-        <LoadingState label="Loading budgets" />
-      ) : state.error ? (
-        <ErrorState
-          title="Couldn't load budgets"
-          message={state.error.message || "Try reloading the page."}
-          onRetry={retry}
-        />
-      ) : state.budgets.length === 0 ? (
-        <EmptyState
-          icon="savings"
-          title={userTarget && !userId ? "Pick a user" : "No budgets yet"}
-          body={
-            userTarget
-              ? userId
-                ? "Budgets cap cost, tokens or requests per window for this account."
-                : "Choose a user above to see their budgets."
-              : workspaceOnly
-                ? "Budgets cap cost, tokens or requests per window for this workspace and its keys."
-                : "Budgets cap cost, tokens or requests per window for this workspace, its keys, members and grants."
-          }
-        />
-      ) : (
-        <ul className="flex min-w-0 flex-col gap-3">
-          {state.budgets.map((budget) => (
-            <BudgetRow
-              key={budget.id}
-              budget={budget}
-              onEdit={canEdit ? (b) => setDialog({ budget: b }) : undefined}
-              onRemove={canRemove ? setRemoving : undefined}
-            />
-          ))}
-        </ul>
-      )}
+      <div ref={regionRef} tabIndex={-1}>
+        {state.loading ? (
+          <LoadingState label="Loading budgets" />
+        ) : state.error ? (
+          <ErrorState
+            title="Couldn't load budgets"
+            message={state.error.message || "Try reloading the page."}
+            onRetry={retry}
+          />
+        ) : state.budgets.length === 0 ? (
+          <EmptyState
+            icon="savings"
+            title={userTarget && !userId ? "Pick a user" : "No budgets yet"}
+            body={
+              userTarget
+                ? userId
+                  ? "Budgets cap cost, tokens or requests per window for this account."
+                  : "Choose a user above to see their budgets."
+                : workspaceOnly
+                  ? "Budgets cap cost, tokens or requests per window for this workspace and its keys."
+                  : "Budgets cap cost, tokens or requests per window for this workspace, its keys, members and grants."
+            }
+          />
+        ) : (
+          <ul className="flex min-w-0 flex-col gap-3">
+            {state.budgets.map((budget) => (
+              <BudgetRow
+                key={budget.id}
+                budget={budget}
+                onEdit={canEdit ? (b) => setDialog({ budget: b }) : undefined}
+                onRemove={canRemove ? askRemove : undefined}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
       {dialog && workspaceId && (
         <BudgetDialog
           isOpen
@@ -319,6 +330,7 @@ export default function BudgetsTab({
         }
         confirmText="Remove budget"
         variant="danger"
+        returnFocusRef={returnFocusRef}
       />
     </Card>
   );

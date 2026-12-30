@@ -60,6 +60,11 @@ describe("removeBudget", () => {
     await expect(removeBudget("/api/x", "b1", request)).resolves.toBeUndefined();
   });
 
+  it("does not treat the feature-off 404 as removed", async () => {
+    const request = vi.fn().mockResolvedValue(response(404, { error: "Not found" }));
+    await expect(removeBudget("/api/x", "b1", request)).rejects.toThrow("Not found");
+  });
+
   it("surfaces the route's error", async () => {
     const forbidden = vi.fn().mockResolvedValue(response(403, { error: "Forbidden" }));
     await expect(removeBudget("/api/x", "b1", forbidden)).rejects.toThrow("Forbidden");
