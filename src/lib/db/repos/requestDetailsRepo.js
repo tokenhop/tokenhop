@@ -7,73 +7,38 @@ import { resolveAbsorbedConnectionId } from "../helpers/absorbedConnections.js";
 const DEFAULT_MAX_RECORDS = 200;
 const DEFAULT_BATCH_SIZE = 20;
 const DEFAULT_FLUSH_INTERVAL_MS = 5000;
-const DEFAULT_MAX_JSON_SIZE = 5 * 1024;
+const DEFAULT_MAX_JSON_SIZE_KB = 5;
+const DEFAULT_MAX_JSON_SIZE = DEFAULT_MAX_JSON_SIZE_KB * 1024;
 const CONFIG_CACHE_TTL_MS = 5000;
 
 let cachedConfig = null;
 let cachedConfigTs = 0;
+
+function resetConfigCache() {
+  cachedConfig = null;
+  cachedConfigTs = 0;
+}
 
 async function getObservabilityConfig() {
   if (cachedConfig && Date.now() - cachedConfigTs < CONFIG_CACHE_TTL_MS) return cachedConfig;
   try {
     const { getSettings } = await import("./settingsRepo.js");
     const settings = await getSettings();
-    // YAN-312: env var set → env value; else stored requestLogsEnabled; else
-    // the legacy OBSERVABILITY_ENABLED fallback (default on).
+    // YAN-312: ENABLE_REQUEST_LOGS overrides the stored toggles when set;
+    // otherwise either requestLogsEnabled or enableObservability being true
+    // enables recording (both default to false in settingsRepo).
     const envRequestLogs = process.env.ENABLE_REQUEST_LOGS;
-    if (envRequestLogs !== undefined) {
-      const enabled = envRequestLogs.toLowerCase() === "true";
-      cachedConfig = {
-        enabled,
-        maxRecords:
-          settings.observabilityMaxRecords ||
-          parseInt(process.env.OBSERVABILITY_MAX_RECORDS || String(DEFAULT_MAX_RECORDS), 10),
-        batchSize:
-          settings.observabilityBatchSize ||
-          parseInt(process.env.OBSERVABILITY_BATCH_SIZE || String(DEFAULT_BATCH_SIZE), 10),
-        flushIntervalMs:
-          settings.observabilityFlushIntervalMs ||
-          parseInt(
-            process.env.OBSERVABILITY_FLUSH_INTERVAL_MS || String(DEFAULT_FLUSH_INTERVAL_MS),
-            10,
-          ),
-        maxJsonSize:
-          (settings.observabilityMaxJsonSize ||
-            parseInt(process.env.OBSERVABILITY_MAX_JSON_SIZE || "5", 10)) * 1024,
-      };
-      cachedConfigTs = Date.now();
-      return cachedConfig;
-    }
-    const envFallback = process.env.OBSERVABILITY_ENABLED !== "false";
-    const storedFlag =
-      typeof settings.requestLogsEnabled === "boolean" ? settings.requestLogsEnabled : null;
-    const obsFlag =
-      typeof settings.enableObservability === "boolean" ? settings.enableObservability : null;
-    // YAN-312: the requestLogsEnabled setting is the primary switch; the
-    // legacy enableObservability toggle stays as a fallback so old rows keep
-    // working. Either one being explicitly true enables recording.
     const enabled =
-      storedFlag === true ||
-      obsFlag === true ||
-      (storedFlag === null && obsFlag === null && envFallback);
+      envRequestLogs !== undefined
+        ? envRequestLogs.toLowerCase() === "true"
+        : settings.requestLogsEnabled === true || settings.enableObservability === true;
 
     cachedConfig = {
       enabled,
-      maxRecords:
-        settings.observabilityMaxRecords ||
-        parseInt(process.env.OBSERVABILITY_MAX_RECORDS || String(DEFAULT_MAX_RECORDS), 10),
-      batchSize:
-        settings.observabilityBatchSize ||
-        parseInt(process.env.OBSERVABILITY_BATCH_SIZE || String(DEFAULT_BATCH_SIZE), 10),
-      flushIntervalMs:
-        settings.observabilityFlushIntervalMs ||
-        parseInt(
-          process.env.OBSERVABILITY_FLUSH_INTERVAL_MS || String(DEFAULT_FLUSH_INTERVAL_MS),
-          10,
-        ),
-      maxJsonSize:
-        (settings.observabilityMaxJsonSize ||
-          parseInt(process.env.OBSERVABILITY_MAX_JSON_SIZE || "5", 10)) * 1024,
+      maxRecords: settings.observabilityMaxRecords || DEFAULT_MAX_RECORDS,
+      batchSize: settings.observabilityBatchSize || DEFAULT_BATCH_SIZE,
+      flushIntervalMs: settings.observabilityFlushIntervalMs || DEFAULT_FLUSH_INTERVAL_MS,
+      maxJsonSize: (settings.observabilityMaxJsonSize || DEFAULT_MAX_JSON_SIZE_KB) * 1024,
     };
   } catch {
     cachedConfig = {
@@ -128,7 +93,12 @@ function sanitizeUrl(value) {
   }
 }
 
-export const __test__ = { sanitizeHeaders, sanitizeUrl };
+export const __test__ = {
+  sanitizeHeaders,
+  sanitizeUrl,
+  getObservabilityConfig,
+  resetConfigCache,
+};
 
 function generateDetailId(model) {
   const timestamp = new Date().toISOString();
