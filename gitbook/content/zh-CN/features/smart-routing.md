@@ -41,7 +41,7 @@ tokenhop 使用智能路由,最大化已有订阅价值、最小化成本,并保
 **第 3 层:免费(应急)**
 
 - iFlow(8 个模型)
-- Qwen(3 个模型)
+- OpenCode Free
 - Kiro(Claude 免费)
 
 **目标**:零成本回退,实现无限编码。
@@ -155,7 +155,7 @@ tokenhop 基于以下因素选择最佳模型:
 ```
 第 1 层: Gemini CLI → Claude Code → Codex
 第 2 层: MiniMax → GLM → Kimi
-第 3 层: iFlow → Kiro → Qwen
+第 3 层: iFlow → Kiro → OpenCode Free
 ```
 
 **4. 配额重置通知**
@@ -251,7 +251,7 @@ Fallback: 自动(默认 3 层)
 
 ```
 Model: if/kimi-k2-thinking
-Fallback: qw/qwen3-coder-plus → kr/claude-sonnet-4.5
+Fallback: oc/muse-spark-1.3-contributor-free → kr/claude-sonnet-4.5
 ```
 
 **行为:**
@@ -335,14 +335,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 围绕配额重置时间规划使用:
 
-| 提供商              | 配额重置             | 策略                    |
-| ------------------- | -------------------- | ----------------------- |
-| **Claude Code**     | 5 小时 + 每周        | 早上使用,配额最新鲜     |
-| **Codex**           | 5 小时 + 每周        | Claude 配额用完后使用   |
-| **Gemini CLI**      | 每日(1K)+ 每月(180K) | 全天均匀使用            |
-| **GLM-4.7**         | 每日 10:00 AM        | 晚上使用,次日上午重置   |
-| **MiniMax M2.1**    | 5 小时滚动           | 任意时间用,跟踪滚动窗口 |
-| **iFlow/Qwen/Kiro** | 无限制               | 应急备用                |
+| 提供商           | 配额重置             | 策略                    |
+| ---------------- | -------------------- | ----------------------- |
+| **Claude Code**  | 5 小时 + 每周        | 早上使用,配额最新鲜     |
+| **Codex**        | 5 小时 + 每周        | Claude 配额用完后使用   |
+| **Gemini CLI**   | 每日(1K)+ 每月(180K) | 全天均匀使用            |
+| **GLM-4.7**      | 每日 10:00 AM        | 晚上使用,次日上午重置   |
+| **MiniMax M2.1** | 5 小时滚动           | 任意时间用,跟踪滚动窗口 |
+| **iFlow/Kiro**   | 无限制               | 应急备用                |
 
 **日常安排示例:**
 

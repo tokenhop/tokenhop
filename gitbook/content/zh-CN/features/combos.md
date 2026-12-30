@@ -231,7 +231,7 @@ Cline:
 名称: free-combo
 模型:
   1. if/kimi-k2-thinking
-  2. qw/qwen3-coder-plus
+  2. oc/muse-spark-1.3-contributor-free
   3. kr/claude-sonnet-4.5
 ```
 
@@ -247,7 +247,7 @@ Claude Desktop:
 ```
 请求 → if/kimi-k2-thinking
   ✅ 可用 → 使用 iFlow
-  ❌ 错误 → 尝试 Qwen
+  ❌ 错误 → 尝试 OpenCode Free
   ❌ 错误 → 尝试 Kiro
 ```
 
@@ -446,7 +446,7 @@ cc/claude-opus → cx/gpt-5.2-codex → glm/glm-4.7
 glm/glm-4.7 → if/kimi-k2-thinking
 
 试验:
-if/kimi-k2-thinking → qw/qwen3-coder-plus
+if/kimi-k2-thinking → oc/muse-spark-1.3-contributor-free
 ```
 
 ### 4. 考虑配额重置时间

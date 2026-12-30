@@ -231,7 +231,7 @@ Dashboard → Combos → Create New
 Name: free-combo
 Models:
   1. if/kimi-k2-thinking
-  2. qw/qwen3-coder-plus
+  2. oc/muse-spark-1.3-contributor-free
   3. kr/claude-sonnet-4.5
 ```
 
@@ -247,7 +247,7 @@ Claude Desktop:
 ```
 Request → if/kimi-k2-thinking
   ✅ 利用可 → iFlowを使用
-  ❌ エラー → Qwenを試行
+  ❌ エラー → OpenCode Freeを試行
   ❌ エラー → Kiroを試行
 ```
 
@@ -446,7 +446,7 @@ cc/claude-opus → cx/gpt-5.2-codex → glm/glm-4.7
 glm/glm-4.7 → if/kimi-k2-thinking
 
 実験用:
-if/kimi-k2-thinking → qw/qwen3-coder-plus
+if/kimi-k2-thinking → oc/muse-spark-1.3-contributor-free
 ```
 
 ### 4. クォータリセット時間を考慮

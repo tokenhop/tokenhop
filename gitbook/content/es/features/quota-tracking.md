@@ -216,7 +216,7 @@ El dashboard muestra:
 
 ### Proveedores gratis
 
-**iFlow / Qwen / Kiro**
+**iFlow / Kiro**
 
 ```
 Tipo de cuota: Ilimitado (con rate-limit)

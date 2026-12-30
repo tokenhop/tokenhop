@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → クォータトラッキング有効化
 ```
 
+OpenCode Freeは接続不要です。`oc/`モデルをそのまま使用できます。
+
 **例: Claude Code**
 
 1. 「Connect Claude Code」をクリック
@@ -67,7 +69,7 @@ Dashboard → Providers → Add API Key
 
 #### オプションC: 無料プロバイダー(コストなし)
 
-**最適:** iFlow、Qwen、Kiro
+**最適:** iFlow、Kiro、OpenCode Free (ログイン不要)
 
 ```
 Dashboard → Providers → Connect [Free Provider]
@@ -192,10 +194,10 @@ CLIで使用: premium-coding
 - `if/glm-4.7` - GLM 4.7
 - `if/deepseek-r1` - DeepSeek R1
 
-**Qwen (`qw/`)** - 3モデル無料:
+**OpenCode Free (`oc/`)** - 認証不要:
 
-- `qw/qwen3-coder-plus` - Qwen3 Coder Plus
-- `qw/qwen3-coder-flash` - Qwen3 Coder Flash
+- `oc/muse-spark-1.3-contributor-free` - Muse Spark 1.3
+- `oc/union-alpha` - Union Alpha
 
 **Kiro (`kr/`)** - 2モデル無料:
 

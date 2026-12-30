@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → Quota tracking enabled
 ```
 
+OpenCode Free không cần kết nối: dùng trực tiếp model `oc/`.
+
 **Ví dụ: Claude Code**
 
 1. Click "Connect Claude Code"
@@ -67,7 +69,7 @@ Dashboard → Providers → Add API Key
 
 #### Cách C: Free Provider (Miễn phí)
 
-**Tốt nhất cho:** iFlow, Qwen, Kiro
+**Tốt nhất cho:** iFlow, Kiro, OpenCode Free (không cần đăng nhập)
 
 ```
 Dashboard → Providers → Connect [Free Provider]
@@ -192,10 +194,10 @@ Use in CLI: premium-coding
 - `if/glm-4.7` - GLM 4.7
 - `if/deepseek-r1` - DeepSeek R1
 
-**Qwen (`qw/`)** - 3 models MIỄN PHÍ:
+**OpenCode Free (`oc/`)** - Không cần xác thực:
 
-- `qw/qwen3-coder-plus` - Qwen3 Coder Plus
-- `qw/qwen3-coder-flash` - Qwen3 Coder Flash
+- `oc/muse-spark-1.3-contributor-free` - Muse Spark 1.3
+- `oc/union-alpha` - Union Alpha
 
 **Kiro (`kr/`)** - 2 models MIỄN PHÍ:
 

@@ -133,7 +133,7 @@
 
    ```
    if/kimi-k2-thinking (免费)
-   qw/qwen3-coder-plus (免费)
+   oc/muse-spark-1.3-contributor-free (免费)
    kr/claude-sonnet-4.5 (免费)
    gc/gemini-3-flash-preview (每月免费 180K)
    ```
@@ -307,7 +307,7 @@
    ```
    快速: cc/claude-haiku-4-5 (Haiku 比 Opus 快)
          gc/gemini-3-flash-preview
-         qw/qwen3-coder-flash
+         oc/union-alpha
    ```
 
 3. **使用流式响应:**

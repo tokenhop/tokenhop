@@ -41,7 +41,7 @@ Request → tokenhop → Check Tier 1 (Subscription)
 **Tier 3: FREE (Emergency)**
 
 - iFlow (8 models)
-- Qwen (3 models)
+- OpenCode Free
 - Kiro (Claude FREE)
 
 **Goal**: Zero-cost fallback for unlimited coding.
@@ -155,7 +155,7 @@ Example custom order:
 ```
 Tier 1: Gemini CLI → Claude Code → Codex
 Tier 2: MiniMax → GLM → Kimi
-Tier 3: iFlow → Kiro → Qwen
+Tier 3: iFlow → Kiro → OpenCode Free
 ```
 
 **4. Quota Reset Notifications**
@@ -261,7 +261,7 @@ Request → cc/claude-opus-4-5
 
 ```
 Model: if/kimi-k2-thinking
-Fallback: qw/qwen3-coder-plus → kr/claude-sonnet-4.5
+Fallback: oc/muse-spark-1.3-contributor-free → kr/claude-sonnet-4.5
 ```
 
 **Behavior:**
@@ -345,14 +345,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 Plan your usage around quota reset times:
 
-| Provider            | Quota Reset                 | Strategy                           |
-| ------------------- | --------------------------- | ---------------------------------- |
-| **Claude Code**     | 5-hour + weekly             | Use in morning, fresh quota        |
-| **Codex**           | 5-hour + weekly             | Use after Claude quota out         |
-| **Gemini CLI**      | Daily (1K) + Monthly (180K) | Use throughout day                 |
-| **GLM-4.7**         | Daily 10:00 AM              | Use evening, resets next morning   |
-| **MiniMax M2.1**    | 5-hour rolling              | Use anytime, tracks rolling window |
-| **iFlow/Qwen/Kiro** | No limit                    | Emergency backup                   |
+| Provider         | Quota Reset                 | Strategy                           |
+| ---------------- | --------------------------- | ---------------------------------- |
+| **Claude Code**  | 5-hour + weekly             | Use in morning, fresh quota        |
+| **Codex**        | 5-hour + weekly             | Use after Claude quota out         |
+| **Gemini CLI**   | Daily (1K) + Monthly (180K) | Use throughout day                 |
+| **GLM-4.7**      | Daily 10:00 AM              | Use evening, resets next morning   |
+| **MiniMax M2.1** | 5-hour rolling              | Use anytime, tracks rolling window |
+| **iFlow/Kiro**   | No limit                    | Emergency backup                   |
 
 **Daily routine example:**
 

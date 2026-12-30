@@ -41,7 +41,7 @@ Request → tokenhop → Tier 1を確認 (サブスクリプション)
 **Tier 3: 無料 (緊急時)**
 
 - iFlow (8モデル)
-- Qwen (3モデル)
+- OpenCode Free
 - Kiro (Claude無料)
 
 **目標**: 無制限コーディング用のゼロコストフォールバック。
@@ -155,7 +155,7 @@ Dashboard → Settings → Fallback Priority
 ```
 Tier 1: Gemini CLI → Claude Code → Codex
 Tier 2: MiniMax → GLM → Kimi
-Tier 3: iFlow → Kiro → Qwen
+Tier 3: iFlow → Kiro → OpenCode Free
 ```
 
 **4. クォータリセット通知**
@@ -251,7 +251,7 @@ Request → cc/claude-opus-4-5
 
 ```
 Model: if/kimi-k2-thinking
-Fallback: qw/qwen3-coder-plus → kr/claude-sonnet-4.5
+Fallback: oc/muse-spark-1.3-contributor-free → kr/claude-sonnet-4.5
 ```
 
 **動作:**
@@ -335,14 +335,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 クォータリセット時間に合わせて使用量を計画:
 
-| プロバイダー        | クォータリセット        | 戦略                                     |
-| ------------------- | ----------------------- | ---------------------------------------- |
-| **Claude Code**     | 5時間 + 週次            | 朝、新鮮なクォータを使用                 |
-| **Codex**           | 5時間 + 週次            | Claudeクォータ切れ後に使用               |
-| **Gemini CLI**      | 日次 (1K) + 月次 (18万) | 一日中使用                               |
-| **GLM-4.7**         | 毎日午前10時            | 夕方使用、翌朝リセット                   |
-| **MiniMax M2.1**    | 5時間ローリング         | いつでも使用、ローリングウィンドウを追跡 |
-| **iFlow/Qwen/Kiro** | 制限なし                | 緊急時バックアップ                       |
+| プロバイダー     | クォータリセット        | 戦略                                     |
+| ---------------- | ----------------------- | ---------------------------------------- |
+| **Claude Code**  | 5時間 + 週次            | 朝、新鮮なクォータを使用                 |
+| **Codex**        | 5時間 + 週次            | Claudeクォータ切れ後に使用               |
+| **Gemini CLI**   | 日次 (1K) + 月次 (18万) | 一日中使用                               |
+| **GLM-4.7**      | 毎日午前10時            | 夕方使用、翌朝リセット                   |
+| **MiniMax M2.1** | 5時間ローリング         | いつでも使用、ローリングウィンドウを追跡 |
+| **iFlow/Kiro**   | 制限なし                | 緊急時バックアップ                       |
 
 **日課の例:**
 

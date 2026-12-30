@@ -135,7 +135,7 @@ Common issues and solutions when using tokenhop.
 
    ```
    if/kimi-k2-thinking (FREE)
-   qw/qwen3-coder-plus (FREE)
+   oc/muse-spark-1.3-contributor-free (FREE)
    kr/claude-sonnet-4.5 (FREE)
    gc/gemini-3-flash-preview (FREE 180K/month)
    ```
@@ -309,7 +309,7 @@ Common issues and solutions when using tokenhop.
    ```
    Fast: cc/claude-haiku-4-5 (Haiku is faster than Opus)
          gc/gemini-3-flash-preview
-         qw/qwen3-coder-flash
+         oc/union-alpha
    ```
 
 3. **Use streaming:**

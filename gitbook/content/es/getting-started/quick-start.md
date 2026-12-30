@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → Seguimiento de cuota habilitado
 ```
 
+OpenCode Free no requiere conexión: usa directamente un modelo `oc/`.
+
 **Ejemplo: Claude Code**
 
 1. Clic en "Connect Claude Code"
@@ -67,7 +69,7 @@ Dashboard → Providers → Add API Key
 
 #### Opción C: Proveedores gratis (Sin costo)
 
-**Ideal para:** iFlow, Qwen, Kiro
+**Ideal para:** iFlow, Kiro, OpenCode Free (sin inicio de sesión)
 
 ```
 Dashboard → Providers → Connect [Free Provider]
@@ -192,10 +194,10 @@ Usar en CLI: premium-coding
 - `if/glm-4.7` - GLM 4.7
 - `if/deepseek-r1` - DeepSeek R1
 
-**Qwen (`qw/`)** - 3 modelos GRATIS:
+**OpenCode Free (`oc/`)** - Sin autenticación:
 
-- `qw/qwen3-coder-plus` - Qwen3 Coder Plus
-- `qw/qwen3-coder-flash` - Qwen3 Coder Flash
+- `oc/muse-spark-1.3-contributor-free` - Muse Spark 1.3
+- `oc/union-alpha` - Union Alpha
 
 **Kiro (`kr/`)** - 2 modelos GRATIS:
 

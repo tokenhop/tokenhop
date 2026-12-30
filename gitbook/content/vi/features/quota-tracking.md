@@ -216,7 +216,7 @@ Dashboard shows:
 
 ### Free Providers
 
-**iFlow / Qwen / Kiro**
+**iFlow / Kiro**
 
 ```
 Quota type: Unlimited (rate-limited)
