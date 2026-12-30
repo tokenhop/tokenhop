@@ -9,7 +9,7 @@
 無料階層プロバイダーは、サブスクリプションと低価格クォータが消費された時の**フォールバック**:
 
 - 🆓 **iFlow** - 8モデル無料 (Kimi K2、Qwen3、GLM 4.7、MiniMax M2...)
-- 🆓 **Qwen** - 3モデル無料 (Qwen3 Coder Plus/Flash、Vision)
+- 🆓 **OpenCode Free** - アカウントもAPIキーも不要
 - 🆓 **Kiro** - 2モデル無料 (Claude Sonnet 4.5、Haiku 4.5)
 
 **戦略:** 緊急バックアップとして使用。無制限利用、永久ゼロコスト!
@@ -78,54 +78,40 @@ Model: if/kimi-k2-thinking
 
 ---
 
-## Qwen (3つの無料モデル)
+## OpenCode Free (認証不要)
 
 ### 料金
 
-| プラン | 月額コスト | モデル  | クォータ |
-| ------ | ---------- | ------- | -------- |
-| FREE   | $0         | 3モデル | 無制限   |
+| プラン | 月額コスト | モデル         | クォータ     |
+| ------ | ---------- | -------------- | ------------ |
+| FREE   | $0         | ライブカタログ | 提供元の制限 |
 
 ### セットアップ
 
-**ステップ1: ダッシュボード経由で接続**
+**ステップ1: ダッシュボードでプロバイダーを確認**
 
 ```bash
 tokenhop
-# Dashboard → Providers → Connect Qwen
+# Dashboard → Providers → OpenCode Free
 ```
 
-**ステップ2: デバイスコード認可**
+ログインもAPIキーも不要です。
 
-- 「Connect Qwen」をクリック
-- ダッシュボードがデバイスコードを表示
-- 認可URLを訪問
-- デバイスコードを入力
-- Qwenアカウントにログイン
-- 自動トークン更新有効化
-
-**ステップ3: CLIで使用**
+**ステップ2: CLIで使用**
 
 ```
-Model: qw/qwen3-coder-plus
-       qw/qwen3-coder-flash
-       qw/vision-model
+Model: oc/muse-spark-1.3-contributor-free
+       oc/union-alpha
 ```
 
 ### 利用可能なモデル
 
-| モデルID               | 説明              | 最適用途           |
-| ---------------------- | ----------------- | ------------------ |
-| `qw/qwen3-coder-plus`  | Qwen3 Coder Plus  | 高度なコーディング |
-| `qw/qwen3-coder-flash` | Qwen3 Coder Flash | 高速応答           |
-| `qw/vision-model`      | Qwen3 Vision      | 画像分析           |
+| モデルID                             | 説明           | 最適用途             |
+| ------------------------------------ | -------------- | -------------------- |
+| `oc/muse-spark-1.3-contributor-free` | Muse Spark 1.3 | 一般的なコーディング |
+| `oc/union-alpha`                     | Union Alpha    | クイックタスク       |
 
-### プロのヒント
-
-- **Qwen3 Coder Plus** - 強力なコーディング能力
-- **Qwen3 Coder Flash** - クイックタスク用に高速
-- **Visionモデル** - 無料画像分析
-- **無制限利用** - クォータ制限なし
+モデルカタログはOpenCodeからリアルタイムで取得され、随時変わります。最新の一覧はダッシュボードで確認してください。
 
 ---
 
@@ -183,11 +169,11 @@ Model: kr/claude-sonnet-4.5
 
 ## 機能比較
 
-| プロバイダー | モデル | 最高のモデル      | セットアップ   | クォータ |
-| ------------ | ------ | ----------------- | -------------- | -------- |
-| **iFlow**    | 8      | Kimi K2 Thinking  | OAuth          | 無制限   |
-| **Qwen**     | 3      | Qwen3 Coder Plus  | デバイスコード | 無制限   |
-| **Kiro**     | 2      | Claude Sonnet 4.5 | AWS Builder ID | 無制限   |
+| プロバイダー      | モデル | 最高のモデル      | セットアップ   | クォータ     |
+| ----------------- | ------ | ----------------- | -------------- | ------------ |
+| **iFlow**         | 8      | Kimi K2 Thinking  | OAuth          | 無制限       |
+| **OpenCode Free** | 変動   | Muse Spark 1.3    | 認証不要       | 提供元の制限 |
+| **Kiro**          | 2      | Claude Sonnet 4.5 | AWS Builder ID | 無制限       |
 
 **勝者:** 種類はiFlow、品質はKiro!
 
@@ -203,7 +189,7 @@ Dashboard → Combos → Create New
 Name: free-combo
 Models:
   1. if/kimi-k2-thinking (iFlowプライマリ)
-  2. qw/qwen3-coder-plus (Qwenバックアップ)
+  2. oc/muse-spark-1.3-contributor-free (OpenCode Freeバックアップ)
   3. kr/claude-sonnet-4.5 (Kiro品質)
 
 CLIで使用: free-combo
@@ -263,10 +249,10 @@ CLIで使用: complete-fallback
 
 ```
 複雑な推論: if/kimi-k2-thinking
-高速コーディング: qw/qwen3-coder-flash
+高速コーディング: oc/union-alpha
 最高品質: kr/claude-sonnet-4.5
 長いコンテキスト: if/minimax-m2
-Visionタスク: qw/vision-model
+Visionタスク: kr/claude-sonnet-4.5
 ```
 
 ### 3. 無料のみのコンボを作成
@@ -278,7 +264,7 @@ Name: zero-cost
 Models:
   1. kr/claude-sonnet-4.5 (最高品質)
   2. if/kimi-k2-thinking (複雑なタスク)
-  3. qw/qwen3-coder-plus (高速コーディング)
+  3. oc/muse-spark-1.3-contributor-free (高速コーディング)
 
 コスト: 永久に$0!
 ```
@@ -308,7 +294,7 @@ Models:
 セットアップ:
 1. kr/claude-sonnet-4.5 (最高品質)
 2. if/kimi-k2-thinking (複雑な推論)
-3. qw/qwen3-coder-plus (高速コーディング)
+3. oc/muse-spark-1.3-contributor-free (高速コーディング)
 
 月次コスト: $0
 利用: 無制限

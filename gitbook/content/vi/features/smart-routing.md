@@ -41,7 +41,7 @@ Request → tokenhop → Check Tier 1 (Subscription)
 **Tier 3: FREE (Khẩn cấp)**
 
 - iFlow (8 models)
-- Qwen (3 models)
+- OpenCode Free
 - Kiro (Claude MIỄN PHÍ)
 
 **Mục tiêu**: Fallback chi phí 0 để code không giới hạn.
@@ -155,7 +155,7 @@ Ví dụ thứ tự tùy chỉnh:
 ```
 Tier 1: Gemini CLI → Claude Code → Codex
 Tier 2: MiniMax → GLM → Kimi
-Tier 3: iFlow → Kiro → Qwen
+Tier 3: iFlow → Kiro → OpenCode Free
 ```
 
 **4. Thông báo Reset Quota**
@@ -251,7 +251,7 @@ Request → cc/claude-opus-4-5
 
 ```
 Model: if/kimi-k2-thinking
-Fallback: qw/qwen3-coder-plus → kr/claude-sonnet-4.5
+Fallback: oc/muse-spark-1.3-contributor-free → kr/claude-sonnet-4.5
 ```
 
 **Hoạt động:**
@@ -335,14 +335,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 Lên kế hoạch usage quanh thời gian reset quota:
 
-| Provider            | Quota Reset                        | Chiến lược                        |
-| ------------------- | ---------------------------------- | --------------------------------- |
-| **Claude Code**     | 5 giờ + hàng tuần                  | Dùng buổi sáng, quota mới         |
-| **Codex**           | 5 giờ + hàng tuần                  | Dùng sau khi hết quota Claude     |
-| **Gemini CLI**      | Hàng ngày (1K) + Hàng tháng (180K) | Dùng cả ngày                      |
-| **GLM-4.7**         | Hàng ngày 10:00 AM                 | Dùng buổi tối, reset sáng hôm sau |
-| **MiniMax M2.1**    | 5 giờ rolling                      | Dùng mọi lúc, theo rolling window |
-| **iFlow/Qwen/Kiro** | Không giới hạn                     | Backup khẩn cấp                   |
+| Provider                     | Quota Reset                        | Chiến lược                        |
+| ---------------------------- | ---------------------------------- | --------------------------------- |
+| **Claude Code**              | 5 giờ + hàng tuần                  | Dùng buổi sáng, quota mới         |
+| **Codex**                    | 5 giờ + hàng tuần                  | Dùng sau khi hết quota Claude     |
+| **Gemini CLI**               | Hàng ngày (1K) + Hàng tháng (180K) | Dùng cả ngày                      |
+| **GLM-4.7**                  | Hàng ngày 10:00 AM                 | Dùng buổi tối, reset sáng hôm sau |
+| **MiniMax M2.1**             | 5 giờ rolling                      | Dùng mọi lúc, theo rolling window |
+| **iFlow/OpenCode Free/Kiro** | Không giới hạn                     | Backup khẩn cấp                   |
 
 **Ví dụ lịch hàng ngày:**
 

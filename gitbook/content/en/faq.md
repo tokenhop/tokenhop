@@ -48,7 +48,7 @@ It intelligently routes requests across multiple AI providers using a 3-tier fal
 ### Tier 3: Free (Emergency)
 
 - **iFlow**: 8 models FREE (Kimi K2, Qwen3, GLM, MiniMax...)
-- **Qwen**: 3 models FREE (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Live model catalog (no auth)
 - **Kiro**: 2 models FREE (Claude Sonnet 4.5, Haiku 4.5)
 
 **Goal:** Zero cost fallback when everything else is quota-limited!
@@ -63,7 +63,7 @@ It intelligently routes requests across multiple AI providers using a 3-tier fal
 
 - **Gemini CLI** - 180K completions/month (FREE Google account)
 - **iFlow** - 8 models unlimited (FREE OAuth)
-- **Qwen** - 3 models unlimited (FREE OAuth)
+- **OpenCode Free** - No account or API key needed
 - **Kiro** - Claude Sonnet/Haiku (FREE AWS Builder ID)
 
 **You can code for FREE forever using only free tier providers!**
@@ -95,7 +95,7 @@ It intelligently routes requests across multiple AI providers using a 3-tier fal
 ### Free Providers
 
 - **iFlow** - 8 models (Kimi K2, Qwen3, GLM, MiniMax, DeepSeek...)
-- **Qwen** - 3 models (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Live model catalog (no auth)
 - **Kiro** - 2 models (Claude Sonnet 4.5, Haiku 4.5)
 
 **Total: 15+ providers, 50+ models**

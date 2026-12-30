@@ -231,7 +231,7 @@ Dashboard → Combos → Create New
 Name: free-combo
 Models:
   1. if/kimi-k2-thinking
-  2. qw/qwen3-coder-plus
+  2. oc/muse-spark-1.3-contributor-free
   3. kr/claude-sonnet-4.5
 ```
 
@@ -247,7 +247,7 @@ Claude Desktop:
 ```
 Request → if/kimi-k2-thinking
   ✅ Available → Use iFlow
-  ❌ Error → Try Qwen
+  ❌ Error → Try OpenCode Free
   ❌ Error → Try Kiro
 ```
 
@@ -446,7 +446,7 @@ For quick tasks:
 glm/glm-4.7 → if/kimi-k2-thinking
 
 For experimentation:
-if/kimi-k2-thinking → qw/qwen3-coder-plus
+if/kimi-k2-thinking → oc/muse-spark-1.3-contributor-free
 ```
 
 ### 4. Cân nhắc Thời gian Reset Quota

@@ -48,7 +48,7 @@ Nó định tuyến request thông minh qua nhiều provider AI bằng hệ th�
 ### Tier 3: Free (Khẩn cấp)
 
 - **iFlow**: 8 model MIỄN PHÍ (Kimi K2, Qwen3, GLM, MiniMax...)
-- **Qwen**: 3 model MIỄN PHÍ (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Danh mục model trực tiếp (không cần xác thực)
 - **Kiro**: 2 model MIỄN PHÍ (Claude Sonnet 4.5, Haiku 4.5)
 
 **Mục tiêu:** Fallback chi phí 0 khi mọi thứ khác bị giới hạn quota!
@@ -63,7 +63,7 @@ Nó định tuyến request thông minh qua nhiều provider AI bằng hệ th�
 
 - **Gemini CLI** - 180K completions/tháng (MIỄN PHÍ tài khoản Google)
 - **iFlow** - 8 model không giới hạn (MIỄN PHÍ OAuth)
-- **Qwen** - 3 model không giới hạn (MIỄN PHÍ OAuth)
+- **OpenCode Free** - Không cần tài khoản hay API key
 - **Kiro** - Claude Sonnet/Haiku (MIỄN PHÍ AWS Builder ID)
 
 **Bạn có thể code MIỄN PHÍ mãi mãi chỉ dùng provider free tier!**
@@ -95,7 +95,7 @@ Nó định tuyến request thông minh qua nhiều provider AI bằng hệ th�
 ### Free Providers
 
 - **iFlow** - 8 models (Kimi K2, Qwen3, GLM, MiniMax, DeepSeek...)
-- **Qwen** - 3 models (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Danh mục model trực tiếp (không cần xác thực)
 - **Kiro** - 2 models (Claude Sonnet 4.5, Haiku 4.5)
 
 **Tổng: 15+ providers, 50+ models**

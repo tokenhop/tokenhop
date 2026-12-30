@@ -41,7 +41,7 @@ Solicitud → tokenhop → Verificar Nivel 1 (Suscripción)
 **Nivel 3: GRATIS (Emergencia)**
 
 - iFlow (8 modelos)
-- Qwen (3 modelos)
+- OpenCode Free
 - Kiro (Claude GRATIS)
 
 **Objetivo**: Fallback de cero costo para codificación ilimitada.
@@ -155,7 +155,7 @@ Ejemplo de orden personalizado:
 ```
 Nivel 1: Gemini CLI → Claude Code → Codex
 Nivel 2: MiniMax → GLM → Kimi
-Nivel 3: iFlow → Kiro → Qwen
+Nivel 3: iFlow → Kiro → OpenCode Free
 ```
 
 **4. Notificaciones de reinicio de cuota**
@@ -251,7 +251,7 @@ Solicitud → cc/claude-opus-4-5
 
 ```
 Model: if/kimi-k2-thinking
-Fallback: qw/qwen3-coder-plus → kr/claude-sonnet-4.5
+Fallback: oc/muse-spark-1.3-contributor-free → kr/claude-sonnet-4.5
 ```
 
 **Comportamiento:**
@@ -335,14 +335,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 Planifica tu uso según los tiempos de reinicio de cuota:
 
-| Proveedor           | Reinicio de cuota            | Estrategia                                     |
-| ------------------- | ---------------------------- | ---------------------------------------------- |
-| **Claude Code**     | 5 horas + semanal            | Usar en la mañana, cuota fresca                |
-| **Codex**           | 5 horas + semanal            | Usar después de cuota de Claude                |
-| **Gemini CLI**      | Diario (1K) + Mensual (180K) | Usar durante el día                            |
-| **GLM-4.7**         | Diario 10:00 AM              | Usar en la noche, se reinicia al día siguiente |
-| **MiniMax M2.1**    | Rolling 5 horas              | Usar cuando sea, rastrea ventana rolling       |
-| **iFlow/Qwen/Kiro** | Sin límite                   | Respaldo de emergencia                         |
+| Proveedor                    | Reinicio de cuota            | Estrategia                                     |
+| ---------------------------- | ---------------------------- | ---------------------------------------------- |
+| **Claude Code**              | 5 horas + semanal            | Usar en la mañana, cuota fresca                |
+| **Codex**                    | 5 horas + semanal            | Usar después de cuota de Claude                |
+| **Gemini CLI**               | Diario (1K) + Mensual (180K) | Usar durante el día                            |
+| **GLM-4.7**                  | Diario 10:00 AM              | Usar en la noche, se reinicia al día siguiente |
+| **MiniMax M2.1**             | Rolling 5 horas              | Usar cuando sea, rastrea ventana rolling       |
+| **iFlow/OpenCode Free/Kiro** | Sin límite                   | Respaldo de emergencia                         |
 
 **Ejemplo de rutina diaria:**
 

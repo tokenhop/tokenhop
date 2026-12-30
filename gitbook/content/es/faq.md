@@ -48,7 +48,7 @@ Enruta inteligentemente las solicitudes a través de múltiples proveedores de I
 ### Nivel 3: Gratis (Emergencia)
 
 - **iFlow**: 8 modelos GRATIS (Kimi K2, Qwen3, GLM, MiniMax...)
-- **Qwen**: 3 modelos GRATIS (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Catálogo de modelos en vivo (sin autenticación)
 - **Kiro**: 2 modelos GRATIS (Claude Sonnet 4.5, Haiku 4.5)
 
 **Objetivo:** ¡Fallback de cero costo cuando todo lo demás está limitado por cuota!
@@ -63,7 +63,7 @@ Enruta inteligentemente las solicitudes a través de múltiples proveedores de I
 
 - **Gemini CLI** - 180K completados/mes (cuenta Google GRATIS)
 - **iFlow** - 8 modelos ilimitados (OAuth GRATIS)
-- **Qwen** - 3 modelos ilimitados (OAuth GRATIS)
+- **OpenCode Free** - Sin cuenta ni API key
 - **Kiro** - Claude Sonnet/Haiku (AWS Builder ID GRATIS)
 
 **¡Puedes codificar GRATIS para siempre usando solo proveedores de nivel gratis!**
@@ -95,7 +95,7 @@ Enruta inteligentemente las solicitudes a través de múltiples proveedores de I
 ### Proveedores gratis
 
 - **iFlow** - 8 modelos (Kimi K2, Qwen3, GLM, MiniMax, DeepSeek...)
-- **Qwen** - 3 modelos (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free** - Catálogo de modelos en vivo (sin autenticación)
 - **Kiro** - 2 modelos (Claude Sonnet 4.5, Haiku 4.5)
 
 **Total: 15+ proveedores, 50+ modelos**

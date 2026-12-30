@@ -20,7 +20,7 @@ tokenhop is a smart proxy that sits between your coding tools (Cursor, Cline, Cl
 **Start maximizing value:**
 
 - ✅ **Maximize Subscriptions** - Track and use every bit of Claude Code, Codex, Gemini quota
-- ✅ **FREE Available** - Access iFlow, Qwen, Kiro models via CLI
+- ✅ **FREE Available** - Access iFlow, OpenCode Free, Kiro models via CLI
 - ✅ **Ultra-Cheap Backup** - GLM ($0.6/1M), MiniMax M2.1 ($0.20/1M)
 - ✅ **Smart Fallback** - Subscription → Cheap → Free, automatic switching
 
@@ -37,7 +37,7 @@ Tier 1 (SUBSCRIPTION): Claude Code → Codex → Gemini
   ↓ quota exhausted
 Tier 2 (CHEAP): GLM-4.7 → MiniMax M2.1 → Kimi
   ↓ budget limit
-Tier 3 (FREE): iFlow → Qwen → Kiro
+Tier 3 (FREE): iFlow → OpenCode Free → Kiro
 
 → Automatic switching, zero downtime!
 ```
@@ -97,7 +97,7 @@ When subscription quota runs out, pay pennies:
 Emergency backup when everything else is quota-limited:
 
 - **iFlow**: 8 models (Kimi K2, Qwen3 Coder Plus, GLM 4.7, MiniMax M2)
-- **Qwen**: 3 models (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free**: Live model catalog, no account needed
 - **Kiro**: Claude Sonnet 4.5, Haiku 4.5 (AWS Builder ID)
 
 ---

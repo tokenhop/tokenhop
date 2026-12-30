@@ -48,7 +48,7 @@
 ### 第 3 层:免费(应急)
 
 - **iFlow**:8 个免费模型(Kimi K2、Qwen3、GLM、MiniMax...)
-- **Qwen**:3 个免费模型(Qwen3 Coder Plus/Flash、Vision)
+- **OpenCode Free** - 实时模型目录(无需认证)
 - **Kiro**:2 个免费模型(Claude Sonnet 4.5、Haiku 4.5)
 
 **目标:** 当其他配额都受限时零成本回退!
@@ -63,7 +63,7 @@
 
 - **Gemini CLI** - 每月 180K 次补全(免费 Google 账户)
 - **iFlow** - 8 个无限模型(免费 OAuth)
-- **Qwen** - 3 个无限模型(免费 OAuth)
+- **OpenCode Free** - 无需账户或 API Key
 - **Kiro** - Claude Sonnet/Haiku(免费 AWS Builder ID)
 
 **只用免费层提供商,就可以永久免费编码!**
@@ -95,7 +95,7 @@
 ### 免费提供商
 
 - **iFlow** - 8 个模型(Kimi K2、Qwen3、GLM、MiniMax、DeepSeek...)
-- **Qwen** - 3 个模型(Qwen3 Coder Plus/Flash、Vision)
+- **OpenCode Free** - 实时模型目录(无需认证)
 - **Kiro** - 2 个模型(Claude Sonnet 4.5、Haiku 4.5)
 
 **合计:15+ 个提供商,50+ 个模型**

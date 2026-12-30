@@ -9,7 +9,7 @@
 免费层提供商是订阅和低价配额都耗尽时的 **回退**:
 
 - 🆓 **iFlow** - 8 个免费模型(Kimi K2、Qwen3、GLM 4.7、MiniMax M2...)
-- 🆓 **Qwen** - 3 个免费模型(Qwen3 Coder Plus/Flash、Vision)
+- 🆓 **OpenCode Free** - 无需账户或 API Key
 - 🆓 **Kiro** - 2 个免费模型(Claude Sonnet 4.5、Haiku 4.5)
 
 **策略:** 作为应急备用使用。无限用量,永久零成本!
@@ -78,54 +78,40 @@ Model: if/kimi-k2-thinking
 
 ---
 
-## Qwen(3 个免费模型)
+## OpenCode Free(无需认证)
 
 ### 价格
 
-| 套餐 | 月费 | 模型     | 配额 |
-| ---- | ---- | -------- | ---- |
-| 免费 | $0   | 3 个模型 | 无限 |
+| 套餐 | 月费 | 模型     | 配额       |
+| ---- | ---- | -------- | ---------- |
+| 免费 | $0   | 实时目录 | 受上游限制 |
 
 ### 设置
 
-**步骤 1:通过仪表盘连接**
+**步骤 1:在仪表盘中查看提供商**
 
 ```bash
 tokenhop
-# 仪表盘 → 提供商 → 连接 Qwen
+# 仪表盘 → 提供商 → OpenCode Free
 ```
 
-**步骤 2:设备码授权**
+无需登录或 API Key。
 
-- 点击 "Connect Qwen"
-- 仪表盘显示设备码
-- 访问授权 URL
-- 输入设备码
-- 登录 Qwen 账户
-- 启用自动 token 刷新
-
-**步骤 3:在 CLI 中使用**
+**步骤 2:在 CLI 中使用**
 
 ```
-Model: qw/qwen3-coder-plus
-       qw/qwen3-coder-flash
-       qw/vision-model
+Model: oc/muse-spark-1.3-contributor-free
+       oc/union-alpha
 ```
 
 ### 可用模型
 
-| 模型 ID                | 描述              | 最佳场景 |
-| ---------------------- | ----------------- | -------- |
-| `qw/qwen3-coder-plus`  | Qwen3 Coder Plus  | 高级编码 |
-| `qw/qwen3-coder-flash` | Qwen3 Coder Flash | 快速响应 |
-| `qw/vision-model`      | Qwen3 Vision      | 图像分析 |
+| 模型 ID                              | 描述           | 最佳场景 |
+| ------------------------------------ | -------------- | -------- |
+| `oc/muse-spark-1.3-contributor-free` | Muse Spark 1.3 | 日常编码 |
+| `oc/union-alpha`                     | Union Alpha    | 快速任务 |
 
-### 专业建议
-
-- **Qwen3 Coder Plus** - 编码能力强
-- **Qwen3 Coder Flash** - 快速任务首选
-- **Vision 模型** - 免费图像分析
-- **无限用量** - 无配额限制
+模型目录从 OpenCode 实时获取,并会随时间变化。请在仪表盘中查看当前列表。
 
 ---
 
@@ -183,11 +169,11 @@ Model: kr/claude-sonnet-4.5
 
 ## 特性对比
 
-| 提供商    | 模型 | 最佳模型          | 设置方式       | 配额 |
-| --------- | ---- | ----------------- | -------------- | ---- |
-| **iFlow** | 8    | Kimi K2 Thinking  | OAuth          | 无限 |
-| **Qwen**  | 3    | Qwen3 Coder Plus  | 设备码         | 无限 |
-| **Kiro**  | 2    | Claude Sonnet 4.5 | AWS Builder ID | 无限 |
+| 提供商            | 模型   | 最佳模型          | 设置方式       | 配额       |
+| ----------------- | ------ | ----------------- | -------------- | ---------- |
+| **iFlow**         | 8      | Kimi K2 Thinking  | OAuth          | 无限       |
+| **OpenCode Free** | 不固定 | Muse Spark 1.3    | 无需认证       | 受上游限制 |
+| **Kiro**          | 2      | Claude Sonnet 4.5 | AWS Builder ID | 无限       |
 
 **赢家:** 多样性看 iFlow,质量看 Kiro!
 
@@ -203,7 +189,7 @@ Model: kr/claude-sonnet-4.5
 名称: free-combo
 模型:
   1. if/kimi-k2-thinking (iFlow 主力)
-  2. qw/qwen3-coder-plus (Qwen 备用)
+  2. oc/muse-spark-1.3-contributor-free (OpenCode Free 备用)
   3. kr/claude-sonnet-4.5 (Kiro 质量)
 
 CLI 中使用: free-combo
@@ -263,10 +249,10 @@ CLI 中使用: complete-fallback
 
 ```
 复杂推理: if/kimi-k2-thinking
-快速编码: qw/qwen3-coder-flash
+快速编码: oc/union-alpha
 最佳质量: kr/claude-sonnet-4.5
 长上下文: if/minimax-m2
-视觉任务: qw/vision-model
+视觉任务: kr/claude-sonnet-4.5
 ```
 
 ### 3. 创建仅免费组合
@@ -278,7 +264,7 @@ CLI 中使用: complete-fallback
 模型:
   1. kr/claude-sonnet-4.5 (最佳质量)
   2. if/kimi-k2-thinking (复杂任务)
-  3. qw/qwen3-coder-plus (快速编码)
+  3. oc/muse-spark-1.3-contributor-free (快速编码)
 
 成本: 永远 $0!
 ```
@@ -308,7 +294,7 @@ CLI 中使用: complete-fallback
 设置:
 1. kr/claude-sonnet-4.5 (最佳质量)
 2. if/kimi-k2-thinking (复杂推理)
-3. qw/qwen3-coder-plus (快速编码)
+3. oc/muse-spark-1.3-contributor-free (快速编码)
 
 月成本: $0
 用量: 无限

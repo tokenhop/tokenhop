@@ -133,7 +133,7 @@ tokenhop利用時の一般的な問題と解決策。
 
    ```
    if/kimi-k2-thinking (無料)
-   qw/qwen3-coder-plus (無料)
+   oc/muse-spark-1.3-contributor-free (無料)
    kr/claude-sonnet-4.5 (無料)
    gc/gemini-3-flash-preview (月18万無料)
    ```
@@ -307,7 +307,7 @@ tokenhop利用時の一般的な問題と解決策。
    ```
    高速: cc/claude-haiku-4-5 (HaikuはOpusより高速)
          gc/gemini-3-flash-preview
-         qw/qwen3-coder-flash
+         oc/union-alpha
    ```
 
 3. **ストリーミングを使用:**

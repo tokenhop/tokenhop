@@ -67,7 +67,7 @@ Dashboard → Providers → Add API Key
 
 #### Option C: Free Providers (No Cost)
 
-**Best for:** iFlow, Qwen, Kiro
+**Best for:** iFlow, Kiro, OpenCode Free (no login)
 
 ```
 Dashboard → Providers → Connect [Free Provider]
@@ -192,10 +192,10 @@ Use in CLI: premium-coding
 - `if/glm-4.7` - GLM 4.7
 - `if/deepseek-r1` - DeepSeek R1
 
-**Qwen (`qw/`)** - 3 models FREE:
+**OpenCode Free (`oc/`)** - No auth needed:
 
-- `qw/qwen3-coder-plus` - Qwen3 Coder Plus
-- `qw/qwen3-coder-flash` - Qwen3 Coder Flash
+- `oc/muse-spark-1.3-contributor-free` - Muse Spark 1.3
+- `oc/union-alpha` - Union Alpha
 
 **Kiro (`kr/`)** - 2 models FREE:
 

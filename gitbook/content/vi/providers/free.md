@@ -9,7 +9,7 @@ Backup khẩn cấp khi mọi thứ khác bị giới hạn quota. Code 24/7 v�
 Provider free tier là **fallback** khi hết quota subscription và cheap:
 
 - 🆓 **iFlow** - 8 model MIỄN PHÍ (Kimi K2, Qwen3, GLM 4.7, MiniMax M2...)
-- 🆓 **Qwen** - 3 model MIỄN PHÍ (Qwen3 Coder Plus/Flash, Vision)
+- 🆓 **OpenCode Free** - Không cần tài khoản hay API key
 - 🆓 **Kiro** - 2 model MIỄN PHÍ (Claude Sonnet 4.5, Haiku 4.5)
 
 **Chiến lược:** Dùng làm backup khẩn cấp. Usage không giới hạn, miễn phí mãi mãi!
@@ -78,54 +78,40 @@ Model: if/kimi-k2-thinking
 
 ---
 
-## Qwen (3 Model MIỄN PHÍ)
+## OpenCode Free (Không cần xác thực)
 
 ### Pricing
 
-| Plan | Chi phí Hàng tháng | Models   | Quota          |
-| ---- | ------------------ | -------- | -------------- |
-| FREE | $0                 | 3 models | Không giới hạn |
+| Plan | Chi phí Hàng tháng | Models             | Quota                    |
+| ---- | ------------------ | ------------------ | ------------------------ |
+| FREE | $0                 | Danh mục trực tiếp | Giới hạn từ nhà cung cấp |
 
 ### Setup
 
-**Bước 1: Kết nối qua Dashboard**
+**Bước 1: Kiểm tra provider trên Dashboard**
 
 ```bash
 tokenhop
-# Dashboard → Providers → Connect Qwen
+# Dashboard → Providers → OpenCode Free
 ```
 
-**Bước 2: Xác thực Device Code**
+Không cần đăng nhập hay API key.
 
-- Click "Connect Qwen"
-- Dashboard hiển thị device code
-- Vào URL xác thực
-- Nhập device code
-- Đăng nhập tài khoản Qwen
-- Auto token refresh được bật
-
-**Bước 3: Dùng trong CLI**
+**Bước 2: Dùng trong CLI**
 
 ```
-Model: qw/qwen3-coder-plus
-       qw/qwen3-coder-flash
-       qw/vision-model
+Model: oc/muse-spark-1.3-contributor-free
+       oc/union-alpha
 ```
 
 ### Model có sẵn
 
-| Model ID               | Mô tả             | Tốt nhất cho    |
-| ---------------------- | ----------------- | --------------- |
-| `qw/qwen3-coder-plus`  | Qwen3 Coder Plus  | Coding nâng cao |
-| `qw/qwen3-coder-flash` | Qwen3 Coder Flash | Phản hồi nhanh  |
-| `qw/vision-model`      | Qwen3 Vision      | Phân tích ảnh   |
+| Model ID                             | Mô tả          | Tốt nhất cho        |
+| ------------------------------------ | -------------- | ------------------- |
+| `oc/muse-spark-1.3-contributor-free` | Muse Spark 1.3 | Coding thông thường |
+| `oc/union-alpha`                     | Union Alpha    | Task nhanh          |
 
-### Mẹo Pro
-
-- **Qwen3 Coder Plus** - Khả năng coding mạnh
-- **Qwen3 Coder Flash** - Nhanh cho task nhanh
-- **Vision model** - Phân tích ảnh MIỄN PHÍ
-- **Usage không giới hạn** - Không giới hạn quota
+Danh mục model được lấy trực tiếp từ OpenCode và thay đổi theo thời gian. Xem danh sách hiện tại trên dashboard.
 
 ---
 
@@ -183,11 +169,11 @@ Model: kr/claude-sonnet-4.5
 
 ## So sánh Tính năng
 
-| Provider  | Models | Model tốt nhất    | Setup          | Quota          |
-| --------- | ------ | ----------------- | -------------- | -------------- |
-| **iFlow** | 8      | Kimi K2 Thinking  | OAuth          | Không giới hạn |
-| **Qwen**  | 3      | Qwen3 Coder Plus  | Device Code    | Không giới hạn |
-| **Kiro**  | 2      | Claude Sonnet 4.5 | AWS Builder ID | Không giới hạn |
+| Provider          | Models   | Model tốt nhất    | Setup          | Quota                    |
+| ----------------- | -------- | ----------------- | -------------- | ------------------------ |
+| **iFlow**         | 8        | Kimi K2 Thinking  | OAuth          | Không giới hạn           |
+| **OpenCode Free** | Thay đổi | Muse Spark 1.3    | Không cần      | Giới hạn từ nhà cung cấp |
+| **Kiro**          | 2        | Claude Sonnet 4.5 | AWS Builder ID | Không giới hạn           |
 
 **Thắng cuộc:** iFlow vì đa dạng, Kiro vì chất lượng!
 
@@ -203,7 +189,7 @@ Dashboard → Combos → Create New
 Name: free-combo
 Models:
   1. if/kimi-k2-thinking (iFlow primary)
-  2. qw/qwen3-coder-plus (Qwen backup)
+  2. oc/muse-spark-1.3-contributor-free (OpenCode Free backup)
   3. kr/claude-sonnet-4.5 (Kiro quality)
 
 Use in CLI: free-combo
@@ -263,10 +249,10 @@ Only use free tier when:
 
 ```
 Complex reasoning: if/kimi-k2-thinking
-Fast coding: qw/qwen3-coder-flash
+Fast coding: oc/union-alpha
 Best quality: kr/claude-sonnet-4.5
 Long context: if/minimax-m2
-Vision tasks: qw/vision-model
+Vision tasks: kr/claude-sonnet-4.5
 ```
 
 ### 3. Tạo Combo Chỉ Free
@@ -278,7 +264,7 @@ Name: zero-cost
 Models:
   1. kr/claude-sonnet-4.5 (Best quality)
   2. if/kimi-k2-thinking (Complex tasks)
-  3. qw/qwen3-coder-plus (Fast coding)
+  3. oc/muse-spark-1.3-contributor-free (Fast coding)
 
 Cost: $0 forever!
 ```
@@ -308,7 +294,7 @@ Save paid quota for:
 Setup:
 1. kr/claude-sonnet-4.5 (Best quality)
 2. if/kimi-k2-thinking (Complex reasoning)
-3. qw/qwen3-coder-plus (Fast coding)
+3. oc/muse-spark-1.3-contributor-free (Fast coding)
 
 Monthly cost: $0
 Usage: Unlimited

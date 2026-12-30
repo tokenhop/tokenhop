@@ -20,7 +20,7 @@ tokenhop es un proxy inteligente que se sitúa entre tus herramientas de codific
 **Empieza a maximizar el valor:**
 
 - ✅ **Maximiza tus suscripciones** - Rastrea y usa cada bit de cuota de Claude Code, Codex, Gemini
-- ✅ **GRATIS disponible** - Accede a modelos iFlow, Qwen, Kiro vía CLI
+- ✅ **GRATIS disponible** - Accede a modelos iFlow, OpenCode Free, Kiro vía CLI
 - ✅ **Respaldo ultra-barato** - GLM ($0.6/1M), MiniMax M2.1 ($0.20/1M)
 - ✅ **Fallback inteligente** - Suscripción → Barato → Gratis, cambio automático
 
@@ -37,7 +37,7 @@ Nivel 1 (SUSCRIPCIÓN): Claude Code → Codex → Gemini
   ↓ cuota agotada
 Nivel 2 (BARATO): GLM-4.7 → MiniMax M2.1 → Kimi
   ↓ límite de presupuesto
-Nivel 3 (GRATIS): iFlow → Qwen → Kiro
+Nivel 3 (GRATIS): iFlow → OpenCode Free → Kiro
 
 → Cambio automático, sin tiempo de inactividad!
 ```
@@ -97,7 +97,7 @@ Cuando se agota la cuota de suscripción, paga centavos:
 Respaldo de emergencia cuando todo lo demás está limitado por cuota:
 
 - **iFlow**: 8 modelos (Kimi K2, Qwen3 Coder Plus, GLM 4.7, MiniMax M2)
-- **Qwen**: 3 modelos (Qwen3 Coder Plus/Flash, Vision)
+- **OpenCode Free**: Catálogo de modelos en vivo, sin cuenta
 - **Kiro**: Claude Sonnet 4.5, Haiku 4.5 (AWS Builder ID)
 
 ---

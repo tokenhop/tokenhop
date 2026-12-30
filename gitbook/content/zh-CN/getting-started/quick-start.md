@@ -67,7 +67,7 @@ tokenhop
 
 #### 方式 C:免费提供商(零成本)
 
-**适用于:** iFlow、Qwen、Kiro
+**适用于:** iFlow、Kiro、OpenCode Free (无需登录)
 
 ```
 仪表盘 → 提供商 → 连接 [免费提供商]
@@ -192,10 +192,10 @@ CLI 中使用: premium-coding
 - `if/glm-4.7` - GLM 4.7
 - `if/deepseek-r1` - DeepSeek R1
 
-**Qwen (`qw/`)** - 3 个免费模型:
+**OpenCode Free (`oc/`)** - 无需认证:
 
-- `qw/qwen3-coder-plus` - Qwen3 Coder Plus
-- `qw/qwen3-coder-flash` - Qwen3 Coder Flash
+- `oc/muse-spark-1.3-contributor-free` - Muse Spark 1.3
+- `oc/union-alpha` - Union Alpha
 
 **Kiro (`kr/`)** - 2 个免费模型:
 

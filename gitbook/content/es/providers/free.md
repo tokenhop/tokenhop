@@ -9,7 +9,7 @@ Respaldo de emergencia cuando todo lo demás está limitado por cuota. ¡Codific
 Los proveedores del nivel gratis son tu **fallback** cuando se agota la cuota de suscripción y la del nivel barato:
 
 - 🆓 **iFlow** - 8 modelos GRATIS (Kimi K2, Qwen3, GLM 4.7, MiniMax M2...)
-- 🆓 **Qwen** - 3 modelos GRATIS (Qwen3 Coder Plus/Flash, Vision)
+- 🆓 **OpenCode Free** - Sin cuenta ni API key
 - 🆓 **Kiro** - 2 modelos GRATIS (Claude Sonnet 4.5, Haiku 4.5)
 
 **Estrategia:** Úsalos como respaldo de emergencia. ¡Uso ilimitado, cero costo para siempre!
@@ -78,54 +78,40 @@ Model: if/kimi-k2-thinking
 
 ---
 
-## Qwen (3 modelos GRATIS)
+## OpenCode Free (sin autenticación)
 
 ### Precios
 
-| Plan | Costo mensual | Modelos   | Cuota     |
-| ---- | ------------- | --------- | --------- |
-| FREE | $0            | 3 modelos | Ilimitado |
+| Plan | Costo mensual | Modelos          | Cuota                 |
+| ---- | ------------- | ---------------- | --------------------- |
+| FREE | $0            | Catálogo en vivo | Límites del proveedor |
 
 ### Configuración
 
-**Paso 1: Conectar vía Dashboard**
+**Paso 1: Revisa el proveedor en el Dashboard**
 
 ```bash
 tokenhop
-# Dashboard → Providers → Connect Qwen
+# Dashboard → Providers → OpenCode Free
 ```
 
-**Paso 2: Autorización por código de dispositivo**
+No necesitas iniciar sesión ni API key.
 
-- Clic en "Connect Qwen"
-- El dashboard muestra el código de dispositivo
-- Visita la URL de autorización
-- Ingresa el código de dispositivo
-- Inicia sesión en la cuenta de Qwen
-- Auto-refresh de token habilitado
-
-**Paso 3: Usar en CLI**
+**Paso 2: Usar en CLI**
 
 ```
-Model: qw/qwen3-coder-plus
-       qw/qwen3-coder-flash
-       qw/vision-model
+Model: oc/muse-spark-1.3-contributor-free
+       oc/union-alpha
 ```
 
 ### Modelos disponibles
 
-| ID del modelo          | Descripción       | Ideal para            |
-| ---------------------- | ----------------- | --------------------- |
-| `qw/qwen3-coder-plus`  | Qwen3 Coder Plus  | Codificación avanzada |
-| `qw/qwen3-coder-flash` | Qwen3 Coder Flash | Respuestas rápidas    |
-| `qw/vision-model`      | Qwen3 Vision      | Análisis de imágenes  |
+| ID del modelo                        | Descripción    | Ideal para           |
+| ------------------------------------ | -------------- | -------------------- |
+| `oc/muse-spark-1.3-contributor-free` | Muse Spark 1.3 | Codificación general |
+| `oc/union-alpha`                     | Union Alpha    | Tareas rápidas       |
 
-### Pro Tips
-
-- **Qwen3 Coder Plus** - Fuertes capacidades de codificación
-- **Qwen3 Coder Flash** - Rápido para tareas rápidas
-- **Modelo de visión** - Análisis de imágenes GRATIS
-- **Uso ilimitado** - Sin límites de cuota
+El catálogo se obtiene en vivo desde OpenCode y cambia con el tiempo. Consulta la lista actual en el dashboard.
 
 ---
 
@@ -183,11 +169,11 @@ Model: kr/claude-sonnet-4.5
 
 ## Comparación de características
 
-| Proveedor | Modelos | Mejor modelo      | Configuración  | Cuota     |
-| --------- | ------- | ----------------- | -------------- | --------- |
-| **iFlow** | 8       | Kimi K2 Thinking  | OAuth          | Ilimitado |
-| **Qwen**  | 3       | Qwen3 Coder Plus  | Device Code    | Ilimitado |
-| **Kiro**  | 2       | Claude Sonnet 4.5 | AWS Builder ID | Ilimitado |
+| Proveedor         | Modelos  | Mejor modelo      | Configuración     | Cuota                 |
+| ----------------- | -------- | ----------------- | ----------------- | --------------------- |
+| **iFlow**         | 8        | Kimi K2 Thinking  | OAuth             | Ilimitado             |
+| **OpenCode Free** | Variable | Muse Spark 1.3    | Sin autenticación | Límites del proveedor |
+| **Kiro**          | 2        | Claude Sonnet 4.5 | AWS Builder ID    | Ilimitado             |
 
 **Ganador:** ¡iFlow por variedad, Kiro por calidad!
 
@@ -203,7 +189,7 @@ Dashboard → Combos → Create New
 Name: free-combo
 Models:
   1. if/kimi-k2-thinking (iFlow principal)
-  2. qw/qwen3-coder-plus (Qwen respaldo)
+  2. oc/muse-spark-1.3-contributor-free (OpenCode Free respaldo)
   3. kr/claude-sonnet-4.5 (Kiro calidad)
 
 Usar en CLI: free-combo
@@ -263,10 +249,10 @@ Usa el nivel gratis solo cuando:
 
 ```
 Razonamiento complejo: if/kimi-k2-thinking
-Codificación rápida: qw/qwen3-coder-flash
+Codificación rápida: oc/union-alpha
 Mejor calidad: kr/claude-sonnet-4.5
 Contexto largo: if/minimax-m2
-Tareas de visión: qw/vision-model
+Tareas de visión: kr/claude-sonnet-4.5
 ```
 
 ### 3. Crea un combo solo-gratis
@@ -278,7 +264,7 @@ Name: zero-cost
 Models:
   1. kr/claude-sonnet-4.5 (Mejor calidad)
   2. if/kimi-k2-thinking (Tareas complejas)
-  3. qw/qwen3-coder-plus (Codificación rápida)
+  3. oc/muse-spark-1.3-contributor-free (Codificación rápida)
 
 ¡Costo: $0 para siempre!
 ```
@@ -308,7 +294,7 @@ Guarda la cuota de pago para:
 Configuración:
 1. kr/claude-sonnet-4.5 (Mejor calidad)
 2. if/kimi-k2-thinking (Razonamiento complejo)
-3. qw/qwen3-coder-plus (Codificación rápida)
+3. oc/muse-spark-1.3-contributor-free (Codificación rápida)
 
 Costo mensual: $0
 Uso: Ilimitado

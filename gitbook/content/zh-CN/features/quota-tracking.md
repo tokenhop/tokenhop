@@ -216,7 +216,7 @@ Tokens:
 
 ### 免费提供商
 
-**iFlow / Qwen / Kiro**
+**iFlow / OpenCode Free / Kiro**
 
 ```
 配额类型: 无限(限速)

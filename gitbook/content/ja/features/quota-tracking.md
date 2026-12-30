@@ -216,7 +216,7 @@ Cost: $4.80
 
 ### 無料プロバイダー
 
-**iFlow / Qwen / Kiro**
+**iFlow / OpenCode Free / Kiro**
 
 ```
 クォータタイプ: 無制限 (レート制限)
