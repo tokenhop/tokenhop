@@ -2,8 +2,8 @@
 // on cli-chat-proxy.grok.com calls and the auth.x.ai device-code login.
 // Device-code, token poll, and dedicated refresh share GROK_CLI_AUTH_HEADERS.
 // Upstream returns 426 for clients older than its minimum. Bump the default
-// with `grok --version` (and the pins in compose.yml / compose.dev.yml), or
-// set GROK_CLI_VERSION; a malformed value throws at module load.
+// with `grok --version`, or set GROK_CLI_VERSION; a malformed value throws at
+// module load.
 
 import { envString } from "./envOverride.js";
 
