@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -13,14 +14,16 @@ import {
 } from "@/shared/components";
 import { SCOPE_LABELS, WINDOW_LABELS } from "../lib/budgetLabels";
 import { budgetLimitRows, budgetResetAt, money, pctLeft, pctUsed } from "../lib/budgetMeter";
+import { removeBudget } from "../lib/removeBudget";
 import BudgetDialog from "./BudgetDialog";
 import BudgetMarker from "./BudgetMarker";
 
-// Budgets tab (YAN-376): read-only list over GET /api/workspaces/:id/budgets.
+// Budgets tab (YAN-376): list over GET /api/workspaces/:id/budgets.
 // Rows carry spent{usd,tokens,requests,notionalUsd} for the current window.
 // Meter value is percentage LEFT so the shared level colors stay meaningful
 // (≤20% left = err). Notional USD is an estimate, never billing. Create/edit
-// uses BudgetDialog; `canManage` gates create and edit (server enforces).
+// uses BudgetDialog; `canManage` gates create and edit, `canRemove` gates
+// Remove (YAN-3925; deleting is a raise). The server enforces both.
 // YAN-1830: rows also carry notices{soft,hard} — the notices sent in the
 // current window — shown as pills, so they survive reloads without the stream.
 // `refreshKey` (bumped by the page when a live notice arrives) refetches them.
@@ -49,7 +52,7 @@ function LimitRow({ label, spent, limit, format }) {
   );
 }
 
-function BudgetRow({ budget, onEdit }) {
+export function BudgetRow({ budget, onEdit, onRemove }) {
   const { spent = {}, scopeType, scopeId, window: win, softLimitPct } = budget;
   const resetAt = budgetResetAt(budget);
   const limits = budgetLimitRows(budget);
@@ -78,6 +81,11 @@ function BudgetRow({ budget, onEdit }) {
             Edit
           </Button>
         )}
+        {onRemove && (
+          <Button variant="ghost" size="sm" onClick={() => onRemove(budget)}>
+            Remove
+          </Button>
+        )}
         {resetAt && (
           <span className="ms-auto text-xs text-subtle">
             Resets {new Date(resetAt).toLocaleString()}
@@ -103,6 +111,7 @@ function BudgetRow({ budget, onEdit }) {
 export default function BudgetsTab({
   workspaceId,
   canManage = false,
+  canRemove = false,
   canManageUsers = false,
   scopeTypes,
   offKeys = false,
@@ -113,6 +122,7 @@ export default function BudgetsTab({
   const [reload, setReload] = useState(0);
   const retry = useCallback(() => setReload((value) => value + 1), []);
   const [dialog, setDialog] = useState(null); // null | { budget: object|null }
+  const [removing, setRemoving] = useState(null); // null | budget
   // Admin/owner only (server enforces): "User" target picks one account via
   // GET /api/users ({users:[{id,displayName,username,email}]}); budgets then
   // read from GET /api/users/:id/budgets. Hidden when OFF (404 → error state).
@@ -141,6 +151,12 @@ export default function BudgetsTab({
     userTarget && userId
       ? `/api/users/${encodeURIComponent(userId)}/budgets`
       : `/api/workspaces/${encodeURIComponent(workspaceId)}/budgets`;
+
+  const confirmRemove = async () => {
+    await removeBudget(listUrl, removing.id);
+    setRemoving(null);
+    retry();
+  };
 
   // One effect owns the list, so a newer request always aborts the older one.
   // A URL change or `reload` shows the loading state; a `refreshKey` bump (a
@@ -264,6 +280,7 @@ export default function BudgetsTab({
               key={budget.id}
               budget={budget}
               onEdit={canEdit ? (b) => setDialog({ budget: b }) : undefined}
+              onRemove={canRemove ? setRemoving : undefined}
             />
           ))}
         </ul>
@@ -280,6 +297,15 @@ export default function BudgetsTab({
           onSaved={retry}
         />
       )}
+      <ConfirmDialog
+        isOpen={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        onConfirm={confirmRemove}
+        title="Remove this budget?"
+        message="Its limits stop applying right away. Usage history is kept."
+        confirmText="Remove budget"
+        variant="danger"
+      />
     </Card>
   );
 }

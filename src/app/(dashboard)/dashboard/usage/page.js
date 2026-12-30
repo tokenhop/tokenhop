@@ -315,6 +315,7 @@ function UsageContent() {
             <BudgetsTab
               workspaceId="default"
               canManage
+              canRemove
               scopeTypes={OFF_SCOPE_TYPES}
               offKeys
               refreshKey={notices.noticeKey}
@@ -326,6 +327,7 @@ function UsageContent() {
             <BudgetsTab
               workspaceId={workspaceId}
               canManage={canManage}
+              canRemove={view.can("instance.budgets.raise")}
               canManageUsers={view.can("instance.budgets.raise")}
               refreshKey={notices.noticeKey}
             />
