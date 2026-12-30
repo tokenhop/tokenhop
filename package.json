@@ -45,9 +45,9 @@
     "@node-saml/node-saml": "^5.2.0",
     "bcryptjs": "^3.0.3",
     "confbox": "^0.3.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.2",
     "jose": "^6.3.1",
-    "marked": "^18.4.2",
+    "marked": "^18.4.4",
     "material-symbols": "^0.51.0",
     "monaco-editor": "^0.58.0",
     "next": "^16.5.3",
@@ -60,14 +60,14 @@
     "sql.js": "^1.17.0",
     "undici": "^7.30.5",
     "uuid": "^14.0.3",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "optionalDependencies": {
     "better-sqlite3": "^13.2.0"
   },
   "comment_better_sqlite3": "kept in optionalDependencies so npm install doesn't fail on systems without build tools — sql.js is used as fallback at runtime",
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@tailwindcss/postcss": "^4.3.5",
