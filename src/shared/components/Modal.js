@@ -206,6 +206,7 @@ Modal.Footer = ModalFooter;
  * @param {"danger"|"default"|"primary"} [props.variant="danger"] `primary` is the legacy name of `default`.
  * @param {boolean} [props.loading]
  * @param {React.ReactNode} [props.error]
+ * @param {React.RefObject<HTMLElement|null>} [props.returnFocusRef] See Modal.
  */
 export function ConfirmDialog({
   isOpen,
@@ -218,6 +219,7 @@ export function ConfirmDialog({
   variant = "danger",
   loading,
   error,
+  returnFocusRef,
 }) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -273,6 +275,7 @@ export function ConfirmDialog({
       title={title}
       description={message}
       size="sm"
+      returnFocusRef={returnFocusRef}
       closeOnOverlay={!busy}
       closeOnEscape={!busy}
       footer={
