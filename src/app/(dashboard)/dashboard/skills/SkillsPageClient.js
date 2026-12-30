@@ -163,6 +163,17 @@ SkillCard.propTypes = {
   baseUrl: PropTypes.string.isRequired,
 };
 
+/** Shown when the skill bases cannot be loaded. Exported for tests. */
+export function SkillsLoadError() {
+  return (
+    <EmptyState
+      icon="error"
+      title="Could not load skills"
+      body="The local origin is unavailable. Reload the page to try again."
+    />
+  );
+}
+
 /**
  * Skills page. Hero pastes the entry-skill URL for the selected base; cards
  * copy per-skill hosted URLs; GitHub card links the source repo.
@@ -263,11 +274,7 @@ export default function SkillsPageClient() {
           ))}
         </div>
       ) : error && !active ? (
-        <EmptyState
-          icon="error"
-          title="Could not load skills"
-          description="The local origin is unavailable. Reload the page to try again."
-        />
+        <SkillsLoadError />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-hidden="true">
           {["s1", "s2", "s3", "s4"].map((key) => (
