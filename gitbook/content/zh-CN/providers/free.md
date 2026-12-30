@@ -267,25 +267,21 @@ CLI 中使用: complete-fallback
   3. oc/muse-spark-1.3-contributor-free (快速编码)
 
 成本: 永远 $0!
-用量: 受上游限制
+```
 
 ### 4. 上生产前先测试
 
 ```
-
 用免费层来:
-
 - 测试 prompt
 - 原型功能
 - 学习新框架
 - 非关键任务
 
 把付费配额留给:
-
 - 生产代码
 - 复杂重构
 - 关键功能
-
 ```
 
 ---
@@ -295,30 +291,24 @@ CLI 中使用: complete-fallback
 ### 案例 1:学生/学习者(零预算)
 
 ```
-
 设置:
-
 1. kr/claude-sonnet-4.5 (最佳质量)
 2. if/kimi-k2-thinking (复杂推理)
 3. oc/muse-spark-1.3-contributor-free (快速编码)
 
 月成本: $0
-用量: 无限
+用量: 受上游限制
 
 适合:
-
 - 学习编程
 - 个人项目
 - 作业/任务
-
 ```
 
 ### 案例 2:自由职业(预算敏感)
 
 ```
-
 设置:
-
 1. gc/gemini-3-flash-preview (每月免费 180K)
 2. glm/glm-4.7 (低价备用, 每 1M $0.6)
 3. if/kimi-k2-thinking (免费回退)
@@ -327,19 +317,15 @@ CLI 中使用: complete-fallback
 用量: 100M+ tokens
 
 适合:
-
 - 客户项目(付费层)
 - 测试(免费层)
 - 应急备用
-
 ```
 
 ### 案例 3:重度用户(全部最大化)
 
 ```
-
 设置:
-
 1. gc/gemini-3-flash-preview (每月免费 180K)
 2. cc/claude-opus-4-5 (订阅 $20-100)
 3. cx/gpt-5.2-codex (订阅 $20-200)
@@ -352,11 +338,9 @@ CLI 中使用: complete-fallback
 用量: 500M+ tokens
 
 适合:
-
 - 专业开发
 - 团队项目
 - 24/7 编码
-
 ```
 
 ---
@@ -368,31 +352,25 @@ CLI 中使用: complete-fallback
 **方案 1:仅 ChatGPT API**
 
 ```
-
 100M × $20/1M = $2,000/月
-
 ```
 
 **方案 2:仅 tokenhop 免费层**
 
 ```
-
 100M 通过免费层 = $0/月
 节省: $2,000/月 (100%)
-
 ```
 
 **方案 3:tokenhop 完整策略**
 
 ```
-
 60M 通过 Gemini CLI(免费): $0
 30M 通过 Claude Code(订阅): 无额外费用
 8M 通过 GLM(低价): $4.80
 2M 通过 iFlow(免费): $0
 合计: $4.80/月 + 你已有的订阅
 节省: $1,995/月 (99.76%)
-
 ```
 
 ---
@@ -446,4 +424,3 @@ CLI 中使用: complete-fallback
 - **添加低价备用:** [低价提供商](./cheap.md)
 - **创建组合:** 仪表盘 → 组合 → 新建
 - **开始编码:** 使用 `complete-fallback` 组合最大化可靠性
-```

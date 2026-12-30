@@ -267,25 +267,21 @@ Models:
   3. oc/muse-spark-1.3-contributor-free (Fast coding)
 
 Cost: $0 forever!
-Usage: Theo giới hạn của nhà cung cấp
+```
 
 ### 4. Test Trước Production
 
 ```
-
 Use free tier to:
-
 - Test prompts
 - Prototype features
 - Learn new frameworks
 - Non-critical tasks
 
 Save paid quota for:
-
 - Production code
 - Complex refactoring
 - Critical features
-
 ```
 
 ---
@@ -295,30 +291,24 @@ Save paid quota for:
 ### Ví dụ 1: Sinh viên/Người học (Ngân sách 0)
 
 ```
-
 Setup:
-
 1. kr/claude-sonnet-4.5 (Best quality)
 2. if/kimi-k2-thinking (Complex reasoning)
 3. oc/muse-spark-1.3-contributor-free (Fast coding)
 
 Monthly cost: $0
-Usage: Unlimited
+Usage: Theo giới hạn của nhà cung cấp
 
 Perfect for:
-
 - Learning to code
 - Personal projects
 - Homework/assignments
-
 ```
 
 ### Ví dụ 2: Freelancer (Tiết kiệm Ngân sách)
 
 ```
-
 Setup:
-
 1. gc/gemini-3-flash-preview (FREE 180K/month)
 2. glm/glm-4.7 (Cheap backup, $0.6/1M)
 3. if/kimi-k2-thinking (FREE fallback)
@@ -327,19 +317,15 @@ Monthly cost: $5-10
 Usage: 100M+ tokens
 
 Perfect for:
-
 - Client projects (paid tier)
 - Testing (free tier)
 - Emergency backup
-
 ```
 
 ### Ví dụ 3: Heavy User (Tối đa hết tất cả)
 
 ```
-
 Setup:
-
 1. gc/gemini-3-flash-preview (FREE 180K/month)
 2. cc/claude-opus-4-5 (Subscription $20-100)
 3. cx/gpt-5.2-codex (Subscription $20-200)
@@ -352,11 +338,9 @@ Monthly cost: $40-320 (subscriptions) + $10-20 (cheap tier)
 Usage: 500M+ tokens
 
 Perfect for:
-
 - Professional development
 - Team projects
 - 24/7 coding
-
 ```
 
 ---
@@ -368,31 +352,25 @@ Perfect for:
 **Phương án 1: Chỉ ChatGPT API**
 
 ```
-
 100M × $20/1M = $2,000/month
-
 ```
 
 **Phương án 2: Chỉ tokenhop Free Tier**
 
 ```
-
 100M via free tier = $0/month
 Savings: $2,000/month (100%)
-
 ```
 
 **Phương án 3: Chiến lược Hoàn chỉnh tokenhop**
 
 ```
-
 60M via Gemini CLI (FREE): $0
 30M via Claude Code (subscription): $0 extra
 8M via GLM (cheap): $4.80
 2M via iFlow (FREE): $0
 Total: $4.80/month + subscriptions you already have
 Savings: $1,995/month (99.76%)
-
 ```
 
 ---
@@ -446,4 +424,3 @@ Savings: $1,995/month (99.76%)
 - **Thêm cheap backup:** [Cheap Providers](./cheap.md)
 - **Tạo combos:** Dashboard → Combos → Create New
 - **Bắt đầu code:** Dùng combo `complete-fallback` để có độ tin cậy tối đa
-```
