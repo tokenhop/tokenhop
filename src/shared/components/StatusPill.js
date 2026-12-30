@@ -12,6 +12,7 @@ import { pillClasses } from "./displayPrimitives";
  * @param {"sm"|"md"|"lg"} [props.size="md"] `sm` = 20 compact, `md` = 24.
  * @param {boolean} [props.dot] Optional leading status dot.
  * @param {string} [props.className]
+ * @param {string} [props.title] Optional native tooltip.
  */
 export default function StatusPill({
   children,
@@ -19,9 +20,11 @@ export default function StatusPill({
   size = "md",
   dot = false,
   className,
+  title,
 }) {
   return (
     <span
+      title={title}
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap ${pillClasses(variant, size)}${className ? ` ${className}` : ""}`}
     >
       {dot && <span aria-hidden="true" className="size-2 rounded-full bg-current" />}
