@@ -226,9 +226,8 @@ so a stale version breaks every `grok-cli` request. Bump this with your Grok CLI
 The default model is `grok-4.6`; Grok Build (`grok-build`) stays selectable as a separate
 model with its own limits. `grok-4.7` is listed without asserted limits or effort levels
 until upstream metadata is verified. On HTTP 426, set `GROK_CLI_VERSION` to a supported
-official version (and the compose pin, if used) and restart tokenhop. Compaction and
-doom-loop headers are intentionally not sent — tokenhop does not implement their
-server-assisted state.
+official version and restart tokenhop. Compaction and doom-loop headers are intentionally
+not sent — tokenhop does not implement their server-assisted state.
 
 **Google OAuth clients** — required only for OAuth login and token refresh on these
 providers. Official Docker images and the npm package ship these built in, so login

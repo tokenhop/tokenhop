@@ -32,3 +32,10 @@ describe("Docker brand (YAN-337)", () => {
     expect(read(file)).toContain(`${LEGACY.dataDirName}-data`);
   });
 });
+
+// `environment` beats `env_file`, so a pin here makes the same variable in .env a no-op.
+describe("Compose CLI versions (YAN-3929)", () => {
+  it.each(["compose.yml", "compose.dev.yml"])("%s does not pin client versions", (file) => {
+    expect(read(file)).not.toMatch(/^\s*(?:-\s*)?["']?(?:CLAUDE|CODEX|GROK|ZED)_[A-Z_]*VERSION\b/m);
+  });
+});
