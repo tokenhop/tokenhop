@@ -302,7 +302,14 @@ export default function BudgetsTab({
         onClose={() => setRemoving(null)}
         onConfirm={confirmRemove}
         title="Remove this budget?"
-        message="Its limits stop applying right away. Usage history is kept."
+        message={
+          removing &&
+          `${SCOPE_LABELS[removing.scopeType] || removing.scopeType} · ${WINDOW_LABELS[removing.window] || removing.window}${
+            removing.scopeType === "workspace" || removing.scopeType === "user"
+              ? ""
+              : ` · ${removing.scopeId}`
+          }. Its limits stop applying right away. Usage history is kept.`
+        }
         confirmText="Remove budget"
         variant="danger"
       />
