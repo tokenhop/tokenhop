@@ -303,12 +303,19 @@ export default function BudgetsTab({
         onConfirm={confirmRemove}
         title="Remove this budget?"
         message={
-          removing &&
-          `${SCOPE_LABELS[removing.scopeType] || removing.scopeType} · ${WINDOW_LABELS[removing.window] || removing.window}${
-            removing.scopeType === "workspace" || removing.scopeType === "user"
-              ? ""
-              : ` · ${removing.scopeId}`
-          }. Its limits stop applying right away. Usage history is kept.`
+          removing && (
+            <>
+              <span className="block font-semibold text-text">
+                <span>{SCOPE_LABELS[removing.scopeType] || removing.scopeType}</span>
+                {" · "}
+                <span>{WINDOW_LABELS[removing.window] || removing.window}</span>
+                {removing.scopeType !== "workspace" && removing.scopeType !== "user" && (
+                  <code className="ms-2 font-mono text-xs">{removing.scopeId}</code>
+                )}
+              </span>
+              <span>Its limits stop applying right away. Usage history is kept.</span>
+            </>
+          )
         }
         confirmText="Remove budget"
         variant="danger"
