@@ -345,14 +345,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 Plan your usage around quota reset times:
 
-| Provider                     | Quota Reset                 | Strategy                           |
-| ---------------------------- | --------------------------- | ---------------------------------- |
-| **Claude Code**              | 5-hour + weekly             | Use in morning, fresh quota        |
-| **Codex**                    | 5-hour + weekly             | Use after Claude quota out         |
-| **Gemini CLI**               | Daily (1K) + Monthly (180K) | Use throughout day                 |
-| **GLM-4.7**                  | Daily 10:00 AM              | Use evening, resets next morning   |
-| **MiniMax M2.1**             | 5-hour rolling              | Use anytime, tracks rolling window |
-| **iFlow/OpenCode Free/Kiro** | No limit                    | Emergency backup                   |
+| Provider         | Quota Reset                 | Strategy                           |
+| ---------------- | --------------------------- | ---------------------------------- |
+| **Claude Code**  | 5-hour + weekly             | Use in morning, fresh quota        |
+| **Codex**        | 5-hour + weekly             | Use after Claude quota out         |
+| **Gemini CLI**   | Daily (1K) + Monthly (180K) | Use throughout day                 |
+| **GLM-4.7**      | Daily 10:00 AM              | Use evening, resets next morning   |
+| **MiniMax M2.1** | 5-hour rolling              | Use anytime, tracks rolling window |
+| **iFlow/Kiro**   | No limit                    | Emergency backup                   |
 
 **Daily routine example:**
 

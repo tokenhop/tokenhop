@@ -12,7 +12,7 @@ Los proveedores del nivel gratis son tu **fallback** cuando se agota la cuota de
 - 🆓 **OpenCode Free** - Sin cuenta ni API key
 - 🆓 **Kiro** - 2 modelos GRATIS (Claude Sonnet 4.5, Haiku 4.5)
 
-**Estrategia:** Úsalos como respaldo de emergencia. ¡Uso ilimitado, cero costo para siempre!
+**Estrategia:** Úsalos como respaldo de emergencia. ¡Cero costo!
 
 ---
 
@@ -267,21 +267,25 @@ Models:
   3. oc/muse-spark-1.3-contributor-free (Codificación rápida)
 
 ¡Costo: $0 para siempre!
-```
+Uso: Sujeto a los límites del proveedor
 
 ### 4. Prueba antes de producción
 
 ```
+
 Usa el nivel gratis para:
+
 - Probar prompts
 - Prototipar características
 - Aprender nuevos frameworks
 - Tareas no críticas
 
 Guarda la cuota de pago para:
+
 - Código de producción
 - Refactoring complejo
 - Características críticas
+
 ```
 
 ---
@@ -291,7 +295,9 @@ Guarda la cuota de pago para:
 ### Ejemplo 1: Estudiante/Aprendiz (Cero presupuesto)
 
 ```
+
 Configuración:
+
 1. kr/claude-sonnet-4.5 (Mejor calidad)
 2. if/kimi-k2-thinking (Razonamiento complejo)
 3. oc/muse-spark-1.3-contributor-free (Codificación rápida)
@@ -300,15 +306,19 @@ Costo mensual: $0
 Uso: Ilimitado
 
 Perfecto para:
+
 - Aprender a programar
 - Proyectos personales
 - Tareas/asignaciones
+
 ```
 
 ### Ejemplo 2: Freelancer (Consciente del presupuesto)
 
 ```
+
 Configuración:
+
 1. gc/gemini-3-flash-preview (GRATIS 180K/mes)
 2. glm/glm-4.7 (Respaldo barato, $0.6/1M)
 3. if/kimi-k2-thinking (Fallback GRATIS)
@@ -317,15 +327,19 @@ Costo mensual: $5-10
 Uso: 100M+ tokens
 
 Perfecto para:
+
 - Proyectos de cliente (nivel de pago)
 - Pruebas (nivel gratis)
 - Respaldo de emergencia
+
 ```
 
 ### Ejemplo 3: Usuario intensivo (Maximiza todo)
 
 ```
+
 Configuración:
+
 1. gc/gemini-3-flash-preview (GRATIS 180K/mes)
 2. cc/claude-opus-4-5 (Suscripción $20-100)
 3. cx/gpt-5.2-codex (Suscripción $20-200)
@@ -338,9 +352,11 @@ Costo mensual: $40-320 (suscripciones) + $10-20 (nivel barato)
 Uso: 500M+ tokens
 
 Perfecto para:
+
 - Desarrollo profesional
 - Proyectos de equipo
 - Codificación 24/7
+
 ```
 
 ---
@@ -352,25 +368,31 @@ Perfecto para:
 **Opción 1: Solo ChatGPT API**
 
 ```
+
 100M × $20/1M = $2,000/mes
+
 ```
 
 **Opción 2: Solo nivel gratis de tokenhop**
 
 ```
+
 100M vía nivel gratis = $0/mes
 Ahorros: $2,000/mes (100%)
+
 ```
 
 **Opción 3: Estrategia completa de tokenhop**
 
 ```
+
 60M vía Gemini CLI (GRATIS): $0
 30M vía Claude Code (suscripción): $0 extra
 8M vía GLM (barato): $4.80
 2M vía iFlow (GRATIS): $0
 Total: $4.80/mes + suscripciones que ya tienes
 Ahorros: $1,995/mes (99.76%)
+
 ```
 
 ---
@@ -424,3 +446,4 @@ Ahorros: $1,995/mes (99.76%)
 - **Agregar respaldo barato:** [Proveedores baratos](./cheap.md)
 - **Crear combos:** Dashboard → Combos → Create New
 - **Empezar a codificar:** Usa el combo `complete-fallback` para máxima confiabilidad
+```

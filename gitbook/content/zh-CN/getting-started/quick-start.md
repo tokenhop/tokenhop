@@ -40,6 +40,8 @@ tokenhop
 → 启用配额跟踪
 ```
 
+OpenCode Free 无需连接,直接使用 `oc/` 模型即可。
+
 **示例:Claude Code**
 
 1. 点击 "Connect Claude Code"

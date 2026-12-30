@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → Quota tracking enabled
 ```
 
+OpenCode Free needs no connection: use an `oc/` model directly.
+
 **Example: Claude Code**
 
 1. Click "Connect Claude Code"

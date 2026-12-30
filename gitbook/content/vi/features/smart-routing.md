@@ -335,14 +335,14 @@ cc/claude-opus-4-5 → glm/glm-4.7 → minimax/MiniMax-M2.1 → if/kimi-k2-think
 
 Lên kế hoạch usage quanh thời gian reset quota:
 
-| Provider                     | Quota Reset                        | Chiến lược                        |
-| ---------------------------- | ---------------------------------- | --------------------------------- |
-| **Claude Code**              | 5 giờ + hàng tuần                  | Dùng buổi sáng, quota mới         |
-| **Codex**                    | 5 giờ + hàng tuần                  | Dùng sau khi hết quota Claude     |
-| **Gemini CLI**               | Hàng ngày (1K) + Hàng tháng (180K) | Dùng cả ngày                      |
-| **GLM-4.7**                  | Hàng ngày 10:00 AM                 | Dùng buổi tối, reset sáng hôm sau |
-| **MiniMax M2.1**             | 5 giờ rolling                      | Dùng mọi lúc, theo rolling window |
-| **iFlow/OpenCode Free/Kiro** | Không giới hạn                     | Backup khẩn cấp                   |
+| Provider         | Quota Reset                        | Chiến lược                        |
+| ---------------- | ---------------------------------- | --------------------------------- |
+| **Claude Code**  | 5 giờ + hàng tuần                  | Dùng buổi sáng, quota mới         |
+| **Codex**        | 5 giờ + hàng tuần                  | Dùng sau khi hết quota Claude     |
+| **Gemini CLI**   | Hàng ngày (1K) + Hàng tháng (180K) | Dùng cả ngày                      |
+| **GLM-4.7**      | Hàng ngày 10:00 AM                 | Dùng buổi tối, reset sáng hôm sau |
+| **MiniMax M2.1** | 5 giờ rolling                      | Dùng mọi lúc, theo rolling window |
+| **iFlow/Kiro**   | Không giới hạn                     | Backup khẩn cấp                   |
 
 **Ví dụ lịch hàng ngày:**
 

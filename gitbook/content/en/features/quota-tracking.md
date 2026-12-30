@@ -229,7 +229,7 @@ Dashboard shows:
 
 ### Free Providers
 
-**iFlow / OpenCode Free / Kiro**
+**iFlow / Kiro**
 
 ```
 Quota type: Unlimited (rate-limited)

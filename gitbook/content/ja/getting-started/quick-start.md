@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → クォータトラッキング有効化
 ```
 
+OpenCode Freeは接続不要です。`oc/`モデルをそのまま使用できます。
+
 **例: Claude Code**
 
 1. 「Connect Claude Code」をクリック

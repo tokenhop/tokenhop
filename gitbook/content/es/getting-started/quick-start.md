@@ -40,6 +40,8 @@ Dashboard → Providers → Connect [Provider]
 → Seguimiento de cuota habilitado
 ```
 
+OpenCode Free no requiere conexión: usa directamente un modelo `oc/`.
+
 **Ejemplo: Claude Code**
 
 1. Clic en "Connect Claude Code"
