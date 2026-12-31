@@ -10,7 +10,7 @@ import { activateCredentialEncryption } from "@/lib/db/activateCredentialEncrypt
 import { rotateKek } from "@/lib/security/keyRotation.js";
 import { mintGatewayPrincipal, requestScopeOf } from "@/lib/security/requestCredentialScope.js";
 import { poisonCredentialMaintenance } from "@/lib/db/credentialMaintenance.js";
-import { getGatewayConnections, getGatewayNodes } from "@/lib/auth/gatewayResources.js";
+import { getGatewayConnections } from "@/lib/auth/gatewayResources.js";
 import { comboStrategyFor } from "@/lib/comboKeys.js";
 import { DEFAULT_SETTINGS, getEffectivePreferences } from "@/lib/db/repos/settingsRepo.js";
 
@@ -272,7 +272,7 @@ describe("per-request preferences snapshot", () => {
 });
 
 describe("encrypted settings secrets under a request scope", () => {
-  it("decodes the Default secret and shares one root load with connection/node decrypts", async () => {
+  it("decodes the Default secret and shares one root load with connection decrypts", async () => {
     await activate();
     expect(db.get(`SELECT data FROM settings WHERE id = 1`).data).not.toContain("oidc-secret");
     const principal = mint();
@@ -280,7 +280,6 @@ describe("encrypted settings secrets under a request scope", () => {
     const eff = await getEffectivePreferences(principal);
     expect(eff.oidcClientSecret).toBe("oidc-secret");
     expect((await getGatewayConnections(principal))[0].apiKey).toBe("connection-secret");
-    expect((await getGatewayNodes(principal))[0].apiKey).toBe("node-secret");
     expect((await getEffectivePreferences(principal)).oidcClientSecret).toBe("oidc-secret");
     expect(loadMasterKey).toHaveBeenCalledOnce();
   });

@@ -6,7 +6,7 @@
 // - Add `NNN-<slug>.js`, register it below, and update TABLES in ../schema.js
 //   to the new shape (a test checks the chain produces exactly TABLES).
 // - Make `up()` idempotent with ./helpers.js (tableHasColumn, indexExists,
-//   rebuildTable, backfill): a restored or hand-edited DB may already have it.
+//   rebuildTable): a restored or hand-edited DB may already have it.
 // - The runner backs the DB up before any pending migration, runs each one in a
 //   transaction with its version stamp and foreign keys off, and requires
 //   `PRAGMA foreign_key_check` to pass, so a throw leaves the DB untouched.

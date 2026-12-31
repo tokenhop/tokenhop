@@ -13,12 +13,12 @@ function envMs(name, def) {
 }
 
 /**
- * Built-in defaults — MUST equal today's hardcoded values:
+ * Built-in defaults. Only defined here: rateLimitCapMs, providerResetCapMs,
+ * firstChunkMs, connectMs. The rest MUST equal the constants they mirror:
  * retryPolicy: open-sse/config/runtimeConfig.js DEFAULT_RETRY_CONFIG
- * cooldowns: open-sse/config/errorConfig.js (MAX_RATE_LIMIT_COOLDOWN_MS,
- *   MAX_PROVIDER_RESET_COOLDOWN_MS, COOLDOWN long/short, TRANSIENT_COOLDOWN_MS)
+ * cooldowns: open-sse/config/errorConfig.js (COOLDOWN long/short, TRANSIENT_COOLDOWN_MS)
  * backoff: errorConfig.js BACKOFF_CONFIG
- * streamTimeouts: runtimeConfig.js env defaults (200s/360s/60s)
+ * streamTimeouts.stallMs: runtimeConfig.js STREAM_STALL_TIMEOUT_MS
  */
 export const RELIABILITY_DEFAULTS = {
   retryPolicy: {

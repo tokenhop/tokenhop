@@ -55,7 +55,7 @@ import {
 } from "@/lib/auth/gatewayAuth.js";
 import {
   getGatewayConnections,
-  getGatewayNodes,
+  getGatewayNodesMetadata,
   requireGatewayWorkspace,
 } from "@/lib/auth/gatewayResources.js";
 import { listApiKeys } from "@/lib/users/apiKeyManagement.js";
@@ -216,7 +216,7 @@ describe("hashed gateway routing", () => {
     const { principal } = await resolveGatewayAuth(request({ key: TOKEN }));
     const mine = await getModelInfo("t1/m", { principal });
     expect(mine).toEqual({ provider: "node1", model: "m" });
-    const nodes = await getGatewayNodes(principal, {});
+    const nodes = await getGatewayNodesMetadata(principal);
     expect(nodes.map((n) => n.id)).toEqual(["node1"]);
   });
 

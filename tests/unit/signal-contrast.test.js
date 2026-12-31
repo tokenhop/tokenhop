@@ -16,7 +16,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { compositeOver, contrastRatio } from "../../src/shared/utils/contrast.js";
+import { contrastRatio, parseColor } from "../../src/shared/utils/contrast.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // tests/unit/signal-contrast.test.js -> repo root -> src/app/globals.css
@@ -40,6 +40,27 @@ function signalProps(selector) {
 const light = signalProps(":root");
 
 const dark = signalProps(String.raw`\.dark`);
+
+/**
+ * Composite a foreground `rgba()` tint over an opaque background, returning
+ * the resulting opaque `#rrggbb`. Used for `*-bg` tint tokens, which are
+ * translucent fills over panel/raised surfaces.
+ * @param {string} tint - `rgba(r, g, b, a)` (alpha < 1) or opaque color
+ * @param {string} background - opaque base color
+ * @returns {string} opaque hex color
+ */
+function compositeOver(tint, background) {
+  const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/.exec(
+    String(tint).trim(),
+  );
+  if (!m) return tint;
+  const alpha = m[4] === undefined ? 1 : Number(m[4]);
+  if (alpha >= 1) return tint;
+  const fg = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const bg = parseColor(background);
+  const out = fg.map((c, i) => Math.round(c * alpha + bg[i] * (1 - alpha)));
+  return `#${out.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
 
 const TEXT_MIN = 4.5;
 const UI_MIN = 3;

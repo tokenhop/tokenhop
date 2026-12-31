@@ -1,7 +1,7 @@
 // YAN-365 (task 3.1) backup-gated credential-encryption activation.
 // Trusted startup-only options, NEVER request input (same contract as
 // activateGatewayKeys). Startup order in startupReadiness: lock/schema →
-// pending-rotation recovery (fail-closed stub until B4) → strict state + root
+// pending-rotation recovery (recoverKeyRotation) → strict state + root
 // prep for established storage → raw switch → owner bootstrap → gateway-key
 // activation → THIS activation.
 //
