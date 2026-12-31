@@ -95,8 +95,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # gitbook/ has no lockfile.
-      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: npm ci --no-audit --no-fund
         working-directory: gitbook
 
       - run: npm run build

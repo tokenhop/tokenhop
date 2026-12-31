@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ["/", "/tests", "/cli"]
+    directories: ["/", "/tests", "/cli", "/gitbook"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
