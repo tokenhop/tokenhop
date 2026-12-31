@@ -18,7 +18,6 @@ import { MediaProviderGrid, ComboList } from "./MediaCards";
  * @param {boolean} [props.supportsCombo=false]
  * @param {string} [props.comboBaseName]
  * @param {boolean} [props.showCustomEmbedding=false]
- * @param {Array<object>} [props.extraProviders=[]] Custom nodes mapped to card shape.
  * @param {Function} [props.onOpenPlayground] Opens playground drawer on narrow widths.
  */
 export function MediaKindSection({
@@ -26,7 +25,6 @@ export function MediaKindSection({
   supportsCombo = false,
   comboBaseName,
   showCustomEmbedding = false,
-  extraProviders = [],
   onOpenPlayground,
 }) {
   const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kind);
@@ -102,7 +100,7 @@ export function MediaKindSection({
     name: n.name || "Custom Embedding",
     isCustom: true,
   }));
-  const allProviders = [...providers, ...mappedCustom, ...extraProviders];
+  const allProviders = [...providers, ...mappedCustom];
 
   const handleToggleProvider = async (providerId, newActive) => {
     const providerConns = connections.filter((c) => c.provider === providerId);

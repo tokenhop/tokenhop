@@ -65,17 +65,15 @@ export default function TrendLine({ current, previous, period, hero = false }) {
  * @param {object} props
  * @param {Array<{label: "In"|"Out", current?: number, previous?: number}>} props.parts
  * @param {string} props.period
- * @param {boolean} [props.hero]
  * @returns {React.ReactNode}
  */
-export function PairTrendLine({ parts, period, hero = false }) {
-  const muted = hero ? "" : "text-muted";
+export function PairTrendLine({ parts, period }) {
   if (period === "all") {
-    return <span className={muted}>{ALL_TIME_NOTE.caption}</span>;
+    return <span className="text-muted">{ALL_TIME_NOTE.caption}</span>;
   }
   const shown = parts.filter((part) => trendDelta(part.current, part.previous).kind !== "none");
   if (shown.length === 0) {
-    return <span className={muted}>{NO_PRIOR.caption}</span>;
+    return <span className="text-muted">{NO_PRIOR.caption}</span>;
   }
   const caption = (PRIOR_LABELS[period] || PRIOR_LABELS.default).caption;
   return (
@@ -85,10 +83,10 @@ export function PairTrendLine({ parts, period, hero = false }) {
           {index > 0 && " · "}
           {/* Literal JSX text (not {part.label}) so the i18n extractor sees both labels. */}
           {part.label === "In" ? <span>In</span> : <span>Out</span>}{" "}
-          <TrendPct current={part.current} previous={part.previous} hero={hero} />
+          <TrendPct current={part.current} previous={part.previous} />
         </span>
       ))}{" "}
-      <span className={muted}>{caption}</span>
+      <span className="text-muted">{caption}</span>
     </span>
   );
 }

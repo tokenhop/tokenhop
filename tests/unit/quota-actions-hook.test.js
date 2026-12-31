@@ -73,7 +73,6 @@ let retryLoad;
 
 function route(url, init = {}) {
   const method = init.method || "GET";
-  if (url.startsWith("/api/proxy-pools")) return json(200, { proxyPools: [] });
   if (url === "/api/settings") return routes.settings(method, init);
   const putMatch = url.match(/^\/api\/providers\/([^/?]+)$/);
   if (putMatch && (method === "PUT" || method === "DELETE")) {
@@ -155,6 +154,13 @@ afterEach(() => {
 });
 
 describe("useQuotaActions", () => {
+  it("loads settings on mount without fetching proxy pools", async () => {
+    await mount();
+    const urls = globalThis.fetch.mock.calls.map(([url]) => url);
+    expect(urls).toContain("/api/settings");
+    expect(urls.filter((url) => url.startsWith("/api/proxy-pools"))).toEqual([]);
+  });
+
   it("clears per-id state and closes the delete dialog on success", async () => {
     let r = await mount();
     r.setDeleteConfirmState({ id: "a" });

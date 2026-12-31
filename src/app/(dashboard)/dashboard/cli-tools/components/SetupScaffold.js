@@ -268,7 +268,6 @@ export default function SetupScaffold({
 export function NotInstalledBlock({
   toolName,
   onManualConfig,
-  installTitle,
   installCommand,
   installHint,
   guideOpen,
@@ -277,7 +276,7 @@ export function NotInstalledBlock({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <Callout variant="warn" title={installTitle || `${toolName} not detected locally`}>
+      <Callout variant="warn" title={`${toolName} not detected locally`}>
         {`Manual configuration is still available if ${ACTIVE.slug} is deployed on a remote server.`}
       </Callout>
       <div className="flex flex-wrap items-center gap-2">
@@ -398,7 +397,6 @@ export function SingleModelRow({
   onChange,
   onPick,
   pickDisabled = false,
-  pickLabel = "Select model",
   placeholder = "provider/model-id",
 }) {
   return (
@@ -423,7 +421,7 @@ export function SingleModelRow({
           </button>
         )}
       </div>
-      <IconButton icon="list" label={pickLabel} onClick={onPick} disabled={pickDisabled} />
+      <IconButton icon="list" label="Select model" onClick={onPick} disabled={pickDisabled} />
     </div>
   );
 }

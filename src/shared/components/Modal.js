@@ -85,8 +85,6 @@ const isComposed = (children) =>
  * - props: `title` + `children` + `footer` (legacy API, unchanged);
  * - composition: `<Modal.Header>`, `<Modal.Body>`, `<Modal.Footer>` children.
  *
- * `showTrafficLights` is accepted and ignored until phase B removes it.
- *
  * @param {object} props
  * @param {boolean} props.isOpen
  * @param {() => void} [props.onClose]
@@ -116,7 +114,6 @@ export default function Modal({
   returnFocusRef,
   "aria-label": ariaLabel,
   className,
-  showTrafficLights: _showTrafficLights,
 }) {
   const panelRef = useRef(null);
   const [panel, setPanelNode] = useNodeRef(panelRef);

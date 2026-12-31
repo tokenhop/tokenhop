@@ -134,7 +134,6 @@ export default function AddAccountDialog({
       ) : entry.id === "xiaomi-mimo" ? (
         <XiaomiMimoAuthModal
           isOpen={showOAuthModal}
-          providerInfo={entry.info}
           onSuccess={handleOAuthSuccess}
           onClose={onClose}
           workspaceId={target.workspaceId}
@@ -142,7 +141,6 @@ export default function AddAccountDialog({
       ) : entry.id === "iflow" ? (
         <IFlowCookieModal
           isOpen={showOAuthModal}
-          providerInfo={entry.info}
           onSuccess={handleOAuthSuccess}
           onClose={onClose}
           workspaceId={target.workspaceId}

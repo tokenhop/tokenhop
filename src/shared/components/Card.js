@@ -11,9 +11,6 @@ const PADDINGS = { none: "", xs: "p-3", sm: "p-4", md: "p-6", lg: "p-8" };
  * @param {object} props
  * @param {"none"|"xs"|"sm"|"md"|"lg"} [props.padding="md"]
  * @param {boolean} [props.hover] Coral border on hover (clickable cards).
- * @param {boolean} [props.elev] Accepted for existing call sites; ignored.
- *   Signal defines a single card elevation (design-system §4), so every card
- *   already uses `shadow-card`.
  */
 export default function Card({
   children,
@@ -24,7 +21,6 @@ export default function Card({
   as = "h2",
   padding = "md",
   hover = false,
-  elev: _legacyElev = false,
   headingRef,
   className,
   role,

@@ -232,7 +232,6 @@ export default function AuthFlows({
       <EditConnectionModal
         isOpen={show.edit}
         connection={selectedConnection}
-        proxyPools={proxyPools}
         onSave={handlers.updateConnection}
         onClose={handlers.closeEdit}
       />

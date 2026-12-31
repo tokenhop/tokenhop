@@ -17,8 +17,6 @@ import { Card, Button, SettingRow, Toggle, Callout } from "@/shared/components";
  * @param {{ variant: "ok"|"warn", message: string, fix?: { label: string, href: string } }} props.security
  * @param {(checked: boolean) => void} props.onToggleLogin
  * @param {(checked: boolean) => void} props.onToggleTunnelDash
- * @param {boolean} [props.loginBusy]
- * @param {boolean} [props.dashBusy]
  */
 export default function AccessCard({
   requireLogin,
@@ -26,8 +24,6 @@ export default function AccessCard({
   security,
   onToggleLogin,
   onToggleTunnelDash,
-  loginBusy = false,
-  dashBusy = false,
 }) {
   return (
     <Card title="Access" icon="lock">
@@ -37,12 +33,7 @@ export default function AccessCard({
           description="Dashboard asks for a password"
           settingKey="requireLogin"
           control={
-            <Toggle
-              checked={requireLogin}
-              onChange={onToggleLogin}
-              disabled={loginBusy}
-              aria-label="Require login"
-            />
+            <Toggle checked={requireLogin} onChange={onToggleLogin} aria-label="Require login" />
           }
         />
 
@@ -54,7 +45,6 @@ export default function AccessCard({
             <Toggle
               checked={tunnelDashboardAccess}
               onChange={onToggleTunnelDash}
-              disabled={dashBusy}
               aria-label="Dashboard over tunnel"
             />
           }

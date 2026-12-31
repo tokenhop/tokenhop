@@ -16,7 +16,7 @@ describe("component wiring", () => {
         'role="dialog"',
         'aria-modal="true"',
         "tabIndex={-1}",
-        "useFocusTrap({ container: panel, active: open, initialFocusRef",
+        "useFocusTrap({ container: panel, active: open",
         "ref={setPanelNode}",
         "useDismiss({",
         "useScrollLock(open)",

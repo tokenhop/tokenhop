@@ -10,13 +10,12 @@ const TAB_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
 /**
  * Signal tabs for view switching (WAI-ARIA tabs, automatic activation):
  * tablist/tab/tabpanel wiring, roving tabindex, Left/Right (mirrored in RTL),
- * Home/End. Controlled with `value`, or uncontrolled with `defaultValue`.
+ * Home/End. Controlled with `value`, or uncontrolled from the first tab.
  * Inactive panels stay mounted but `hidden` so every `aria-controls` resolves.
  */
 export default function Tabs({
   tabs = [],
   value,
-  defaultValue,
   onChange,
   className,
   id,
@@ -27,7 +26,7 @@ export default function Tabs({
   const generatedId = useId();
   const baseId = id || generatedId;
   const refs = useRef([]);
-  const [internal, setInternal] = useState(defaultValue ?? tabs[0]?.value);
+  const [internal, setInternal] = useState(tabs[0]?.value);
   const selected = value !== undefined ? value : internal;
   const active = Math.max(
     0,

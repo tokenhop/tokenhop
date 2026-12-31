@@ -94,7 +94,6 @@ export default function QuotaPageClient() {
     setShowEditModal,
     selectedConnection,
     setSelectedConnection,
-    proxyPools,
     autoPingMaps,
     quotaVisibility,
     bulkToggling,
@@ -484,7 +483,6 @@ export default function QuotaPageClient() {
       <EditConnectionModal
         isOpen={showEditModal}
         connection={selectedConnection}
-        proxyPools={proxyPools}
         onSave={handleUpdateConnection}
         onClose={() => {
           setShowEditModal(false);

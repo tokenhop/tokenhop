@@ -26,9 +26,6 @@ import IconButton from "./IconButton";
  * @param {"sm"|"md"|"lg"|"xl"|"full"|"nav"} [props.width="md"] Kept for call-site compatibility.
  * @param {string} [props.size] Alias of `width` (wins when both are set).
  * @param {"start"|"end"} [props.side="end"]
- * @param {boolean} [props.closeOnOverlay=true]
- * @param {boolean} [props.closeOnEscape=true]
- * @param {React.RefObject<HTMLElement>} [props.initialFocusRef]
  * @param {string} [props.className]
  * @param {string} [props.id] DOM id for the dialog panel (defaults to the
  *   generated overlay id).
@@ -44,9 +41,6 @@ export default function Drawer({
   width = "md",
   size,
   side = "end",
-  closeOnOverlay = true,
-  closeOnEscape = true,
-  initialFocusRef,
   className,
   id,
   bare = false,
@@ -56,13 +50,11 @@ export default function Drawer({
   const { overlayId, titleId } = useOverlayIds("signal-drawer");
   const open = Boolean(isOpen);
   useScrollLock(open);
-  useFocusTrap({ container: panel, active: open, initialFocusRef });
+  useFocusTrap({ container: panel, active: open });
   useDismiss({
     onClose,
     containerRef: panelRef,
     enabled: open,
-    closeOnEscape,
-    closeOnOutside: closeOnOverlay,
   });
   if (!open) return null;
   const labelled = !bare && title;

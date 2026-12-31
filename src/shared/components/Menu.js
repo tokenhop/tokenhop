@@ -38,25 +38,16 @@ const labelOf = (child) =>
  *   to its root (React 19 ref-as-prop; e.g. `Button`, `IconButton`). A plain
  *   node renders inside a Signal secondary button instead.
  * @param {React.ReactNode} [props.children] `<MenuItem>` children.
- * @param {boolean} [props.open] Controlled open state.
- * @param {(open: boolean) => void} [props.onOpenChange]
  * @param {"start"|"end"} [props.align="end"]
  * @param {string} [props.className]
  */
-export default function Menu({
-  trigger,
-  children,
-  open: controlledOpen,
-  onOpenChange,
-  align = "end",
-  className,
-}) {
+export default function Menu({ trigger, children, align = "end", className }) {
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const itemRefs = useRef([]);
   const typeRef = useRef({ session: null });
   const { overlayId: menuId } = useOverlayIds("signal-menu");
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [panelStyle, setPanelStyle] = useState(null);
   // Portal mounts one commit after `open`; a callback ref re-runs positioning/focus once the panel exists.
@@ -66,21 +57,15 @@ export default function Menu({
     setPanelEl(el);
   }, []);
 
-  const isControlled = typeof controlledOpen === "boolean";
-  const open = isControlled ? controlledOpen : internalOpen;
-  const setOpen = useCallback(
-    (next) => {
-      if (isControlled) onOpenChange?.(next);
-      else setInternalOpen(next);
-      if (!next) {
-        setActiveIndex(-1);
-        // A new open starts a fresh typeahead session; a stale buffer would
-        // glue the next session's keystrokes onto the previous one.
-        typeRef.current.session = null;
-      }
-    },
-    [isControlled, onOpenChange],
-  );
+  const setOpen = useCallback((next) => {
+    setOpenState(next);
+    if (!next) {
+      setActiveIndex(-1);
+      // A new open starts a fresh typeahead session; a stale buffer would
+      // glue the next session's keystrokes onto the previous one.
+      typeRef.current.session = null;
+    }
+  }, []);
 
   const refocus = useCallback(() => {
     const trigger = triggerRef.current;

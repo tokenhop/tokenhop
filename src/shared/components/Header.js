@@ -172,23 +172,16 @@ export const getPageInfo = (pathname) => {
  * - Provider breadcrumb preserved
  * - Mobile hamburger (<1024px)
  * - Right actions: SSO name pill, ⌘K, registered search (providers page),
- *   heart Donate IconButton, HeaderLanguage, HeaderMenu, optional children
+ *   heart Donate IconButton, HeaderLanguage, HeaderMenu
  * - Below `sm` the row is hamburger + title + ⌘K + ⋮ only; Support, Language
  *   and Theme live in the ⋮ menu and page search wraps to its own row.
  *   Breakpoints are CSS-only so server and client markup match.
  *
  * @param {object} props
  * @param {() => void} [props.onMenuClick] Mobile menu hamburger trigger.
- * @param {boolean} [props.showMenuButton=true]
- * @param {React.ReactNode} [props.actions] Optional page-injected actions.
  * @param {boolean} [props.sidebarOpen=false] Accessible expanded state for the hamburger.
  */
-export default function Header({
-  onMenuClick,
-  showMenuButton = true,
-  actions,
-  sidebarOpen = false,
-}) {
+export default function Header({ onMenuClick, sidebarOpen = false }) {
   const pathname = usePathname();
   const authStatus = useAuthStatus();
   const [donateOpen, setDonateOpen] = useState(false);
@@ -221,17 +214,15 @@ export default function Header({
   return (
     <header className="flex shrink-0 flex-wrap items-end gap-x-3 gap-y-2 px-4 pt-6 pb-4 lg:px-10 lg:pt-7 lg:pb-5">
       {/* Mobile hamburger */}
-      {showMenuButton && (
-        <div className="flex shrink-0 items-center lg:hidden">
-          <IconButton
-            icon="menu"
-            label="Open navigation"
-            aria-controls="mobile-sidebar-drawer"
-            aria-expanded={sidebarOpen}
-            onClick={onMenuClick}
-          />
-        </div>
-      )}
+      <div className="flex shrink-0 items-center lg:hidden">
+        <IconButton
+          icon="menu"
+          label="Open navigation"
+          aria-controls="mobile-sidebar-drawer"
+          aria-expanded={sidebarOpen}
+          onClick={onMenuClick}
+        />
+      </div>
 
       {/* Title block: subtitle ABOVE display H1 per the Signal board */}
       <div className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-[28rem]">
@@ -317,12 +308,6 @@ export default function Header({
         </div>
         <HeaderMenu onLogout={handleLogout} onDonate={() => setDonateOpen(true)} />
       </div>
-
-      {/* Page-injected actions, mounted once: a full-width row below sm,
-          inline at the end from sm up */}
-      {actions ? (
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">{actions}</div>
-      ) : null}
 
       {donateOpen && <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} />}
     </header>
