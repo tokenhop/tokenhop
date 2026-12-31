@@ -428,13 +428,7 @@ function ProvidersListShell({ initialProviderId = null }) {
       )}
 
       {selectedEntry && narrowPanel && (
-        <Drawer
-          isOpen
-          onClose={closeProvider}
-          title={selectedEntry.info.name}
-          size="lg"
-          aria-label={`${selectedEntry.info.name} details`}
-        >
+        <Drawer isOpen onClose={closeProvider} title={selectedEntry.info.name} size="lg">
           <ProviderDetailSidePanel
             entry={selectedEntry}
             connections={selectedEntryConnections}
@@ -477,7 +471,6 @@ function ProvidersListShell({ initialProviderId = null }) {
       <EditConnectionModal
         isOpen={Boolean(repairConnection)}
         connection={repairConnection}
-        proxyPools={proxyPools}
         onSave={handleRepairConnection}
         onClose={() => setRepairConnection(null)}
       />

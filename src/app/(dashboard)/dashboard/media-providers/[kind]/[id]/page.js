@@ -356,7 +356,6 @@ export default function MediaProviderDetailPage() {
         <EditConnectionModal
           isOpen={!!selectedConnection}
           connection={selectedConnection}
-          proxyPools={conn.proxyPools}
           onSave={updateConnection}
           onClose={() => setSelectedConnection(null)}
         />

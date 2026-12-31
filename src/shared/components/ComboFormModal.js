@@ -112,7 +112,6 @@ export default function ComboFormModal({
   onClose,
   onSave,
   activeProviders,
-  kindFilter = null,
   forcePrefix = "",
   title,
 }) {
@@ -333,7 +332,6 @@ export default function ComboFormModal({
           activeProviders={activeProviders}
           modelAliases={modelAliases}
           title="Add model to combo"
-          kindFilter={kindFilter}
           addedModelValues={models}
           closeOnSelect={false}
         />

@@ -2,13 +2,10 @@
 
 import { Button, CopyField, StatusPill } from "@/shared/components";
 
-/**
- * Landing hero: headline, endpoint promise, primary/secondary CTAs.
- *
- * @param {object} props
- * @param {string} [props.endpoint] Endpoint URL shown in the copy field.
- */
-export default function HeroSection({ endpoint = "http://localhost:20128/v1" }) {
+const ENDPOINT = "http://localhost:20128/v1";
+
+/** Landing hero: headline, endpoint promise, primary/secondary CTAs. */
+export default function HeroSection() {
   return (
     <section className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden px-4 pt-32 pb-20 sm:px-6">
       <div
@@ -32,7 +29,7 @@ export default function HeroSection({ endpoint = "http://localhost:20128/v1" }) 
         </p>
 
         <div className="w-full max-w-md">
-          <CopyField value={endpoint} copyValue={endpoint} label="Copy endpoint URL" />
+          <CopyField value={ENDPOINT} copyValue={ENDPOINT} label="Copy endpoint URL" />
         </div>
 
         <div className="flex w-full flex-wrap items-center justify-center gap-4">

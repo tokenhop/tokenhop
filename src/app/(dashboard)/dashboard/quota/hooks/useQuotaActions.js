@@ -89,7 +89,6 @@ export function useQuotaActions({
   const [bulkConfirmState, setBulkConfirmState] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedConnection, setSelectedConnection] = useState(null);
-  const [proxyPools, setProxyPools] = useState([]);
   const [autoPingMaps, setAutoPingMaps] = useState({ claude: {}, codex: {} });
   const [quotaVisibility, setQuotaVisibility] = useState({});
   const [bulkToggling, setBulkToggling] = useState(false);
@@ -127,17 +126,6 @@ export function useQuotaActions({
     [failToast, fetchConnections, page, retryLoad],
   );
 
-  // Proxy pools for the edit modal.
-  const loadProxyPools = useCallback(async () => {
-    try {
-      const res = await fetch("/api/proxy-pools?isActive=true", { cache: "no-store" });
-      const data = await (await assertOk(res, "Failed to load proxy pools")).json();
-      if (data?.proxyPools) setProxyPools(data.proxyPools);
-    } catch (error) {
-      failToast(`Proxy pools failed to load: ${error.message}`, loadProxyPools);
-    }
-  }, [failToast]);
-
   // Auto-ping maps + quota visibility.
   const loadSettings = useCallback(async () => {
     try {
@@ -151,10 +139,6 @@ export function useQuotaActions({
       failToast(`Quota settings failed to load: ${error.message}`, loadSettings);
     }
   }, [failToast, scope, canManageInstance]);
-
-  useEffect(() => {
-    loadProxyPools();
-  }, [loadProxyPools]);
 
   useEffect(() => {
     if (ready) loadSettings();
@@ -434,7 +418,6 @@ export function useQuotaActions({
     setShowEditModal,
     selectedConnection,
     setSelectedConnection,
-    proxyPools,
     autoPingMaps,
     quotaVisibility,
     bulkToggling,
