@@ -281,7 +281,7 @@ async function resolvePrincipalOrThrow(request) {
     // singleUserMode refuses while the owner owes a rotation (YAN-358).
   }
   if (await cliTokenAccepted(request)) return principalFor(await getOwnerUnscoped(), "cli");
-  // Gateway API keys resolve here once YAN-363 lands (via: "apiKey").
+  // Gateway API keys never resolve here: /v1 uses resolveGatewayAuth.
   // YAN-356: single-user mode no longer trusts requireLogin=false alone — a
   // restored DB with two users and login off stays closed.
   const settings = await getSettings();

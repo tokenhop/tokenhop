@@ -6,10 +6,7 @@ import { deepFreeze } from "../utils/deepFreeze.js";
 import { decodeRequestCredentialRows, requestScopeOf } from "../security/requestCredentialScope.js";
 import { TABLE_NAMES } from "../security/envelope.js";
 import { getProviderConnectionsUnscoped } from "../db/repos/connectionsRepo.js";
-import {
-  getProviderNodesUnscoped,
-  getProviderNodesRoutingUnscoped,
-} from "../db/repos/nodesRepo.js";
+import { getProviderNodesRoutingUnscoped } from "../db/repos/nodesRepo.js";
 import { listActiveGrantsForPrincipal } from "../db/repos/connectionGrantsRepo.js";
 import { resolveSharing } from "../users/grants.js";
 import * as combosRepo from "../db/repos/combosRepo.js";
@@ -276,27 +273,11 @@ function grantedConnections(db, principal, filter, own) {
   return out.sort((a, b) => (a.row.priority || 999) - (b.row.priority || 999));
 }
 
-export async function getGatewayNodes(principal, filter = {}) {
-  const { db, workspaceId } = await requireGatewayWorkspace(principal);
-  if (!workspaceId) return getProviderNodesUnscoped(filter);
-  const params = [workspaceId];
-  let sql = "SELECT * FROM providerNodes WHERE workspaceId = ?";
-  if (filter.type) {
-    sql += " AND type = ?";
-    params.push(filter.type);
-  }
-  const rows = db.all(sql, params);
-  const decoded = await decodeRequestCredentialRows(db, principal, rows, {
-    table: TABLE_NAMES.providerNodes,
-  });
-  return withColumns(rows, decoded);
-}
-
 // Secret-free allowlisted node read for routing (prefix/type/workspace): never
 // decrypts, never loads the root key. Workspace comes only from the validated
 // principal (a caller-supplied workspaceId is ignored), so
 // this keeps its own requireGatewayWorkspace as the trust boundary. Upstream
-// credentials still come from getGatewayNodes/connection decrypt.
+// credentials come from getGatewayConnections.
 export async function getGatewayNodesMetadata(principal, { types } = {}) {
   const { db, workspaceId } = await requireGatewayWorkspace(principal);
   const load = () => getProviderNodesRoutingUnscoped({ types, workspaceId });

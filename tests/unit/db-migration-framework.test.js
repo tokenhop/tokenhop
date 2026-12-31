@@ -181,9 +181,7 @@ for (const [driver, available, file, factory] of ADAPTERS) {
 
     it("sample 004 rebuild: combos gets UNIQUE (workspaceId, name), keeping rows, indexes and FKs", async () => {
       const { runVersionedMigrations } = await import("@/lib/db/migrate.js");
-      const { rebuildTable, tableHasColumn, backfill } = await import(
-        "@/lib/db/migrations/helpers.js"
-      );
+      const { rebuildTable, tableHasColumn } = await import("@/lib/db/migrations/helpers.js");
       const db = await open();
       db.exec(FIXTURE);
       db.exec(
@@ -209,7 +207,7 @@ for (const [driver, available, file, factory] of ADAPTERS) {
             constraints: ["UNIQUE (workspaceId, name)"],
             indexes: ["CREATE INDEX IF NOT EXISTS idx_combo_name ON combos(name)"],
           });
-          backfill(m, `UPDATE combos SET workspaceId = ? WHERE workspaceId = 'default'`, ["ws1"]);
+          m.run(`UPDATE combos SET workspaceId = ? WHERE workspaceId = 'default'`, ["ws1"]);
         },
       };
       runVersionedMigrations(db, [sample]);

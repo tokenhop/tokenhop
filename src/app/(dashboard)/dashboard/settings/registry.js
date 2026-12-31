@@ -63,9 +63,6 @@ export const SETTINGS_GROUPS = [
   },
 ];
 
-/** Anchor nav entries in section order: [{ id, title }]. */
-export const SETTINGS_ANCHORS = SETTINGS_SECTIONS.map(({ id, title }) => ({ id, title }));
-
 function rowMatches(row, query) {
   const haystack =
     `${row.key} ${row.label} ${row.description ?? ""} ${row.keywords ?? ""}`.toLowerCase();

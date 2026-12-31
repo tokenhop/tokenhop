@@ -15,15 +15,6 @@ export function indexExists(db, index) {
   return !!db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'index' AND name = ?`, [index]);
 }
 
-// Run an UPDATE/INSERT/DELETE and log how many rows it touched.
-export function backfill(db, sql, params = []) {
-  const { changes } = db.run(sql, params);
-  console.log(
-    `[DB][migrate] backfill: ${changes} row(s) — ${sql.replace(/\s+/g, " ").slice(0, 80)}`,
-  );
-  return changes;
-}
-
 // SQLite's 12-step table rebuild (https://sqlite.org/lang_altertable.html#otheralter),
 // for changes ADD COLUMN can't make (UNIQUE, PRIMARY KEY, CHECK, FK, type, drop).
 // `newDef` has the TABLES shape ({ columns, primaryKey?, indexes? }). `copySql`

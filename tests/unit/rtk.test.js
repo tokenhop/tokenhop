@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compressMessages, formatRtkLog } from "../../open-sse/rtk/index.js";
+import { compressMessages } from "../../open-sse/rtk/index.js";
 import { gitDiff } from "../../open-sse/rtk/filters/gitDiff.js";
 import { gitStatus } from "../../open-sse/rtk/filters/gitStatus.js";
 import { grep } from "../../open-sse/rtk/filters/grep.js";
@@ -536,21 +536,5 @@ describe("compressMessages (enabled)", () => {
     const stats = compressMessages(body, true);
     expect(stats).not.toBeNull();
     expect(stats.hits.length).toBeGreaterThan(0);
-  });
-});
-
-describe("formatRtkLog", () => {
-  it("returns null when no hits", () => {
-    expect(formatRtkLog({ bytesBefore: 0, bytesAfter: 0, hits: [] })).toBeNull();
-  });
-  it("formats savings line with percentage", () => {
-    const line = formatRtkLog({
-      bytesBefore: 1000,
-      bytesAfter: 400,
-      hits: [{ filter: "git-diff" }],
-    });
-    expect(line).toContain("saved 600B");
-    expect(line).toContain("60.0%");
-    expect(line).toContain("git-diff");
   });
 });

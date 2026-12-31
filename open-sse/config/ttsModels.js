@@ -192,8 +192,5 @@ export function buildTtsProviderModels() {
     if (cfg.allVoices) entries[`${provider}-tts-voices`] = cfg.allVoices;
     if (cfg.defaults) entries[provider] = cfg.defaults;
   }
-  // Keep openai-tts-voices key pointing to full voice list for backward compat
-  entries["openai-tts-voices"] = TTS_MODELS_CONFIG.openai.allVoices;
-  entries["openrouter-tts-voices"] = TTS_MODELS_CONFIG.openrouter.allVoices;
   return entries;
 }

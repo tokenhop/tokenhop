@@ -105,9 +105,3 @@ export async function compressWithPxpipe(
     });
   }
 }
-
-export function formatPxpipeLog(summary) {
-  if (!summary) return null;
-  if (!summary.applied) return null;
-  return `imaged ${summary.imagedChars}ch → ${summary.imageCount} image(s) | est ${summary.tokensBeforeEst}→${summary.tokensAfterEst} tokens (-${summary.savedPct}%) | ${summary.durationMs}ms`;
-}

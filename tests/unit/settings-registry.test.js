@@ -4,7 +4,6 @@ import {
   SETTINGS_GROUPS,
   filterRows,
   toCommandItems,
-  SETTINGS_ANCHORS,
 } from "@/app/(dashboard)/dashboard/settings/registry.js";
 
 describe("settings registry", () => {
@@ -66,13 +65,6 @@ describe("filterRows", () => {
   it("drops sections with no matching rows", () => {
     const result = filterRows("zzz-no-such-setting");
     expect(result).toEqual([]);
-  });
-});
-
-describe("SETTINGS_ANCHORS", () => {
-  it("lists id + title pairs in section order", () => {
-    expect(SETTINGS_ANCHORS).toEqual(SETTINGS_SECTIONS.map(({ id, title }) => ({ id, title })));
-    expect(SETTINGS_ANCHORS[0]).toMatchObject({ id: "general", title: "General" });
   });
 });
 

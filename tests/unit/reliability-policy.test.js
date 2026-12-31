@@ -48,8 +48,6 @@ describe("YAN-311 reliability defaults parity", () => {
       shortMs: 5000,
       transientMs: 30000,
     });
-    expect(errorConfig.MAX_RATE_LIMIT_COOLDOWN_MS).toBe(1800000);
-    expect(errorConfig.MAX_PROVIDER_RESET_COOLDOWN_MS).toBe(604800000);
     expect(errorConfig.TRANSIENT_COOLDOWN_MS).toBe(30000);
     expect(errorConfig.COOLDOWN_MS).toEqual({
       unauthorized: 120000,

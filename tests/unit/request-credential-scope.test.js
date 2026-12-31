@@ -9,7 +9,7 @@ import {
 import * as scopeModule from "@/lib/security/requestCredentialScope.js";
 import { resolveApiKey } from "@/lib/auth/apiKeyPrincipal.js";
 import { authorizeGatewayTarget, resolveGatewayAuth } from "@/lib/auth/gatewayAuth.js";
-import { getGatewayConnections, getGatewayNodes } from "@/lib/auth/gatewayResources.js";
+import { getGatewayConnections, getGatewayNodesMetadata } from "@/lib/auth/gatewayResources.js";
 import { getApiKeyHashKey, resolveApiKeyHashKeyForAuth } from "@/lib/security/apiKeyHashKey.js";
 import { MASTER, nextRoot, request, root, seedScopeDb, token } from "../helpers/scopeFixture.js";
 
@@ -37,7 +37,7 @@ afterEach(() => {
 const rotate = () => rotateKek(db, { root, newRoot: nextRoot, fileManaged: false });
 
 describe("request credential scope", () => {
-  it("loads root once for handler auth plus repeated connection/node decrypts; edge separate", async () => {
+  it("loads root once for handler auth plus repeated connection decrypts; edge separate", async () => {
     const edge = await resolveGatewayAuth(request());
     expect(edge.principal).toBeTruthy();
     expect(loadMasterKey).toHaveBeenCalledOnce();
@@ -45,7 +45,6 @@ describe("request credential scope", () => {
     const { principal } = await resolveGatewayAuth(request());
     expect(principal).not.toBe(edge.principal);
     expect((await getGatewayConnections(principal))[0].apiKey).toBe("connection-secret");
-    expect((await getGatewayNodes(principal))[0].apiKey).toBe("node-secret");
     const rows = db.all("SELECT * FROM providerConnections");
     const one = await scopeModule.decodeRequestCredentialRows(db, principal, rows, {
       table: "providerConnections",
@@ -110,7 +109,7 @@ describe("request credential scope", () => {
     const { principal } = await resolveGatewayAuth(new Request("http://localhost/v1/models"));
     expect(principal.via).toBe("cli");
     expect(loadMasterKey).not.toHaveBeenCalled();
-    await Promise.all([getGatewayConnections(principal), getGatewayNodes(principal)]);
+    await Promise.all([getGatewayConnections(principal), getGatewayConnections(principal)]);
     expect(loadMasterKey).toHaveBeenCalledOnce();
   });
 
@@ -122,7 +121,6 @@ describe("request credential scope", () => {
       await expect(getGatewayConnections(p)).rejects.toThrow(
         invalid("CREDENTIAL_MAINTENANCE_POISONED"),
       );
-      await expect(getGatewayNodes(p)).rejects.toThrow(invalid("CREDENTIAL_MAINTENANCE_POISONED"));
     }
     await expect(prepareCredentialCtx(db)).rejects.toThrow(
       invalid("CREDENTIAL_MAINTENANCE_POISONED"),
@@ -144,7 +142,7 @@ describe("request credential scope", () => {
       poisonCredentialMaintenance(db, new Error("p"));
       return nextRoot;
     });
-    await expect(getGatewayNodes(forged)).rejects.toThrow(
+    await expect(getGatewayConnections(forged)).rejects.toThrow(
       invalid("CREDENTIAL_MAINTENANCE_POISONED"),
     );
   });
@@ -199,7 +197,7 @@ describe("request credential scope", () => {
     expect(() => scopeModule.mintGatewayPrincipal(real, db)).toThrow(/not a frozen principal/);
     loadMasterKey.mockClear();
     await getGatewayConnections(forged);
-    await getGatewayNodes(forged);
+    await getGatewayConnections(forged);
     expect(loadMasterKey).toHaveBeenCalledTimes(2);
     loadMasterKey.mockRejectedValue(
       Object.assign(new Error("removed root"), { code: "KEY_MISSING" }),
@@ -324,7 +322,7 @@ describe("request credential scope", () => {
       // Resource resolution rejects it (assertGatewayPrincipal) and no scope exists.
       expect(scopeModule.requestScopeOf(out)).toBeNull();
       await expect(getGatewayConnections(out)).rejects.toThrow();
-      await expect(getGatewayNodes(out)).rejects.toThrow();
+      await expect(getGatewayNodesMetadata(out)).rejects.toThrow();
       // A real principal and the legacy null path are unchanged.
       const real = (await resolveGatewayAuth(request())).principal;
       expect(authorizeGatewayTarget(real, { modelId: "any/model" })).toBeNull();

@@ -146,12 +146,3 @@ function compressText(text, stats, shape) {
   stats.hits.push({ shape, filter: fn.filterName || fn.name, saved: bytesIn - out.length });
   return out;
 }
-
-// Convenience: format a log line from stats
-export function formatRtkLog(stats) {
-  if (!stats || !stats.hits || stats.hits.length === 0) return null;
-  const saved = stats.bytesBefore - stats.bytesAfter;
-  const pct = stats.bytesBefore > 0 ? ((saved / stats.bytesBefore) * 100).toFixed(1) : "0";
-  const filters = Array.from(new Set(stats.hits.map((h) => h.filter))).join(",");
-  return `[RTK] saved ${saved}B / ${stats.bytesBefore}B (${pct}%) via [${filters}] hits=${stats.hits.length}`;
-}
