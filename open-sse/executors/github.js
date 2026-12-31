@@ -13,6 +13,64 @@ import { SSE_DONE } from "../utils/sseConstants.js";
 import { ANTHROPIC_API_VERSION } from "../providers/shared.js";
 import crypto from "crypto";
 
+/**
+ * Re-emit an upstream SSE response as OpenAI SSE, keeping status and headers.
+ * @param {Response} response - successful upstream response
+ * @param {boolean} stream - whether the client asked to stream (forwards [DONE])
+ * @param {(event: object) => object[]} convert - upstream event → OpenAI chunks
+ */
+function toOpenAISSEResponse(response, stream, convert) {
+  if (!response.body) {
+    return new Response("", { status: response.status, headers: response.headers });
+  }
+
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = "";
+
+  const emit = (controller, parsed) => {
+    for (const chunk of convert(parsed)) {
+      controller.enqueue(encoder.encode(formatSSE(chunk, "openai")));
+    }
+  };
+
+  const transformStream = new TransformStream({
+    transform(chunk, controller) {
+      buffer += decoder.decode(chunk, { stream: true });
+      const lines = buffer.split("\n");
+
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        const parsed = parseSSELine(trimmed);
+        if (!parsed) continue;
+
+        if (parsed.done && stream === true) {
+          controller.enqueue(encoder.encode(SSE_DONE));
+          continue;
+        }
+
+        emit(controller, parsed);
+      }
+    },
+    flush(controller) {
+      if (buffer.trim()) {
+        const parsed = parseSSELine(buffer.trim());
+        if (parsed && !parsed.done) emit(controller, parsed);
+      }
+    },
+  });
+
+  return new Response(response.body.pipeThrough(transformStream), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 export class GithubExecutor extends BaseExecutor {
   constructor() {
     super("github", PROVIDERS.github);
@@ -208,63 +266,10 @@ export class GithubExecutor extends BaseExecutor {
     const state = initState("openai-responses");
     state.model = model;
 
-    const decoder = new TextDecoder();
-    let buffer = "";
-
-    const transformStream = new TransformStream({
-      async transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        const lines = buffer.split("\n");
-
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-
-          const parsed = parseSSELine(trimmed);
-          if (!parsed) continue;
-
-          if (parsed.done && stream === true) {
-            controller.enqueue(new TextEncoder().encode(SSE_DONE));
-            continue;
-          }
-
-          const converted = openaiResponsesToOpenAIResponse(parsed, state);
-          if (converted) {
-            const sseString = formatSSE(converted, "openai");
-            controller.enqueue(new TextEncoder().encode(sseString));
-          }
-        }
-      },
-      flush(controller) {
-        if (buffer.trim()) {
-          const parsed = parseSSELine(buffer.trim());
-          if (parsed && !parsed.done) {
-            const converted = openaiResponsesToOpenAIResponse(parsed, state);
-            if (converted) {
-              controller.enqueue(new TextEncoder().encode(formatSSE(converted, "openai")));
-            }
-          }
-        }
-      },
-    });
-
-    if (!response.body) {
-      return {
-        response: new Response("", { status: response.status, headers: response.headers }),
-        url,
-        headers,
-        transformedBody,
-      };
-    }
-    const convertedStream = response.body.pipeThrough(transformStream);
-
     return {
-      response: new Response(convertedStream, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
+      response: toOpenAISSEResponse(response, stream, (parsed) => {
+        const converted = openaiResponsesToOpenAIResponse(parsed, state);
+        return converted ? [converted] : [];
       }),
       url,
       headers,
@@ -329,63 +334,10 @@ export class GithubExecutor extends BaseExecutor {
     state.model = model;
     if (toolNameMap) state.toolNameMap = toolNameMap;
 
-    const decoder = new TextDecoder();
-    let buffer = "";
-
-    const emitAll = (controller, chunks) => {
-      for (const c of chunks) {
-        controller.enqueue(new TextEncoder().encode(formatSSE(c, "openai")));
-      }
-    };
-
-    const transformStream = new TransformStream({
-      async transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        const lines = buffer.split("\n");
-
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-
-          const parsed = parseSSELine(trimmed);
-          if (!parsed) continue;
-
-          if (parsed.done && stream === true) {
-            controller.enqueue(new TextEncoder().encode(SSE_DONE));
-            continue;
-          }
-
-          emitAll(controller, translateResponse(FORMATS.CLAUDE, FORMATS.OPENAI, parsed, state));
-        }
-      },
-      flush(controller) {
-        if (buffer.trim()) {
-          const parsed = parseSSELine(buffer.trim());
-          if (parsed && !parsed.done) {
-            emitAll(controller, translateResponse(FORMATS.CLAUDE, FORMATS.OPENAI, parsed, state));
-          }
-        }
-      },
-    });
-
-    if (!response.body) {
-      return {
-        response: new Response("", { status: response.status, headers: response.headers }),
-        url,
-        headers,
-        transformedBody,
-      };
-    }
-    const convertedStream = response.body.pipeThrough(transformStream);
-
     return {
-      response: new Response(convertedStream, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      }),
+      response: toOpenAISSEResponse(response, stream, (parsed) =>
+        translateResponse(FORMATS.CLAUDE, FORMATS.OPENAI, parsed, state),
+      ),
       url,
       headers,
       transformedBody,

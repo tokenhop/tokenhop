@@ -1,49 +1,9 @@
 import { ANTIGRAVITY_CONFIG, getOAuthClientMetadata } from "../constants/oauth.js";
-import { assertOAuthClient } from "open-sse/providers/shared.js";
+import { createGoogleProvider } from "./googleFactory.js";
 
-const antigravity = {
+const antigravity = createGoogleProvider({
   config: ANTIGRAVITY_CONFIG,
-  // Runs before both buildAuthUrl and exchangeToken (see providers/index.js).
-  prepareConfig: (config) => {
-    assertOAuthClient(config, "antigravity");
-    return config;
-  },
-  flowType: "authorization_code",
-  buildAuthUrl: (config, redirectUri, state) => {
-    const params = new URLSearchParams({
-      client_id: config.clientId,
-      response_type: "code",
-      redirect_uri: redirectUri,
-      scope: config.scopes.join(" "),
-      state: state,
-      access_type: "offline",
-      prompt: "consent",
-    });
-    return `${config.authorizeUrl}?${params.toString()}`;
-  },
-  exchangeToken: async (config, code, redirectUri) => {
-    const response = await fetch(config.tokenUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Accept: "application/json",
-      },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        client_id: config.clientId,
-        client_secret: config.clientSecret,
-        code: code,
-        redirect_uri: redirectUri,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Token exchange failed: ${error}`);
-    }
-
-    return await response.json();
-  },
+  client: "antigravity",
   postExchange: async (tokens) => {
     const loadHeaders = {
       Authorization: `Bearer ${tokens.access_token}`,
@@ -116,19 +76,6 @@ const antigravity = {
 
     return { userInfo, projectId, tierId: detectedTierId };
   },
-  mapTokens: (tokens, extra) => {
-    const planTier =
-      typeof extra?.tierId === "string" ? extra.tierId.trim().toLowerCase().slice(0, 64) : "";
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      expiresIn: tokens.expires_in,
-      scope: tokens.scope,
-      email: extra?.userInfo?.email,
-      projectId: extra?.projectId,
-      ...(planTier ? { providerSpecificData: { planTier } } : {}),
-    };
-  },
-};
+});
 
 export default antigravity;

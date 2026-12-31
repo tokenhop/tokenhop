@@ -1,21 +1,14 @@
-import { clearAccountError, extractApiKey } from "../services/auth.js";
-import {
-  authorizeGatewayTarget,
-  gatewayKeyContext,
-  resolveGatewayAuth,
-} from "@/lib/auth/gatewayAuth.js";
-import { saveRequestUsageUnscoped, getEffectivePreferences } from "@/lib/db/index.js";
-import { getGatewayCombos } from "@/lib/auth/gatewayResources.js";
-import { comboRotationKey, comboStrategyFor } from "@/lib/comboKeys.js";
+import { clearAccountError } from "../services/auth.js";
+import { authorizeGatewayTarget, gatewayKeyContext } from "@/lib/auth/gatewayAuth.js";
+import { saveRequestUsageUnscoped } from "@/lib/db/index.js";
 import { AI_PROVIDERS, resolveProviderId } from "@/shared/constants/providers.js";
 import { handleSearchCore } from "open-sse/handlers/search/index.js";
 import { errorResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
-import { handleComboChat, getComboModelsFromData } from "open-sse/services/combo.js";
-import { loadComboHeadroomFn } from "../services/comboHeadroom.js";
 import { budgeted } from "../services/budgetGuard.js";
+import { handleWebRequest, stripWebSuffix } from "../services/webRequest.js";
 import { withAccountFallback } from "../services/accountFallbackLoop.js";
 
 function recordSearch(request, gateway, apiKey, providerId, connectionId, data, grantId) {
@@ -41,104 +34,27 @@ function recordSearch(request, gateway, apiKey, providerId, connectionId, data, 
  * @param {Request} request
  */
 export async function handleSearch(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    log.warn("SEARCH", "Invalid JSON body");
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  return handleWebRequest(request, {
+    kind: "search",
+    tag: "SEARCH",
+    validate: validateSearch,
+    handleSingle: handleSingleProviderSearch,
+  });
+}
 
-  const url = new URL(request.url);
-  // Accept either `provider` or `model` (UI sends `model` since provider IS the model for webSearch)
-  const providerInput = body.provider || body.model;
+function validateSearch(body) {
   const query = body.query;
-
-  log.request("POST", `${url.pathname} | ${providerInput}`);
-
-  // YAN-363 shared gateway auth: hashed-storage bearer keys resolve to a
-  // workspace principal; legacy storage keeps today's raw-key behavior.
-  const auth = await resolveGatewayAuth(request);
-  if (auth instanceof Response) return auth;
-  const gateway = auth.principal;
-  const apiKey = auth.legacy ? extractApiKey(request) : null;
-  if (apiKey) {
-    log.debug("AUTH", `API Key: ${log.maskKey(apiKey)}`);
-  } else if (!auth.legacy) {
-    log.debug("AUTH", `Gateway principal: ${gateway?.via || "unknown"}`);
-  } else {
-    log.debug("AUTH", "No API key provided (local mode)");
-  }
-
-  if (!providerInput || typeof providerInput !== "string") {
-    log.warn("SEARCH", "Missing provider/model");
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: provider (or model)");
-  }
-
   if (!query || typeof query !== "string" || !query.trim()) {
     log.warn("SEARCH", "Missing query");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: query");
   }
 
-  // Combo expansion: providerInput may be a combo name → run fallback/round-robin across providers
-  // YAN-364: a principal reads only its workspace's combos (no global fallback).
-  const combos = await getGatewayCombos(gateway);
-  // Authorize the requested combo ID first: a key scoped to other models
-  // must 403 before expansion runs zero upstream for forbidden members.
-  if (gateway && !providerInput.includes("/")) {
-    const combo = combos.find((c) => c.name === providerInput);
-    if (combo) {
-      const denied = authorizeGatewayTarget(gateway, { comboId: combo.id });
-      if (denied) return denied;
-    }
-  }
-  const comboModels = getComboModelsFromData(providerInput, combos);
-  if (comboModels) {
-    // Combo fallback treats upstream 403 as retryable. Reject scoped leaves
-    // before dispatch so authorization denial never enters that loop.
-    for (const member of comboModels) {
-      const providerId = resolveProviderId(member.replace(/\/search$/, ""));
-      const denied = authorizeGatewayTarget(gateway, { modelId: `${providerId}/search` });
-      if (denied) return denied;
-    }
-    const settings = await getEffectivePreferences(gateway);
-    const {
-      strategy: comboStrategy,
-      stickyLimit: comboStickyLimit,
-      weights: comboWeights,
-    } = comboStrategyFor(
-      settings,
-      gateway,
-      combos.find((c) => c.name === providerInput) ?? {
-        id: providerInput,
-        name: providerInput,
-      },
-    );
-    const headroomFn = comboStrategy === "weighted" ? await loadComboHeadroomFn() : undefined;
-    log.info(
-      "SEARCH",
-      `Combo "${providerInput}" with ${comboModels.length} providers (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`,
-    );
-    return handleComboChat({
-      body,
-      models: comboModels,
-      handleSingleModel: (b, m) => handleSingleProviderSearch(b, m, request, gateway, apiKey),
-      log,
-      comboName: comboRotationKey(gateway?.workspaceId, providerInput),
-      comboStrategy,
-      comboStickyLimit,
-      comboWeights,
-      headroomFn,
-    });
-  }
-
-  return handleSingleProviderSearch(body, providerInput, request, gateway, apiKey);
+  return null;
 }
 
 async function handleSingleProviderSearch(body, providerInput, request, gateway, apiKey) {
   const query = body.query;
-  // /v1/models/web advertises search providers as "{alias}/search".
-  const providerId = resolveProviderId(providerInput.replace(/\/search$/, ""));
+  const providerId = resolveProviderId(stripWebSuffix(providerInput, "search"));
   const resolvedProvider = AI_PROVIDERS[providerId];
 
   if (!resolvedProvider) {
