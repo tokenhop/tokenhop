@@ -199,6 +199,27 @@ describe("gateway search/fetch handlers", () => {
     },
   );
 
+  // YAN-3932: the shared preamble keeps this order: JSON, auth, provider, own field, combos.
+  it.each([
+    ["search", handleSearch, "query"],
+    ["fetch", handleFetch, "url"],
+  ])("%s validates after auth and before combos", async (kind, handler, field) => {
+    const post = (body) =>
+      handler(new Request(`http://localhost/v1/${kind}`, { method: "POST", body }));
+    const message = async (response) => {
+      expect(response.status).toBe(400);
+      return (await response.json()).error.message;
+    };
+    expect(await message(await post("{"))).toBe("Invalid JSON body");
+    expect(mocks.auth).not.toHaveBeenCalled();
+    expect(await message(await post("{}"))).toBe("Missing required field: provider (or model)");
+    expect(await message(await post(JSON.stringify({ provider: "tavily" })))).toBe(
+      `Missing required field: ${field}`,
+    );
+    expect(mocks.auth).toHaveBeenCalledTimes(2);
+    expect(mocks.combos).not.toHaveBeenCalled();
+  });
+
   it("search no-auth provider still requires model permission", async () => {
     expect((await handleSearch(request("search", "searxng/search"))).status).toBe(403);
     expect(mocks.search).not.toHaveBeenCalled();
